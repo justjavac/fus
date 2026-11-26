@@ -1,0 +1,111 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/fus/core"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn as_array(@json.Json) -> Array[@json.Json]
+
+pub fn as_bool(@json.Json) -> Bool
+
+pub fn as_int(@json.Json) -> Int32
+
+pub fn as_str(@json.Json) -> String
+
+pub fn attr_escape(StringView) -> String
+
+pub fn basename(StringView) -> String
+
+pub fn char_at(StringView, Int32) -> Char
+
+pub async fn collect_files(String, (String) -> Bool) -> Array[String]
+
+pub fn dirname(StringView) -> String
+
+pub fn display(@json.Json) -> String
+
+pub async fn ensure_dir(StringView) -> Unit
+
+pub fn extname(StringView) -> String
+
+pub fn format_date(StringView, StringView) -> String
+
+pub fn get(@json.Json, StringView) -> @json.Json
+
+pub fn get_path(@json.Json, StringView) -> @json.Json
+
+pub fn has_any(StringView, StringView) -> Bool
+
+pub fn has_prefix(String, StringView) -> Bool
+
+pub fn has_suffix(String, StringView) -> Bool
+
+pub fn hash(StringView) -> String
+
+pub fn html_escape(StringView) -> String
+
+pub fn jarr(Array[@json.Json]) -> @json.Json
+
+pub fn jbool(Bool) -> @json.Json
+
+pub fn jnum(Double) -> @json.Json
+
+pub fn jobj(Array[(String, @json.Json)]) -> @json.Json
+
+pub fn join_path(String, StringView) -> String
+
+pub fn jstr(StringView) -> @json.Json
+
+pub fn keys(@json.Json) -> Array[String]
+
+pub fn lines(StringView) -> Array[String]
+
+pub fn merge(@json.Json, @json.Json) -> @json.Json
+
+pub fn normalize_slashes(StringView) -> String
+
+pub fn parse_double(StringView) -> Double?
+
+pub fn parse_int(StringView) -> Int32?
+
+pub async fn read_text_or(StringView, String) -> String
+
+pub fn rfind(StringView, StringView) -> Int32?
+
+pub fn scalar(StringView) -> @json.Json
+
+pub fn set(@json.Json, String, @json.Json) -> @json.Json
+
+pub fn slice(StringView, Int32, Int32) -> String
+
+pub fn slugify(StringView) -> String
+
+pub fn split_once(StringView, Char) -> (String, String)?
+
+pub fn split_top_level(StringView, Char) -> Array[String]
+
+pub fn strip_ext(StringView) -> String
+
+pub fn to_int(StringView) -> Int32
+
+pub fn to_url(StringView) -> String
+
+pub fn trim(StringView) -> String
+
+pub fn trim_quotes(StringView) -> String
+
+pub fn truthy(@json.Json) -> Bool
+
+pub let version : String
+
+pub async fn write_if_changed(StringView, String) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
