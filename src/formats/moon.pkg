@@ -1,0 +1,8 @@
+import {
+  "justjavac/fus/core",
+  "moonbitlang/core/json",
+  "moonbit-community/yaml",
+  "moonbit-community/toml",
+}
+
+supported_targets = "native"

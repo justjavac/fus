@@ -1,0 +1,49 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/fus/formats"
+
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub fn format_of_path(StringView) -> String
+
+pub fn has_unclosed_front_matter(StringView) -> Bool
+
+pub fn parse_format(StringView, StringView) -> @json.Json
+
+pub fn parse_ini(StringView) -> @json.Json
+
+pub fn parse_json(StringView) -> @json.Json
+
+pub fn parse_ok(StringView, StringView) -> Bool
+
+pub fn parse_toml(StringView) -> @json.Json
+
+pub fn parse_yaml(StringView) -> @json.Json
+
+pub fn split_front_matter(StringView) -> (@json.Json, String)
+
+pub fn split_front_matter_with(StringView, FormatRegistry) -> (@json.Json, String)
+
+// Errors
+
+// Types and methods
+pub struct FormatRegistry {
+  parsers : Map[String, (StringView) -> @json.Json]
+  aliases : Map[String, String]
+  fallback : @ref.Ref[String]
+}
+pub fn FormatRegistry::builtin() -> Self
+pub fn FormatRegistry::extensions(Self) -> Array[String]
+pub fn FormatRegistry::new() -> Self
+pub fn FormatRegistry::parse(Self, StringView, StringView) -> @json.Json
+pub fn FormatRegistry::register(Self, StringView, (StringView) -> @json.Json) -> Unit
+pub fn FormatRegistry::register_alias(Self, StringView, StringView) -> Unit
+pub fn FormatRegistry::set_fallback(Self, StringView) -> Unit
+pub fn FormatRegistry::supports(Self, StringView) -> Bool
+
+// Type aliases
+
+// Traits
