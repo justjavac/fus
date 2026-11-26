@@ -1,0 +1,7 @@
+import {
+  "justjavac/fus/core",
+  "justjavac/fus/highlight",
+  "moonbit-community/cmark/cmark_html",
+}
+
+supported_targets = "native"
