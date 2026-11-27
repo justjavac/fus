@@ -1,0 +1,5 @@
+import {
+  "justjavac/fus/core",
+}
+
+supported_targets = "native"

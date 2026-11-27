@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/fus/i18n"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn catalog(@json.Json, StringView, StringView) -> @json.Json
+
+pub fn display_name(StringView) -> String
+
+pub fn prefix_for(StringView, StringView) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
