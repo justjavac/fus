@@ -1,0 +1,35 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/fus/content"
+
+import {
+  "justjavac/fus/engine",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn render_body(String, StringView, @json.Json, @engine.TemplateEnv, ContentRegistry) -> String
+
+// Errors
+
+// Types and methods
+pub struct ContentFormat {
+  name : String
+  exts : Array[String]
+  render : (StringView) -> String
+}
+pub fn ContentFormat::new(String, Array[String], (StringView) -> String) -> Self
+
+pub struct ContentRegistry {
+  formats : Array[ContentFormat]
+}
+pub fn ContentRegistry::builtin() -> Self
+pub fn ContentRegistry::extensions(Self) -> Array[String]
+pub fn ContentRegistry::find(Self, StringView) -> ContentFormat?
+pub fn ContentRegistry::names(Self) -> Array[String]
+pub fn ContentRegistry::new() -> Self
+pub fn ContentRegistry::register(Self, ContentFormat) -> Unit
+pub fn ContentRegistry::render(Self, StringView, String) -> String
+
+// Type aliases
+
+// Traits
