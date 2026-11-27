@@ -1,0 +1,9 @@
+import {
+  "justjavac/fus/core",
+  "justjavac/fus/formats",
+  "justjavac/fus/markdown",
+  "bobzhang/minijinja",
+  "moonbit-community/liquid",
+}
+
+supported_targets = "native"

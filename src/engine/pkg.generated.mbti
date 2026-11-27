@@ -1,0 +1,50 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/fus/engine"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn engine_kind(StringView) -> EngineKind
+
+pub fn render_layout(StringView, @json.Json, StringView, TemplateEnv) -> String
+
+pub fn render_source(StringView, @json.Json, TemplateEnv) -> String
+
+pub fn render_template(StringView, @json.Json, TemplateEnv) -> String
+
+pub fn safe_html(StringView) -> @json.Json
+
+// Errors
+
+// Types and methods
+#derive(Eq)
+pub enum EngineKind {
+  MiniJinja
+  Liquid
+}
+
+pub struct TemplateEngine {
+  name : String
+  exts : Array[String]
+  add_template : (String, String) -> Unit
+  render_str : (String, @json.Json) -> String
+  render_named : (String, String, @json.Json, String?) -> String
+}
+pub fn TemplateEngine::custom(String, Array[String], (String, String) -> Unit, (String, @json.Json) -> String, (String, String, @json.Json, String?) -> String) -> Self
+
+pub struct TemplateEnv {
+  engines : Array[TemplateEngine]
+  default_engine : EngineKind
+  sources : Map[String, String]
+}
+pub fn TemplateEnv::add(Self, StringView, StringView) -> Unit
+pub fn TemplateEnv::engine_names(Self) -> Array[String]
+pub fn TemplateEnv::new() -> Self
+pub fn TemplateEnv::register(Self, TemplateEngine) -> Unit
+pub fn TemplateEnv::with_engine(EngineKind) -> Self
+
+// Type aliases
+
+// Traits
