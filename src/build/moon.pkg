@@ -1,0 +1,13 @@
+import {
+  "justjavac/fus/config",
+  "justjavac/fus/content",
+  "justjavac/fus/core",
+  "justjavac/fus/engine",
+  "justjavac/fus/formats",
+  "justjavac/fus/i18n",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+
+supported_targets = "native"

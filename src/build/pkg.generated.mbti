@@ -1,0 +1,90 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/fus/build"
+
+import {
+  "justjavac/fus/config",
+  "justjavac/fus/content",
+  "justjavac/fus/engine",
+  "justjavac/fus/formats",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn bool_field(@json.Json, StringView) -> Bool
+
+pub fn build_collections(Array[Page]) -> @json.Json
+
+pub async fn build_site(BuildOptions) -> BuildResult
+
+pub async fn build_site_with(BuildOptions, @formats.FormatRegistry, @content.ContentRegistry, @engine.TemplateEnv?) -> BuildResult
+
+pub fn date_from_name(StringView) -> String
+
+pub fn default_options() -> BuildOptions
+
+pub fn is_excluded(StringView, @config.Config, Array[String]) -> Bool
+
+pub fn is_page_file(StringView, @config.Config) -> Bool
+
+pub fn list_field(@json.Json, StringView) -> Array[String]
+
+pub fn make_options(String, String?, String?, Bool, Bool, Bool) -> BuildOptions
+
+pub fn make_pagination(Array[@json.Json], Int32, Int32, Int32, String, Int32) -> @json.Json
+
+pub fn minify_html(StringView) -> String
+
+pub async fn read_manifest(String) -> @json.Json
+
+pub fn resolve_permalink(@config.Config, @json.Json, String) -> String
+
+pub async fn run_plugin(StringView, @config.Config, Array[Page], @json.Json) -> Unit
+
+pub fn set_path(@json.Json, StringView, @json.Json) -> Unit
+
+pub fn set_str(@json.Json, String, StringView) -> @json.Json
+
+pub fn split_language(StringView, @config.Config) -> (String, String)
+
+pub fn str_field(@json.Json, StringView, String) -> String
+
+pub fn url_to_dest(StringView) -> String
+
+pub async fn write_manifest(String, String, Map[String, @json.Json]) -> Unit
+
+// Errors
+
+// Types and methods
+pub struct BuildOptions {
+  root : String
+  config : String?
+  dest : String?
+  force : Bool
+  drafts : Bool
+  quiet : Bool
+}
+
+pub struct BuildResult {
+  pages : Int32
+  generated : Int32
+  assets : Int32
+  skipped : Int32
+  writes : Int32
+  elapsed_ms : Int64
+}
+
+pub struct Page {
+  src : String
+  dest : String
+  url : String
+  data : @json.Json
+  body : String
+  html : String
+  output : String
+  paginated : Bool
+  skip : Bool
+}
+
+// Type aliases
+
+// Traits
