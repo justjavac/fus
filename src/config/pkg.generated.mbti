@@ -1,0 +1,62 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/fus/config"
+
+import {
+  "justjavac/fus/content",
+  "justjavac/fus/engine",
+  "justjavac/fus/formats",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub async fn load_config(String, String?, String?, Bool) -> Config
+
+pub async fn load_config_with(String, String?, String?, Bool, @formats.FormatRegistry, @content.ContentRegistry) -> Config
+
+pub async fn resolve_config_path(String, String?) -> String
+
+// Errors
+
+// Types and methods
+pub struct Config {
+  root : String
+  source : String
+  dest : String
+  layouts_dir : String
+  includes_dir : String
+  data_dir : String
+  static_dir : String
+  output_dir : String
+  ignore : Array[String]
+  page_exts : Array[String]
+  engine : @engine.EngineKind
+  permalink : String
+  default_layout : String
+  paginate_size : Int32
+  plugins : Array[String]
+  default_lang : String
+  languages : Array[Lang]
+  base_path : String
+  theme : String
+  site_data : @json.Json
+  globals : @json.Json
+  raw : @json.Json
+}
+pub fn Config::cache_path(Self) -> String
+pub fn Config::has_lang(Self, StringView) -> Bool
+pub fn Config::is_ignored(Self, StringView) -> Bool
+pub fn Config::is_multilingual(Self) -> Bool
+pub fn Config::lang_name(Self, StringView) -> String
+pub fn Config::lang_prefix(Self, StringView) -> String
+pub fn Config::output_path(Self) -> String
+pub fn Config::source_path(Self) -> String
+pub fn Config::theme_path(Self) -> String
+
+pub struct Lang {
+  code : String
+  name : String
+}
+
+// Type aliases
+
+// Traits
