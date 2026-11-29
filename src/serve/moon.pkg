@@ -1,0 +1,11 @@
+import {
+  "justjavac/fus/build",
+  "justjavac/fus/config",
+  "justjavac/fus/core",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/socket",
+}
+
+supported_targets = "native"

@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/fus/serve"
+
+import {
+  "justjavac/fus/build",
+}
+
+// Values
+pub fn safe_request_path(StringView) -> Bool
+
+pub async fn serve_site(@build.BuildOptions, Int32) -> Unit
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
