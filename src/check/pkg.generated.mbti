@@ -1,0 +1,40 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/fus/check"
+
+import {
+  "justjavac/fus/build",
+  "justjavac/fus/content",
+  "justjavac/fus/formats",
+}
+
+// Values
+pub async fn check_site(@build.BuildOptions) -> CheckReport
+
+pub async fn check_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry) -> CheckReport
+
+// Errors
+
+// Types and methods
+pub struct CheckIssue {
+  level : IssueLevel
+  message : String
+}
+pub fn CheckIssue::level_name(Self) -> String
+
+pub struct CheckReport {
+  errors : Int32
+  warnings : Int32
+  pages : Int32
+  assets : Int32
+  issues : Array[CheckIssue]
+}
+pub fn CheckReport::is_ok(Self) -> Bool
+
+pub enum IssueLevel {
+  Error
+  Warning
+}
+
+// Type aliases
+
+// Traits
