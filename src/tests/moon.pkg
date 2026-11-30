@@ -1,0 +1,7 @@
+import {
+  "justjavac/fus" @lib,
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+}
+
+supported_targets = "native"
