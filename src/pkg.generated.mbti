@@ -1,0 +1,228 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "justjavac/fus"
+
+import {
+  "justjavac/fus/build",
+  "justjavac/fus/check",
+  "justjavac/fus/config",
+  "justjavac/fus/content",
+  "justjavac/fus/engine",
+  "justjavac/fus/formats",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn as_array(@json.Json) -> Array[@json.Json]
+
+pub fn as_bool(@json.Json) -> Bool
+
+pub fn as_int(@json.Json) -> Int32
+
+pub fn as_str(@json.Json) -> String
+
+pub fn attr_escape(StringView) -> String
+
+pub fn basename(StringView) -> String
+
+pub fn bool_field(@json.Json, StringView) -> Bool
+
+pub fn build_collections(Array[@build.Page]) -> @json.Json
+
+pub async fn build_site(@build.BuildOptions) -> @build.BuildResult
+
+pub async fn build_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry, @engine.TemplateEnv?) -> @build.BuildResult
+
+pub fn catalog(@json.Json, StringView, StringView) -> @json.Json
+
+pub fn char_at(StringView, Int32) -> Char
+
+pub async fn check_site(@build.BuildOptions) -> @check.CheckReport
+
+pub async fn check_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry) -> @check.CheckReport
+
+pub async fn collect_files(String, (String) -> Bool) -> Array[String]
+
+pub fn default_options() -> @build.BuildOptions
+
+pub fn dirname(StringView) -> String
+
+pub fn display(@json.Json) -> String
+
+pub fn display_name(StringView) -> String
+
+pub fn engine_kind(StringView) -> @engine.EngineKind
+
+pub async fn ensure_dir(StringView) -> Unit
+
+pub fn extname(StringView) -> String
+
+pub fn format_date(StringView, StringView) -> String
+
+pub fn format_of_path(StringView) -> String
+
+pub fn get(@json.Json, StringView) -> @json.Json
+
+pub fn get_path(@json.Json, StringView) -> @json.Json
+
+pub fn has_any(StringView, StringView) -> Bool
+
+pub fn has_prefix(String, StringView) -> Bool
+
+pub fn has_suffix(String, StringView) -> Bool
+
+pub fn has_unclosed_front_matter(StringView) -> Bool
+
+pub fn hash(StringView) -> String
+
+pub fn highlight_code(StringView, StringView) -> String
+
+pub fn highlight_html(String) -> String
+
+pub fn html_escape(StringView) -> String
+
+pub fn is_excluded(StringView, @config.Config, Array[String]) -> Bool
+
+pub fn is_page_file(StringView, @config.Config) -> Bool
+
+pub fn jarr(Array[@json.Json]) -> @json.Json
+
+pub fn jbool(Bool) -> @json.Json
+
+pub fn jnum(Double) -> @json.Json
+
+pub fn jobj(Array[(String, @json.Json)]) -> @json.Json
+
+pub fn join_path(String, StringView) -> String
+
+pub fn jstr(StringView) -> @json.Json
+
+pub fn keys(@json.Json) -> Array[String]
+
+pub fn lines(StringView) -> Array[String]
+
+pub fn list_field(@json.Json, StringView) -> Array[String]
+
+pub async fn load_config(String, String?, String?, Bool) -> @config.Config
+
+pub async fn load_config_with(String, String?, String?, Bool, @formats.FormatRegistry, @content.ContentRegistry) -> @config.Config
+
+pub fn make_options(String, String?, String?, Bool, Bool, Bool) -> @build.BuildOptions
+
+pub fn make_pagination(Array[@json.Json], Int32, Int32, Int32, String, Int32) -> @json.Json
+
+pub fn merge(@json.Json, @json.Json) -> @json.Json
+
+pub fn minify_html(StringView) -> String
+
+pub fn normalize_slashes(StringView) -> String
+
+pub fn parse_double(StringView) -> Double?
+
+pub fn parse_format(StringView, StringView) -> @json.Json
+
+pub fn parse_ini(StringView) -> @json.Json
+
+pub fn parse_int(StringView) -> Int32?
+
+pub fn parse_json(StringView) -> @json.Json
+
+pub fn parse_toml(StringView) -> @json.Json
+
+pub fn parse_yaml(StringView) -> @json.Json
+
+pub fn prefix_for(StringView, StringView) -> String
+
+pub async fn read_text_or(StringView, String) -> String
+
+pub fn render_body(String, StringView, @json.Json, @engine.TemplateEnv, @content.ContentRegistry) -> String
+
+pub fn render_layout(StringView, @json.Json, StringView, @engine.TemplateEnv) -> String
+
+pub fn render_markdown(StringView) -> String
+
+pub fn render_source(StringView, @json.Json, @engine.TemplateEnv) -> String
+
+pub fn render_template(StringView, @json.Json, @engine.TemplateEnv) -> String
+
+pub async fn resolve_config_path(String, String?) -> String
+
+pub fn resolve_permalink(@config.Config, @json.Json, String) -> String
+
+pub fn rfind(StringView, StringView) -> Int32?
+
+pub fn safe_html(StringView) -> @json.Json
+
+pub fn scalar(StringView) -> @json.Json
+
+pub fn set(@json.Json, String, @json.Json) -> @json.Json
+
+pub fn set_path(@json.Json, StringView, @json.Json) -> Unit
+
+pub fn set_str(@json.Json, String, StringView) -> @json.Json
+
+pub fn slice(StringView, Int32, Int32) -> String
+
+pub fn slugify(StringView) -> String
+
+pub fn split_front_matter(StringView) -> (@json.Json, String)
+
+pub fn split_front_matter_with(StringView, @formats.FormatRegistry) -> (@json.Json, String)
+
+pub fn split_language(StringView, @config.Config) -> (String, String)
+
+pub fn split_once(StringView, Char) -> (String, String)?
+
+pub fn split_top_level(StringView, Char) -> Array[String]
+
+pub fn str_field(@json.Json, StringView, String) -> String
+
+pub fn strip_ext(StringView) -> String
+
+pub fn to_int(StringView) -> Int32
+
+pub fn to_url(StringView) -> String
+
+pub fn trim(StringView) -> String
+
+pub fn trim_quotes(StringView) -> String
+
+pub fn truthy(@json.Json) -> Bool
+
+pub fn url_to_dest(StringView) -> String
+
+pub let version : String
+
+pub async fn write_if_changed(StringView, String) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @build {type BuildOptions}
+
+pub using @build {type BuildResult}
+
+pub using @check {type CheckIssue}
+
+pub using @check {type CheckReport}
+
+pub using @config {type Config}
+
+pub using @content {type ContentFormat}
+
+pub using @content {type ContentRegistry}
+
+pub using @engine {type EngineKind}
+
+pub using @formats {type FormatRegistry}
+
+pub using @check {type IssueLevel}
+
+pub using @build {type Page}
+
+pub using @engine {type TemplateEngine}
+
+pub using @engine {type TemplateEnv}
+
+// Traits
