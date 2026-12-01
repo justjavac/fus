@@ -1,0 +1,88 @@
+// Integration tests for the read-only validation pass. Sites are built under
+// `_build/` so the repository tree is never touched.
+
+///|
+async test "check: a valid site reports no errors" {
+  let root = "_build/check-good"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Good\nsrcDir: content\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.jinja",
+    "<html><body>{{ body }}</body></html>",
+  )
+  @tests.write_file("\{root}/_includes/note.jinja", "<p>note</p>")
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Home\nlayout: base\n---\n# Home\n\n{% include \"note\" %}\n",
+  )
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="0")
+  inspect(report.warnings, content="0")
+  inspect(report.pages, content="1")
+}
+
+///|
+async test "check: broken layouts, permalinks and front matter are reported" {
+  let root = "_build/check-bad"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Bad\nsrcDir: content\nlayout: missing\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.jinja",
+    "<html><body>{{ body }}</body></html>",
+  )
+  @tests.write_file("\{root}/_includes/note.jinja", "<p>note</p>")
+  @tests.write_file(
+    "\{root}/content/a.md",
+    "---\ntitle: A\nlayout: nope\n---\nbody\n",
+  )
+  @tests.write_file(
+    "\{root}/content/b.md",
+    "---\ntitle: B\npermalink: /same/\n---\nbody\n",
+  )
+  @tests.write_file(
+    "\{root}/content/c.md",
+    "---\ntitle: C\npermalink: /same/\n---\nbody\n",
+  )
+  @tests.write_file("\{root}/content/d.md", "---\ntitle: D\nnever closed\n")
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.is_ok(), content="false")
+  let mut messages = ""
+  for issue in report.issues {
+    messages = messages + issue.message + "\n"
+  }
+  inspect(messages.contains("layout \"nope\" not found"), content="true")
+  inspect(
+    messages.contains("front matter opens but never closes"),
+    content="true",
+  )
+  inspect(messages.contains("collides with"), content="true")
+}
+
+///|
+async test "check: unknown plugins and drafts are warnings, not errors" {
+  let root = "_build/check-warn"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Warn\nsrcDir: content\nplugins: [sitemap, fancy]\n",
+  )
+  @tests.write_file(
+    "\{root}/content/draft.md",
+    "---\ntitle: Draft\ndraft: true\n---\nbody\n",
+  )
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="0")
+  inspect(report.warnings, content="2")
+}
