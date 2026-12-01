@@ -1,0 +1,124 @@
+# Roadmap
+
+Open work, ordered by "what breaks a real site" first. Every item names the
+reason it matters and a candidate implementation. Versions are deliberately
+omitted — verify them with `moon add` when picking an item up.
+
+The current supported surface is in [formats.md](formats.md).
+
+## Recently done (0.1.0)
+
+- **One package per concern.** The single flat package became `core`, `formats`,
+  `markdown`, `engine`, `content`, `config`, `build` and `check`, with
+  `justjavac/fus` re-exporting them as a facade. See
+  [overview.md](overview.md#packages).
+- **Formats and engines are registries.** `FormatRegistry`, `ContentRegistry`
+  and `TemplateEnv::register` replace hard-coded lists, and `build_site_with`
+  accepts all three. Adding a format or engine no longer edits the pipeline
+  ([extending.md](extending.md)).
+- **One executable, native only.** `src/cmd/fus` and `src/cmd/fus-wasm` are
+  gone; `src/fus` owns the command table and the dev server. No wasm backend.
+- **Real parsers instead of hand-written ones.** `moonbit-community/yaml`,
+  `moonbit-community/toml` and `moonbit-community/cmark` replaced the YAML
+  subset and the Markdown subset, so anchors, Setext headings, reference links,
+  HTML blocks and TOML all work.
+- **Two template engines.** `bobzhang/minijinja` is the default and
+  `moonbit-community/liquid` handles `.liquid` files.
+- **`.vto` removed.** Templates are `.jinja` / `.j2` / `.liquid`; Vento is no
+  longer implied anywhere.
+- **Fixed a self-referential context.** `set(ctx, "site", ctx)` shared one map,
+  which made any deep copy (template engine, JSON serialisation) overflow the
+  stack.
+- **Cache correctness across pages.** The global key now covers the merged
+  config, the theme defaults and every page body, so editing one page no longer
+  leaves a stale title in a list on another page; HTML from deleted pages is
+  removed instead of staying publicly reachable.
+- **Linear text scans.** `@core.char_at` was `to_array()[i]`, which re-decoded
+  the whole document per character: a 30-page build spent 12 s in the minifier
+  and the heading-anchor pass. Char access is O(1) now and both passes scan once,
+  taking that build from 17 s to ~0.6 s. `minify` also runs before the write, so
+  each page is written once instead of twice.
+- **Reported timings were 1000× too small.** `@env.now()` is milliseconds and
+  was divided by 1e6, so every build printed `in 0 ms`.
+
+## P1 — template engine
+
+- **Liquid lacks the site filters.** `slugify`, `date`, `markdown`, `url`,
+  `truncate` and `json` are registered on the Jinja environment only. A Liquid
+  layout cannot format a date today. Needs a filter-registration hook in the
+  Liquid adapter, or a documented split of responsibilities.
+- **No public filter API.** The six filters are compiled into the Jinja engine
+  constructor; a site with its own formatter has no way to add one.
+  `TemplateEnv::register_filter(name, fn)` is the missing hook, and it is what a
+  custom engine cannot work around because filters belong to the engine.
+- **Liquid recompiles on every render.** Jinja caches compiled templates in
+  `Environment`; the Liquid path calls `@liquid.compile` per page. Cache by
+  template name.
+- **Template errors land in the output.** A failure renders
+  `<!-- template error: … -->`, which is visible but also ships to the built
+  site. `check` should surface these before a build.
+
+## P1 — formats
+
+- **`moonbit-community/mermaid` does not install on Windows.** `moon add`
+  downloads it, then fails with `os error 123` while materialising files. Worth
+  retrying on another platform before wiring it in; it would back a
+  `{% mermaid %}` block or a `mermaid` code-fence renderer.
+- **`moonbit-community/ini` is unused.** `IniFile` keeps its sections private,
+  so an arbitrary INI file cannot be converted to JSON. Fus parses INI itself
+  (~40 lines). Swap back if upstream exposes `sections()`.
+- **CSV/TSV data files.** `_data/*.csv` should become arrays of objects. A
+  `register("csv", parse_csv)` is all the pipeline needs; the missing piece is
+  the parser (and a decision on header handling).
+- **More engines.** Nunjucks, Handlebars or Pug behind
+  `TemplateEngine::custom`, with no pipeline change required.
+- **A page format cannot read front matter.** `ContentFormat.render` receives the
+  templated body only. A format that needs structured data (CSV, JSON pages)
+  must parse it from the body or wait for a `render_with_context` variant.
+
+## P2 — build and performance
+
+- **Incremental watch.** `serve` rebuilds the whole site on every change; it
+  should rebuild only the pages whose inputs changed.
+- **Parallel rendering.** Pages are rendered sequentially; the work is
+  independent and `async` is already in place.
+- **Asset fingerprinting and bundling.** No `style.abc123.css`, no CSS/JS
+  minification, no bundling. Only HTML is minified today.
+- **Image processing** (resize, format conversion).
+- **A real plugin API.** `plugins:` is a list of built-in names
+  (`sitemap`, `rss`, `feed`, `jsonfeed`, `robots`, `llms`, `minify`); there is no
+  registry for outputs yet. Formats and engines are extensible, plugins are not.
+
+## Candidate dependencies
+
+Allowed by project policy: `moonbitlang/*` and `moonbit-community/*` modules.
+
+| Need | Candidate | Status |
+| --- | --- | --- |
+| YAML | `moonbit-community/yaml` | in use |
+| TOML | `moonbit-community/toml` | in use |
+| Markdown | `moonbit-community/cmark` | in use |
+| Jinja engine | `bobzhang/minijinja` | in use |
+| Liquid engine | `moonbit-community/liquid` | in use |
+| INI | `moonbit-community/ini` | rejected, no section enumeration |
+| Mermaid diagrams | `moonbit-community/mermaid` | blocked, install fails on Windows |
+| JSON | `moonbitlang/core/json` | in use |
+| HTTP | `moonbitlang/core/async/http` | in use |
+
+Swapping a parser changes behaviour, so each swap ships with the existing
+blackbox tests plus a corpus check against the new module's own test suite.
+
+## Explicitly not planned
+
+- **A wasm backend.** The HTTP server and file watcher have no wasm build, and
+  `moon run` on the native target is fast enough for CI. A wasm build would need
+  target-specific files and conditional imports for no practical gain.
+- **A JavaScript runtime in templates.** No arbitrary JS in expressions: the
+  expression language is whatever the engine implements.
+
+## Known limits
+
+- `set` copies maps to avoid self-reference, which costs an allocation per
+  context extension. Acceptable at page scale; revisit if profiling disagrees.
+- Both engines run before Markdown, so a value that contains Markdown syntax is
+  parsed as Markdown.
