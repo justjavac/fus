@@ -1,0 +1,91 @@
+# Configuration
+
+Fus reads `fus.config.yaml` from the site root. `.yml`, `.json`, `.toml` and
+`.ini` are accepted too, in that order,
+too. `load_config` normalizes both into the same configuration object.
+
+## Override order
+
+From lowest to highest precedence:
+
+1. Built-in defaults
+2. Values in the configuration file
+3. CLI flags (`--dest`, `--config`, `--force`, `--drafts`, `--quiet`)
+
+If no config file exists, defaults are used and no error is raised.
+
+## Keys
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `site` | map | `{}` | Site metadata exposed to templates as `site` |
+| `assetBase` | string | `""` | Prefix for static asset URLs; exposed to templates as `page.root` |
+| `theme` | string | `""` | Theme name (`themes/<name>`) or path; supplies default layouts, data and assets |
+| `globals` | map | `{}` | Extra globals; `globals.config` is set to the full config |
+| `srcDir` | string | `.` | Root scanned for pages and data |
+| `dest` | string | `_site` | Output directory |
+| `layouts` | string | `_layouts` | Layout directory |
+| `includes` | string | `_includes` | Include directory |
+| `dataDir` | string | `_data` | Data file directory |
+| `static` | string | `static` | Static asset directory, copied verbatim |
+| `layout` | string | `""` | Default layout for pages without `layout` |
+| `permalink` | string | `/:path/` | URL template for pages |
+| `templateEngine` | string | `minijinja` | Default engine: `minijinja` (Jinja2) or `liquid` |
+| `paginate` | int | `0` | Default page size for archive pages |
+| `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | Extensions treated as pages |
+| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | Path prefixes skipped while scanning |
+| `plugins` | array | `[]` | Built-in plugins to enable |
+| `i18n` | map | — | Languages of a multi-language site; see [i18n.md](i18n.md) |
+
+`dest`, `dataDir` and the default ignore list are extended automatically so
+generated output is never scanned as content.
+
+## Example
+
+```yaml
+site:
+  title: My Fus Site
+  description: Built with MoonBit
+  url: https://example.com
+  author: Fus User
+
+globals:
+  analytics: false
+
+layouts: _layouts
+includes: _includes
+dataDir: _data
+srcDir: content
+static: static
+dest: _site
+layout: base
+permalink: /:path/
+paginate: 3
+pageExtensions: [md, markdown, html, htm, jinja, j2, liquid]
+ignore: [_site, .git, .fus-cache, _build, node_modules]
+plugins: [sitemap, rss, robots, jsonfeed, minify]
+
+i18n:
+  default: en
+  languages: [en, zh]
+  names:
+    en: English
+    zh: 中文
+```
+
+## Metadata notes
+
+- `site.url` is used by `sitemap`, `rss`, `robots` and `llms`. When absent it is set to
+  an empty string, producing relative URLs in feeds.
+- `globals.config` is always replaced with the full raw configuration, so
+  templates can read any key via `config.*`.
+- `config.force` reflects `--force` and can be read from a template.
+- Unknown keys are preserved in `config.*` but otherwise ignored, so adding a
+  typo will not produce a warning.
+
+## Related chapters
+
+- URL placeholders and page fields: [content.md](content.md)
+- `paginate` behaviour: [collections.md](collections.md)
+- Plugin names: [plugins.md](plugins.md)
+- Languages, translations and switchers: [i18n.md](i18n.md)
