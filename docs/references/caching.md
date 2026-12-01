@@ -1,0 +1,64 @@
+# Caching and clean
+
+Fus keeps an incremental cache so repeated builds do little work.
+
+## Where the cache lives
+
+```text
+my-site/
+├── .fus-cache/
+│   └── manifest.json
+└── _site/
+```
+
+The manifest records hashes of inputs (content, layouts, includes, data and
+configuration) and hashes of generated outputs. It is written by
+`build_site` after every build.
+
+## What is reused
+
+- A page whose inputs did not change is rendered from cache.
+- A file whose generated content equals the existing file is not written.
+- Static assets are copied only when they change.
+
+The build summary reports both effects:
+
+```text
+Built 5 pages, 1 paginated, 1 assets in 26 ms (7 writes, 0 cached)
+Built 5 pages, 1 paginated, 0 assets in 9 ms (0 writes, 6 cached)
+```
+
+`0 writes, 6 cached` means all pages came from cache and no output file needed
+updating. It is the expected result of building twice without edits.
+
+## Forcing a rebuild
+
+```bash
+fus build --root my-site --force
+```
+
+`--force` ignores the cached render results. Output files whose bytes are
+unchanged are still not rewritten, because the write check is independent of
+the render cache.
+
+## Starting over
+
+```bash
+fus clean --root my-site
+fus build --root my-site
+```
+
+`clean` resolves both paths from the configuration, so a custom `dest` is
+removed instead of `_site`. It never deletes `content`,
+`_layouts`, `_includes`, `_data` or `static`.
+
+## When to clear manually
+
+| Symptom | Action |
+| --- | --- |
+| Output looks stale after editing a layout | Rebuild; if still stale, `clean` then build |
+| A plugin output was removed by hand | Rebuild, or `clean` then build |
+| A file was renamed outside the CLI | `clean` then build to drop old outputs |
+
+Do not edit `manifest.json` directly. See [troubleshooting.md](troubleshooting.md)
+if a build keeps producing unexpected output.

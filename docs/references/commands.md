@@ -1,0 +1,167 @@
+# Commands
+
+Every command and global option. Options follow the command name.
+
+```text
+fus <command> [options]
+```
+
+Examples assume `fus` is on your `PATH` (`moon install justjavac/fus/fus`).
+Inside a checkout, prefix the same arguments with `moon run src/fus --`.
+
+## Command list
+
+| Command | What it does |
+| --- | --- |
+| `build` | Build the site and print a summary. Default when no command is given |
+| `run` | Build, then serve and watch the site. The shortest path to a preview |
+| `serve` | Same pipeline as `run`, named for scripts that start a server |
+| `check` | Validate the site without writing output; exits 1 on errors |
+| `init [DIR]`, `new [DIR]` | Scaffold a full example site at `DIR` (default `.`) |
+| `clean` | Remove the output directory, the cache, or both |
+| `help [COMMAND]` | Show the command list, or usage for one command |
+| `version`, `-v`, `--version` | Print `fus 0.1.0` |
+
+## build
+
+```bash
+fus build --root my-site
+fus build --root my-site --dest dist --force
+fus build --root my-site --config custom.yaml --drafts
+fus build --root my-site --quiet
+```
+
+The summary reads:
+
+```text
+Built 5 pages, 1 paginated, 1 assets in 3 ms (7 writes, 0 cached)
+```
+
+- `pages`: source pages plus generated pages
+- `paginated`: generated archive pages
+- `assets`: static files copied in this run
+- `writes`: files actually written to disk
+- `cached`: pages whose render was reused
+
+## run
+
+Builds once, then serves the output and rebuilds whenever a file under the
+site root changes.
+
+```bash
+fus run --root my-site
+fus run --root my-site --port 3000
+```
+
+The first two lines of output are the build summary and the URL, so a fresh
+checkout is servable without a separate `build`. See [serve.md](serve.md) for
+request handling and watcher details.
+
+## serve
+
+Identical to `run`; both names run the same code so scripts can keep saying
+`serve` while people type `run`.
+
+```bash
+fus serve --root my-site --port 8000
+```
+
+## check
+
+Read-only validation. Nothing is written, so it is safe in CI and before a
+deploy.
+
+```bash
+fus check --root my-site
+fus check --root my-site --drafts
+```
+
+It reports:
+
+| Finding | Level |
+| --- | --- |
+| Configuration file missing or empty | warning |
+| Configuration cannot be parsed | error |
+| Content directory missing | error |
+| Layouts directory missing while a default layout is set | error |
+| Front matter opens with `---` but never closes | error |
+| Page or layout names a layout that does not exist | error |
+| Two pages resolve to the same output path | error |
+| Layout chain loops back on itself | error |
+| `include "name"` target missing | warning |
+| Unknown plugin name | warning |
+| Page without a `title` | warning |
+| Draft page, when `--drafts` is absent | warning |
+
+Output looks like this:
+
+```text
+error: b.md: output same/index.html collides with a.md
+warning: d.md: draft, excluded unless --drafts is passed
+Checked 3 pages, 0 assets: 1 errors, 1 warnings
+```
+
+The exit status is `1` when at least one error was reported, `0` otherwise.
+Warnings never fail the command.
+
+## init
+
+Creates directories and files only when their content differs; running it
+again is safe. `new` is an alias.
+
+```bash
+fus init my-site
+fus new my-site       # same thing
+fus init .            # scaffold in the current directory
+```
+
+Created files: `fus.config.yaml`, `_layouts/base.jinja`, `_layouts/post.jinja`,
+`_includes/hello.jinja`, `_data/site.yaml`, several Markdown pages under
+`content/`, and `static/style.css`.
+
+## clean
+
+```bash
+fus clean --root my-site            # output and cache
+fus clean --root my-site --output   # keep the cache
+fus clean --root my-site --cache    # keep the output
+```
+
+Paths come from the loaded configuration, so a custom `dest` such as
+`public/` is removed instead of `_site`. Content sources, layouts, includes
+and data files are never touched. When nothing exists the command prints
+`Nothing to clean`.
+
+## help
+
+```bash
+fus help
+fus help check
+```
+
+## Global options
+
+| Option | Default | Applies to | Meaning |
+| --- | --- | --- | --- |
+| `--root DIR` | `.` | every command | Site root directory |
+| `--dest DIR` | config `dest` | build, run, serve, check, clean | Output directory override |
+| `--config FILE` | `fus.config.yaml` | build, run, serve, check, clean | Config file override; `.json` also accepted |
+| `--port N` | `8000` | run, serve | HTTP listen port |
+| `--force` | off | build, run, serve | Ignore the incremental cache |
+| `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
+| `--output` | off | clean | Remove only the output directory |
+| `--cache` | off | clean | Remove only `.fus-cache` |
+| `-q`, `--quiet` | off | build | Suppress the build summary |
+
+Unknown tokens are ignored. An option that needs a value but is last on the
+command line receives an empty value, so place values after their flags.
+
+## Exit behaviour
+
+| Command | Exit status |
+| --- | --- |
+| `check` | `1` when an error was found, `0` otherwise |
+| everything else | `0`; build problems are printed rather than raised |
+
+When a build appears to succeed but the output looks wrong, run `check` first,
+then read [troubleshooting.md](troubleshooting.md).
