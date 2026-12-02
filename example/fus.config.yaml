@@ -1,0 +1,10 @@
+site:
+  title: My Fus Site
+  description: Built with MoonBit
+  url: http://localhost:8000
+
+# Layouts, includes, data, static and the output directory use their defaults.
+srcDir: content
+
+# Built-in output generators; Fus has no third-party plugin API.
+plugins: [sitemap, rss, robots]
