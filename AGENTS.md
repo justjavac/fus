@@ -1,0 +1,205 @@
+# AGENTS.md
+
+Guidance for agents and contributors working **on** Fus. This file is about
+changing the repository. To *use* Fus — CLI, config, templates, plugins — read
+[docs/SKILL.md](docs/SKILL.md) and [README.md](README.md).
+
+## What this project is
+
+Fus is a static site generator for MoonBit. Three invariants shape every change:
+
+1. **Native only.** `src/fus` and `src/serve` declare
+   `supported_targets = "native"`. There is no wasm backend and no `cmd/` tree.
+   Do not reintroduce one; `serve` needs native HTTP and filesystem APIs.
+2. **One executable, many libraries.** `src/fus` owns the command table and the
+   dev server. Every other package is a library with one job and no CLI code.
+3. **`@fus.*` is the public API.** `src/fus.mbt` re-exports each subpackage with
+   `pub using`. Embedders import `justjavac/fus` only. When you add public API,
+   add it to the facade; a subpackage must never import the facade.
+
+The module is `justjavac/fus` with `source = "src"`, `preferred_target = "native"`
+and an MIT license. Packages are therefore `justjavac/fus/<name>`, and the
+module root is **not** a package.
+
+## Commands
+
+Run everything from the module root.
+
+| Task | Command |
+| --- | --- |
+| Type-check + regenerate `.mbti` | `moon check --target native --deny-warn` |
+| Tests | `moon test --target native` |
+| Format | `moon fmt`, verify with `moon fmt --check` |
+| Build the CLI | `moon build --target native --release` → `_build/native/release/build/fus/fus.exe` |
+| Run a command | `moon run src/fus -- check --root example` |
+| Build the sample site | `moon run src/fus -- build --root example` (7 writes, then 0 writes / 6 cached) |
+| Packaging sanity | `moon package --list` |
+
+`FUS_DEBUG=1` prints each build stage. A second build of an unchanged site must
+report `0 writes, N cached`.
+
+## Layout
+
+```text
+src/
+├── fus.mbt            facade: pub using re-exports, no logic
+├── core/              Json values, text, paths, fs (value/text/path/fs.mbt)
+├── formats/           FormatRegistry, YAML/JSON/TOML/INI, front matter
+├── highlight/         fenced code blocks → hl-* spans
+├── i18n/              translation catalogues and language prefixes
+├── markdown/          render_markdown (cmark) + heading anchors
+├── engine/            TemplateEnv, TemplateEngine, Jinja + Liquid, filters
+├── content/           ContentRegistry: page format → HTML
+├── config/            Config struct, file discovery, normalisation
+├── build/             model/scan/collections/cache/plugins/site
+├── check/             read-only validation (CheckReport)
+├── fus/               parse_command, dispatch, init/build/check/clean, main
+├── serve/             HTTP server + watcher
+├── site_test.mbt      black-box tests of the facade
+└── tests/             integration tests (fixtures under _build/)
+example/               sample site, kept buildable
+docs/                  manual for users and agents
+```
+
+Dependencies point one way only:
+
+```text
+core → formats → highlight → markdown → engine → content → i18n → config → build → check
+fus ──> build, check, config, serve
+```
+
+A new package goes on the correct side of that arrow and needs `moon.pkg`
+entries plus, if public, a `pub using` line in `src/fus.mbt`. Never create an
+import cycle to reach a helper — move the helper down instead.
+
+## Where to change what
+
+| Task | Files |
+| --- | --- |
+| Add or change a CLI command or flag | `src/fus/command.mbt` (`parse_command`, help text, `dispatch`), `src/fus/main.mbt` only if the return shape changes |
+| Add a config key | `src/config/config.mbt` (parse + default), consumers in `src/build/`, then the config table in `site/content/en/docs/configuration.md` and `docs/references/configuration.md` |
+| Change theme resolution | `src/config/config.mbt` (`theme_directory`, config defaults), `src/build/site.mbt` (`load_templates`, `load_data`, assets), `src/check/check.mbt` |
+| Change page discovery, ignore rules or permalinks | `src/build/scan.mbt` |
+| Change collections or pagination | `src/build/collections.mbt` |
+| Change caching or the manifest | `src/build/cache.mbt` |
+| Change write order or the build loop | `src/build/site.mbt` |
+| Add a plugin | `src/build/plugins.mbt` + `plugins` docs |
+| Change Markdown output | `src/markdown/markdown.mbt` |
+| Change how code blocks are highlighted | `src/highlight/highlight.mbt` |
+| Change language prefixes, `page.strings` or switchers | `src/build/scan.mbt` (`split_language`), `src/build/site.mbt` (`attach_languages`) |
+| Add a filter or engine | `src/engine/engine.mbt`, `filters.mbt`, `builtin.mbt` |
+| Add a data format | `src/formats/formats.mbt` (`FormatRegistry`) |
+| Add a page format | `src/content/format.mbt` (`ContentRegistry`) |
+| Change validation findings | `src/check/check.mbt` |
+| Change the dev server or watcher | `src/serve/serve.mbt` |
+
+`dispatch` returns `Outcome { Done; Fail; Serve(String, BuildOptions, Int32) }`.
+`main` translates that into an exit code or a server; adding a command must not
+touch `main.mbt`.
+
+## Code conventions
+
+- Split by responsibility, not by type. A file holds one concern; `src/build/site.mbt`
+  was already split once for growing too large — keep it that way.
+- Separate top-level items with `///|`. Files are not namespaces; moving a
+  declaration between files in the same package is free.
+- Public API gets a `///` doc comment that says what it does and what it returns.
+  Internal helpers get a single `//` line, at most two.
+- Prefer returning data over printing. Only `src/fus` prints user-facing output.
+- Errors are checked: declare `raise` and let it propagate, or handle it where
+  the user-facing decision is made. Do not `try!` in library code.
+- Context values are `Json`. Build them with `jobj`/`jarr`/`jstr`. `set` returns a
+  **copy** — use it when merging into a context, so a self-referential value
+  (`ctx.site = ctx`) cannot form and blow the stack in the engine's deep
+  conversion. Mutating a fresh tree in place is fine and is what
+  `build_collections` does.
+
+## MoonBit pitfalls seen in this repo
+
+- `pub using @pkg { type X, fn }` is how the facade re-exports. Enum variants
+  across packages are written `@fus.Done`; `@fus::Done` is a syntax error.
+- Struct fields are immutable — mutable state needs `Ref[T]`
+  (`FormatRegistry.fallback` is one).
+- `alias` is a keyword, hence `register_alias`.
+- A function-typed struct field cannot be called as `x.f(...)`; write `(x.f)(...)`.
+- `fn f(self : T, ...)` is deprecated; define methods as `fn T::f(...)` and pass
+  the receiver as an ordinary named parameter.
+- A loop variable cannot be `_`: `for _ = 0; ...` does not parse.
+- `StringView` methods often return views; call `.to_owned()` before storing in
+  a `Map[String, _]` or returning a `String`.
+- Strings are UTF-16 and indexed by **code unit**: `s.length()` counts code
+  units, `s[i]` is a `Byte`, and an emoji occupies two indexes. `@core.char_at`
+  is the O(1) way to read a `Char`; never loop with `s.to_array()` inside the
+  loop, that re-decodes the whole string per iteration (it cost 12 s per build
+  in `minify`). Prefer scanning with `find` and copying whole runs.
+- `@env.now()` returns **milliseconds**. Dividing by 1,000,000 to get "ms" made
+  every build print `0 ms` until 0.1.0.
+- `@async.with_timeout` also counts **milliseconds**, while `@tests.within(n, …)`
+  takes seconds and converts. A test that passes 60 straight through gets a 60 ms
+  deadline and fails at random.
+- Closures cannot write back captured mutable locals. Return a tuple
+  (`(copied, skipped, writes)`) instead.
+- Path helpers disagree on separators: `@core.set_path` splits on `/` (file-style,
+  used for `_data` keys) while `@core.get_path` splits on `.`. Mixing them writes a
+  flat key that nothing reads — that is how tag collections silently went missing.
+  `@core.set` returns a copy, so incremental tree building needs an in-place
+  `put_field` (see `src/build/collections.mbt`).
+- `moon fmt` is package-scoped, and `moon fmt --check` fails on cosmetic issues
+  such as a blank line between a leading comment and `///|`.
+- `pkg.generated.mbti` is generated by `moon check`. Never edit it by hand; review
+  its diff as the public-API signal.
+- `.mbt.md` fences are not type-checked in this toolchain. Verified inside a
+  package: a `test` block in `src/core/README.mbt.md` left the test count
+  unchanged, and an invalid block still passed `moon check`. Keep examples as
+  `mbt nocheck` so nobody assumes they are compiled. The extension still marks
+  the file as a blackbox test input, which is why a `.mbt.md` in the **main**
+  package (`src/fus`) triggers a warning — that package uses plain `README.md`.
+  The module root is not a package, so the root `README.mbt.md` is plain
+  Markdown as well.
+
+## Testing
+
+- `src/site_test.mbt` — black-box tests of the facade, calling `@fus.*`.
+- `src/tests/` — integration tests. `support.mbt` provides `reset_dir`,
+  `write_file` and `within(seconds, body)`; fixtures are built under `_build/`
+  and tests must never touch the repository tree.
+- Use snapshot assertions (`inspect(value, content="...")`,
+  `debug_inspect`, `json_inspect`) and `moon test -u` only for intended changes.
+- Every bug fix needs a regression test; every new public API needs a docstring
+  example or a black-box test.
+- Async tests run in parallel: isolate ports, paths and environment variables.
+
+## Documentation
+
+| File | Audience | Language |
+| --- | --- | --- |
+| `README.md` | users: install, commands, config, templates, deploy | English |
+| `README.mbt.md` | the MoonBit ecosystem: short overview, quick start; this is the `moon.mod` readme | English |
+| `docs/i18n/README.<lang>.md` | the same page for other languages, named by BCP 47 tag (`README.zh-CN.md`) | as named |
+| `docs/SKILL.md` | agents: index of the manual | English |
+| `docs/references/*.md` | deep chapters: commands, config, content, templates, collections, plugins, caching, serve, extending, embedding, troubleshooting, roadmap | English |
+| `src/*/README.mbt.md` | one short page per package: what it owns, its public surface, where it sits in the pipeline (`src/fus/README.md` for the main package) | English |
+
+`README.md` is the English page GitHub renders at the repository root.
+`README.mbt.md` is a shorter English entry point for the MoonBit ecosystem and is
+what `moon.mod` points at, because mooncakes renders the `readme` field. Every
+translation lives in `docs/i18n/` as `README.<BCP 47>.md` and links back to
+`../../README.md`; add the language to the switcher line at the top of both
+English files in the same change. When behaviour changes, update the user-facing
+chapter **and** every README, and `docs/references/formats.md` or `roadmap.md`
+when the supported surface moves.
+Check relative links (including anchors) before handoff; a broken link is a
+failure, not a nit. `docs/SKILL.md` frontmatter is the skill trigger surface —
+keep the description aligned with what the CLI can actually do.
+
+## Definition of done
+
+1. `moon check --target native --deny-warn` — 0 errors, 0 warnings.
+2. `moon test --target native` — all tests pass.
+3. `moon fmt --check` — clean.
+4. `moon run src/fus -- check --root example` — 0 errors.
+5. `moon run src/fus -- build --root example` — builds, and a second run reports
+   `0 writes, 6 cached`.
+6. Docs updated and links valid; `pkg.generated.mbti` diff reviewed.
+7. `README.md`, `README.mbt.md`, `docs/i18n/README.*.md` and `docs/` still describe
+   reality — if this file or those docs drift, fix them in the same change.

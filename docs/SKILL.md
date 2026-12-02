@@ -1,0 +1,124 @@
+---
+name: fus
+description: Build, run, check, serve, clean and debug Fus static sites from the command line. Use when creating a new site, running builds, validating a site, changing fus.config.yaml or fus.config.toml, writing Markdown/front matter and Jinja or Liquid templates, checking which template or file formats are supported, adding a data format, page format or template engine, setting up collections or pagination, enabling plugins, interpreting the incremental cache, or troubleshooting a Fus build.
+---
+
+# Fus CLI manual
+
+Fus is a static site generator for MoonBit. The CLI is a thin wrapper around the
+same library used by `build_site`. End users install the published package with
+`moon install justjavac/fus/fus` and call `fus`; contributors run
+`moon run src/fus -- <command>` from the module root.
+
+There is one executable, `src/fus`, built for the native backend only: it owns
+the command table (`dispatch`), `init`, `build`, `check`, `clean` and the
+`serve` watcher. The rest is split into one package per concern — `core`,
+`formats`, `markdown`, `engine`, `content`, `config`, `build`, `check` — and the
+root package `justjavac/fus` re-exports all of them for embedders
+([overview.md](references/overview.md)).
+
+## Which file to read
+
+Each chapter is one file in `references/`.
+
+### Start here
+
+| Chapter | What it holds |
+| --- | --- |
+| [Overview](references/overview.md) | What the CLI runs, package layout, build pipeline, generated files |
+| [Operations](references/operations.md) | Requirements, the shortest working path, release artifacts |
+| [Supported formats](references/formats.md) | Template engine, page/front matter/data/config formats, known gaps |
+
+### Using the CLI
+
+| Chapter | What it holds |
+| --- | --- |
+| [Commands](references/commands.md) | Every command and global option, with examples |
+| [Configuration](references/configuration.md) | Every `fus.config.yaml` key, defaults and override order |
+| [Caching and clean](references/caching.md) | `.fus-cache`, `--force`, reading build statistics |
+| [Dev server](references/serve.md) | `serve`, watcher behaviour and backend limits |
+| [Troubleshooting](references/troubleshooting.md) | Common failures and what to check first |
+
+### Authoring a site
+
+| Chapter | What it holds |
+| --- | --- |
+| [Content and front matter](references/content.md) | Directories, front matter fields, permalink placeholders, drafts |
+| [Templates](references/templates.md) | Tags, expressions, filters, layouts, includes and escaping |
+| [Collections and pagination](references/collections.md) | `collections.*`, data files, `paginate` and `pagination` |
+| [Multi-language sites](references/i18n.md) | `i18n` config, language directories, `page.strings`, switchers |
+| [Plugins](references/plugins.md) | `sitemap`, `rss`, `jsonfeed`, `robots`, `llms`, `minify` |
+
+### Extending
+
+| Chapter | What it holds |
+| --- | --- |
+| [Embedding Fus](references/embedding.md) | Library API: `build_site`, `check_site`, `TemplateEnv` |
+| [Extending Fus](references/extending.md) | Add a data format, page format or template engine |
+| [Roadmap](references/roadmap.md) | Open work, unsupported formats, candidate dependencies |
+
+To change the CLI itself, read the root [README.md](../README.md), the
+[contributor guide](../AGENTS.md) and the public API docs in `src/`.
+
+## The shortest working path
+
+```bash
+fus init my-site
+fus check --root my-site
+fus run --root my-site --port 8000
+```
+
+From a checkout, prefix the same arguments with `moon run src/fus --`.
+
+`run` builds once and then serves with a watcher, so it needs no separate
+`build`. Use `serve` when a script already says so; the two are the same.
+
+## If you are an agent using this skill
+
+Search this manual first when the user asks about a Fus command or a build
+failure, then open the one or two chapters that fit. Do not guess option names
+or configuration keys: [commands.md](references/commands.md) and
+[configuration.md](references/configuration.md) are authoritative.
+
+Rules that hold for every task:
+
+1. Run commands from the module root, or pass `--root` with an absolute path.
+2. Never hand-edit `_site/` or `.fus-cache/` — they are generated. Use `clean`.
+3. Run `check` before reporting a build problem as fixed: it reports missing
+   layouts, broken includes, duplicate permalinks and unclosed front matter
+   without writing anything.
+4. A build summary of `0 writes, N cached` means success, not that nothing ran.
+5. For an unknown token in `fus.config.yaml`, consult `configuration.md` before
+   adding it; unknown keys are ignored rather than reported.
+
+| When the user wants | Read |
+| --- | --- |
+| A new site or skeleton | [commands.md](references/commands.md#init) |
+| A one-off build or a destination change | [commands.md](references/commands.md#build) |
+| Live preview while editing | [commands.md](references/commands.md#run), [serve.md](references/serve.md) |
+| Validate a site or gate CI | [commands.md](references/commands.md#check) |
+| Delete output or reset the cache | [commands.md](references/commands.md#clean), [caching.md](references/caching.md) |
+| A config key or site metadata | [configuration.md](references/configuration.md) |
+| A page URL or front matter field | [content.md](references/content.md) |
+| A template tag or filter | [templates.md](references/templates.md) |
+| Which engine or file format is supported | [formats.md](references/formats.md) |
+| A new data format, page format or template engine | [extending.md](references/extending.md) |
+| A blog index or tag pages | [collections.md](references/collections.md) |
+| Feeds, sitemap or HTML minification | [plugins.md](references/plugins.md) |
+| A stale or apparently unchanged build | [caching.md](references/caching.md) |
+| An error message | [troubleshooting.md](references/troubleshooting.md) |
+| Calling Fus from MoonBit code | [embedding.md](references/embedding.md) |
+
+## Vocabulary
+
+| Term | Meaning |
+| --- | --- |
+| root | Site directory containing `fus.config.yaml` or `fus.config.toml` |
+| source | Directory scanned for pages, configured by `srcDir` |
+| page | One content file plus its merged front matter |
+| layout | Template wrapping a page; layouts may chain |
+| collection | Named, sorted list of pages derived from front matter |
+| permalink | Template for a page's public URL |
+| manifest | `.fus-cache/manifest.json`, the incremental cache index |
+| engine | Template engine: `minijinja` (Jinja2 syntax, the default) or `liquid`, chosen per file by extension |
+| registry | A public table of parsers, page formats or engines; pass it to `build_site_with` instead of editing the pipeline |
