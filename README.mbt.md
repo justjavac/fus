@@ -1,0 +1,64 @@
+# Fus
+
+A native static site generator for MoonBit. One executable turns Markdown,
+templates and data into plain HTML — no Node.js runtime in the loop.
+
+**[fus.justjavac.com](https://fus.justjavac.com)** — installation, the full
+manual, and the project site, built with Fus itself.
+
+## Highlights
+
+- **Fast** — single-pass builds, content-hash cache, zero writes when nothing changed.
+- **Complete** — CommonMark + GFM, Jinja2 and Liquid, layouts, includes, data, collections, pagination.
+- **AI-ready** — `llms.txt` / `llms-full.txt`, structured metadata, plain static output.
+- **Themes and i18n** — themes provide defaults the site overrides; languages and translation tables come from config.
+- **Embeddable** — the core is a library, the CLI is a thin wrapper.
+
+## Quick start
+
+```bash
+moon install justjavac/fus/fus           # install the CLI
+fus init my-site                       # scaffold a site
+fus run --root my-site --port 8000     # build, serve and watch
+fus build --root my-site               # output: my-site/_site/
+```
+
+A page is a Markdown file with front matter:
+
+```markdown
+---
+title: Hello
+layout: base
+---
+# Hello Fus
+```
+
+## Use as a library
+
+```mbt nocheck
+// moon.pkg
+import { "justjavac/fus" @fus }
+
+// main.mbt
+async fn main {
+  let opts = @fus.make_options("my-site", None, None, false, false, true)
+  let result = @fus.build_site(opts)
+  println("built \{result.pages} pages")
+}
+```
+
+Every subpackage is re-exported through `@fus`; `build_site_with` accepts custom
+format, template and highlighter registries.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `fus init [dir]` | Scaffold a new site. |
+| `fus build` | Render the site into `_site/`. |
+| `fus check` | Validate config, content and templates without writing. |
+| `fus run` | Build, serve and rebuild on change. |
+| `fus serve` | Serve an existing build. |
+| `fus clean` | Remove the output directory and cache. |
+| `fus version` | Print the version. |
+| `fus help` | Print the command list. |

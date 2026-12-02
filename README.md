@@ -1,0 +1,85 @@
+# Fus — a static site generator for MoonBit
+
+**English** | [简体中文](docs/i18n/README.zh-CN.md)
+
+Fus is a native static site generator for [MoonBit](https://www.moonbitlang.com/).
+It turns Markdown, templates and data into plain HTML with a single executable.
+The build pipeline and the dev server share one code path, so what you preview is
+what you publish. The name comes from the dragon shout *Fus Ro Dah* — "Unrelenting
+Force".
+
+**[fus.justjavac.com](https://fus.justjavac.com)** — installation, the full
+manual, and the project site, built with Fus itself.
+
+## Advantages
+
+- **Fast** — single-pass builds, content-hash cache, zero writes when nothing changed.
+- **Complete** — CommonMark + GFM, Jinja2 and Liquid, layouts, includes, data, collections and pagination.
+- **AI-ready** — `llms.txt` / `llms-full.txt`, structured metadata and plain static output that agents can inspect.
+- **Themes and i18n** — themes provide defaults that the site overrides; languages and translation tables come from the config.
+- **Embeddable** — the core is a library; the CLI is a thin wrapper around it.
+
+## Install
+
+Requires the [MoonBit toolchain](https://www.moonbitlang.com/download/). No Node.js; Fus is one native binary.
+
+```bash
+moon install justjavac/fus/fus
+```
+
+That builds the published package and puts `fus` on your `PATH`. To build from
+source instead:
+
+```bash
+git clone https://github.com/justjavac/fus
+cd fus
+moon build --target native --release
+```
+
+Put `_build/native/release/build/fus/fus.exe` on your `PATH`, or call that path directly.
+
+To use Fus as a library, import it in your package:
+
+```mbt nocheck
+// moon.pkg
+import { "justjavac/fus" @fus }
+```
+
+## Usage
+
+```bash
+fus init my-site                       # scaffold a site
+fus check --root my-site               # validate before building
+fus run --root my-site --port 8000     # build, serve and watch
+fus build --root my-site               # output: my-site/_site/
+```
+
+A page is a Markdown file with front matter:
+
+```markdown
+---
+title: Hello
+layout: base
+---
+# Hello Fus
+```
+
+As a library:
+
+```mbt nocheck
+async fn main {
+  let opts = @fus.make_options("my-site", None, None, false, false, true)
+  let result = @fus.build_site(opts)
+  println("built \{result.pages} pages")
+}
+```
+
+## Documentation
+
+- [Manual](site/content/en/docs/index.md) — commands, configuration, Markdown, templates, themes, i18n, SEO / GEO, AI and performance.
+- [README.mbt.md](README.mbt.md) — quick start for the MoonBit ecosystem (the `moon.mod` readme).
+- [docs/SKILL.md](docs/SKILL.md) — index for agents; [AGENTS.md](AGENTS.md) — maintainer notes.
+
+## License
+
+[MIT](LICENSE)
