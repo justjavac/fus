@@ -1,0 +1,18 @@
+# engine
+
+Template engines behind one registry.
+
+Import as `justjavac/fus/engine`.
+
+- `TemplateEnv` holds every layout and include as source, plus the engines that
+  render them: `new`, `with_engine`, `register`, `add`, `engine_names`.
+- `TemplateEngine::custom(name, exts, add_template, render_str, render_named)`
+  adds a backend without changing the build pipeline.
+- `engine_kind(name)` maps the `templateEngine` setting to the default engine
+  (`MiniJinja`, or `Liquid`).
+- `render_source`, `render_template` and `render_layout` are the three call sites
+  the build uses. `safe_html` marks already-rendered HTML as trusted so it is not
+  escaped a second time.
+
+Jinja is the default; `.liquid` files use Liquid automatically, and both share
+the filter set in `filters.mbt`.
