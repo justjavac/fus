@@ -68,16 +68,35 @@ pub fn strip_ext(path : StringView) -> String {
 
 ///|
 /// Turn a relative source path into a canonical site URL.
+///
+/// The final segment decides the shape: `index.html` becomes the directory
+/// URL (`blog/index.html` → `/blog/`), a file such as `assets/logo.png` keeps
+/// its extension and gets no trailing slash, and anything else is treated as a
+/// directory and ends in `/`. Leading `./` segments are ignored.
 pub fn to_url(path : StringView) -> String {
-  let p = normalize_slashes(path)
-    .replace_all(old="/index.html", new="/")
-    .replace_all(old="/index.htm", new="/")
-  let with_slash = if p.has_prefix("/") { p } else { "/\{p}" }
-  if with_slash == "/" {
-    "/"
-  } else if with_slash.has_suffix("/") {
-    with_slash
+  let mut p = normalize_slashes(path)
+  while p.has_prefix("./") {
+    p = slice(p, 2, p.length())
+  }
+  let name = basename(p)
+  let body = if name == "index.html" || name == "index.htm" {
+    match rfind(p, "/") {
+      Some(i) => if i == 0 { "" } else { slice(p, 0, i) }
+      None => ""
+    }
   } else {
-    "\{with_slash}/"
+    p
+  }
+  let rooted = if body == "" {
+    "/"
+  } else if body.has_prefix("/") {
+    body
+  } else {
+    "/\{body}"
+  }
+  if rooted == "/" || rooted.has_suffix("/") || extname(rooted) != "" {
+    rooted
+  } else {
+    "\{rooted}/"
   }
 }

@@ -80,6 +80,13 @@ test "template: autoescaping and safe filter" {
 ///|
 test "paths and permalinks" {
   inspect(@fus.to_url("blog/index.html"), content="/blog/")
+  // A bare index file is the root page, not a file called `index.html`.
+  inspect(@fus.to_url("index.html"), content="/")
+  inspect(@fus.to_url("./index.htm"), content="/")
+  // An asset keeps its extension and must not gain a trailing slash.
+  inspect(@fus.to_url("images/logo.png"), content="/images/logo.png")
+  inspect(@fus.to_url("blog"), content="/blog/")
+  inspect(@fus.to_url("/blog/"), content="/blog/")
   inspect(@fus.extname("a/b.CSS"), content=".css")
   inspect(@fus.slugify("Hello, MoonBit 2026!"), content="hello-moonbit-2026")
   inspect(@fus.hash("abc").length(), content="16")

@@ -70,7 +70,7 @@ Fus adds six site-specific filters:
 | `slugify` | URL slug from any value |
 | `date("en")` | Format an ISO date; styles in the table below |
 | `markdown` | Render a string as Markdown and mark it safe |
-| `url` | Output path → site-absolute URL: `blog/index.html` becomes `/blog/`, `a.html` becomes `/a.html/` |
+| `url` | Source path → site-absolute URL: `blog/index.html` becomes `/blog/`, `images/logo.png` stays `/images/logo.png`, `blog` becomes `/blog/` |
 | `truncate(n)` | Cut to `n` characters **including** the trailing `...`; default `100` |
 | `json` | JSON text, safe to embed in a script block |
 
