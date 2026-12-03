@@ -144,3 +144,44 @@ test "cli: run and serve keep the root and the port for the dev server" {
     _ => ()
   }
 }
+
+///|
+test "cli: an invalid port falls back to the default instead of binding 0" {
+  let (_, bad) = @cli.parse_options(
+    ["fus", "run", "--port", "abc"],
+    @build.default_options(),
+  )
+  inspect(bad, content="8000")
+  let (_, high) = @cli.parse_options(
+    ["fus", "run", "--port", "70000"],
+    @build.default_options(),
+  )
+  inspect(high, content="8000")
+  let (_, missing) = @cli.parse_options(
+    ["fus", "run", "--port"],
+    @build.default_options(),
+  )
+  inspect(missing, content="8000")
+  let (_, ok) = @cli.parse_options(
+    ["fus", "run", "--port", "65535"],
+    @build.default_options(),
+  )
+  inspect(ok, content="65535")
+}
+
+///|
+test "cli: init takes its directory from --root as well as a positional" {
+  match @cli.parse_command(["fus", "init", "--root", "my-site"]) {
+    @cli.Init(dir) => inspect(dir, content="my-site")
+    _ => inspect("not init", content="my-site")
+  }
+  // A positional directory still wins, and no argument means the current one.
+  match @cli.parse_command(["fus", "init", "site-a", "--root", "site-b"]) {
+    @cli.Init(dir) => inspect(dir, content="site-a")
+    _ => inspect("not init", content="site-a")
+  }
+  match @cli.parse_command(["fus", "init", "--force"]) {
+    @cli.Init(dir) => inspect(dir, content=".")
+    _ => inspect("not init", content=".")
+  }
+}

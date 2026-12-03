@@ -130,7 +130,11 @@ pub fn parse_options(
         i += 1
       }
       "--port" => {
-        port = @core.to_int(take_value(args, i))
+        let raw = take_value(args, i)
+        match @core.parse_int(raw) {
+          Some(n) if n > 0 && n < 65536 => port = n
+          _ => println("warning: ignoring invalid port \"{raw}\"")
+        }
         i += 1
       }
       "--force" => force = true
@@ -182,8 +186,17 @@ pub fn parse_command(args : Array[String]) -> Command {
     "-h" | "--help" | "help" =>
       Help(if args.length() > 2 { Some(args[2]) } else { None })
     "-v" | "--version" | "version" => Version
-    "init" | "new" =>
-      Init(if args.length() > 2 && args[2] != "" { args[2] } else { "." })
+    "init" | "new" => {
+      // `fus init --root my-site` means the same as `fus init my-site`; without
+      // this, `--root` was taken as the directory name and created `./--root`.
+      let (opts, _) = parse_options(args, @build.default_options())
+      let dir = if args.length() > 2 && !args[2].has_prefix("-") {
+        args[2]
+      } else {
+        opts.root
+      }
+      Init(dir)
+    }
     "clean" => {
       let (opts, _) = parse_options(args, @build.default_options())
       Clean(opts, parse_clean_scope(args))
