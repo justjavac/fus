@@ -35,10 +35,10 @@ nav: themes
         </div>
         <div class="theme-card-body">
           <div class="theme-card-head">
-            <h2>{% if page.lang == 'zh' %}{{ item.title_zh }}{% else %}{{ item.title_en }}{% endif %}</h2>
+            <h2>{% if page.lang == 'zh' %}{{ item.title_zh }}{% elif page.lang == 'zh-Hant' %}{{ item.title_zh_hant }}{% elif page.lang == 'ja' %}{{ item.title_ja }}{% else %}{{ item.title_en }}{% endif %}</h2>
             {% if item.builtin %}<span class="theme-badge">{{ strings.gallery.builtin }}</span>{% endif %}
           </div>
-          <p class="theme-desc">{% if page.lang == 'zh' %}{{ item.description_zh }}{% else %}{{ item.description_en }}{% endif %}</p>
+          <p class="theme-desc">{% if page.lang == 'zh' %}{{ item.description_zh }}{% elif page.lang == 'zh-Hant' %}{{ item.description_zh_hant }}{% elif page.lang == 'ja' %}{{ item.description_ja }}{% else %}{{ item.description_en }}{% endif %}</p>
           <ul class="theme-tags">
             {% for tag in item.tags %}<li>{{ tag }}</li>{% endfor %}
           </ul>

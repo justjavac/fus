@@ -22,16 +22,17 @@ body, layout and the shared data tree; layouts, includes and data files share a
 global hash. If neither changed, the page is not rendered and the file is not
 written.
 
-Measured on this site (30 pages, 4 static assets, release binary):
+Measured on this site (60 pages, 4 static assets, four languages, release
+binary):
 
 | Metric | Value |
 | --- | --- |
 | Executable size | 2.7 MB |
-| Full build, cache cold (`--force`) | ~0.6 s |
-| Rebuild with no changes | `0 writes`, 34 cached entries, ~30 ms |
-| CLI startup (`fus version`) | ~40 ms per process |
+| Full build, cache cold (`--force`) | ~1.6 s |
+| Rebuild with no changes | `0 writes`, 64 cached entries, ~50 ms |
+| CLI startup (`fus version`) | ~48 ms per process |
 
-The full build includes rendering 30 pages, highlighting every code block and
+The full build includes rendering 60 pages, highlighting every code block and
 minifying the HTML; the cached rebuild only reads files and compares hashes.
 
 The internal timer counts milliseconds from `@env.now()`. Until 0.1.0 it divided
@@ -62,9 +63,9 @@ router. Serving a page is a disk read. This site's output:
 | `_site/index.html` | ~18 KB | Full HTML, content in the markup |
 | `_site/style.css` | ~25 KB | One stylesheet, no runtime CSS-in-JS |
 | `_site/app.js` | ~1.7 KB | Only theme and language-menu toggles |
-| `_site/llms.txt` | ~5 KB | LLM-readable index |
-| `_site/llms-full.txt` | ~115 KB | Raw page bodies for retrieval |
-| Whole `_site/` | ~646 KB | 30 pages in two languages |
+| `_site/llms.txt` | ~11 KB | LLM-readable index |
+| `_site/llms-full.txt` | ~250 KB | Raw page bodies for retrieval |
+| Whole `_site/` | ~1.2 MB | 60 pages in four languages |
 
 No page **requires** JavaScript. The inline theme script and `app.js` are
 progressive enhancements — theme choice persists and the language menu closes on

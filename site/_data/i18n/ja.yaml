@@ -1,0 +1,67 @@
+nav:
+  home: ホーム
+  docs: ドキュメント
+  theme: テーマ
+  blog: ブログ
+  about: 概要
+  github: GitHub
+  source: ソース
+
+actions:
+  get_started: はじめる
+  read_docs: ドキュメントを読む
+  star: GitHub でスター
+
+theme:
+  light: ライトテーマに切り替え
+  dark: ダークテーマに切り替え
+
+lang:
+  switch: 言語を切り替え
+
+a11y:
+  skip: 本文へスキップ
+
+gallery:
+  eyebrow: テーマ / ただのファイルから
+  title: テーマ
+  subtitle: サイトの出発点を選びましょう。どのテーマもテンプレートとアセットのディレクトリで、サイト側の同名ファイルが上書きします。コピーすれば自分のものになります。
+  builtin: 同梱
+  use: このテーマを使う
+  source: ソースを見る
+  config_title: 1 行で切り替え
+  config_text: fus.config.yaml で theme を設定するか、任意のディレクトリを指定します。サイトのレイアウト、データ、静的ファイルがテーマの既定値より優先されます。
+  docs: テーマガイドを読む
+  more: テーマは今後も追加します。自作するにはディレクトリを作り、_data/themes.yaml に 1 行足すだけです。
+
+docs:
+  title: ドキュメント
+  sidebar: このページの内容
+  nav:
+    getting_started: はじめに
+    commands: コマンド
+    configuration: 設定
+    markdown: Markdown とハイライト
+    i18n: 多言語サイト
+    theme: テーマ
+    seo: SEO と GEO
+    ai: AI ネイティブ
+    performance: パフォーマンス
+  prev: 前へ
+  next: 次へ
+  related: 関連リンク
+
+blog:
+  title: ブログ
+  subtitle: リリースノート、設計の判断、Fus を作る中で踏んだ穴。
+  read: 記事を読む
+  back: すべての記事
+  min_read: 分で読めます
+
+footer:
+  tagline: ネイティブな MoonBit 製静的サイトジェネレーター。ミリ秒のビルド。
+  origin: 名前はドラゴンの叫び Fus Ro Dah（不撓の力）から。
+  product: プロダクト
+  resources: リソース
+  built: Fus で構築。MIT ライセンス。
+  edit: このページを編集

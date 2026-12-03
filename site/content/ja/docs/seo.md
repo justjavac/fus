@@ -1,0 +1,115 @@
+---
+title: SEO と GEO
+description: Fus が検索エンジンと生成エンジンに向けて何を出すのか、canonical URL、構造化データ、sitemap、robots、llms.txt をどう設定するか。
+layout: doc
+nav: docs
+doc: seo
+---
+# SEO と GEO
+
+Fus は発見可能性を実行時に後付けしません。ページを描画するその同じビルドが、クローラー
+や検索ツールが見るメタデータも書き出します。
+
+## ビルドが出すもの
+
+| 出力 | 元 | 用途 |
+| --- | --- | --- |
+| `canonical` リンク | `site.url` + `page.url` | ページごとに 1 つの正規 URL |
+| `hreflang` リンク | `page.langs` | 言語ごとの代替版 |
+| Open Graph / Twitter タグ | `page.title`、`page.description`、`site.title` | リンクのプレビュー |
+| JSON-LD ブロック | ページの front matter と種類 | 検索と GEO のための構造化データ |
+| `sitemap.xml` | `sitemap` プラグイン | `lastmod` 付きのクロール可能な URL 一覧 |
+| `robots.txt` | `robots` プラグイン | クロール方針と sitemap の場所 |
+| `llms.txt`、`llms-full.txt` | `llms` プラグイン | LLM 向けの索引と生の本文 |
+
+ファイル出力は `fus.config.yaml` で有効にします。
+
+```yaml
+site:
+  title: My Site
+  description: A clear description of the whole site
+  url: https://example.com
+
+plugins: [sitemap, robots, llms]
+```
+
+`site.url` は実際に配信しているオリジンである必要があります。canonical URL、hreflang
+リンク、sitemap の項目、`llms.txt` の接頭辞になります。
+
+## ページ側の入力
+
+すべてのページが自分の `description` を持つべきです。meta タグ、Open Graph、JSON-LD、
+`llms.txt` で使われるので、1 文が 4 つの仕事をします。
+
+```yaml
+---
+title: Deploy a Fus site
+description: Build _site with one command and upload plain files to any static host.
+doc: deploy
+---
+```
+
+記事の日付は JSON-LD の `datePublished` にも入ります。
+
+```yaml
+---
+title: Introducing Fus
+description: Why a native build tool changes the workflow.
+date: 2026-12-01
+---
+```
+
+## 構造化データ
+
+レイアウトはページの形から schema の種類を選び、head に JSON-LD を出力します。簡略版は
+こんな形です。
+
+{% raw %}
+```jinja
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "{% if page.home %}WebSite{% elif page.doc %}TechArticle{% elif page.date %}BlogPosting{% else %}WebPage{% endif %}",
+  "name": "{{ page.title }}",
+  "description": "{{ page.description }}",
+  "url": "{{ site.url }}{{ page.url }}",
+  "inLanguage": "{{ page.lang }}"
+}
+</script>
+```
+{% endraw %}
+
+公式サイトは `WebSite`、`TechArticle`、`BlogPosting`、`AboutPage`、`WebPage` を使って
+います。同じ基準が欲しければ `themes/fus/_layouts/base.jinja` のブロックをコピーして
+ください。JSON として妥当に保つこと。末尾のカンマも、説明文の中のエスケープされていない
+引用符も置かないでください。
+
+## GEO: 索引されるだけでなく引用される
+
+生成エンジンは抽出できて出典を示せる文章を探します。具体的には:
+
+- **`llms.txt` を公開する。** `llms` プラグインが Documentation、Blog、Pages に分けた
+  短い索引を、1 行の説明付きで書きます。`llms-full.txt` には生の Markdown 本文が入り、
+  より深い検索に使えます。
+- **本物の見出しを使う。** 1 ページ 1 トピック、`<h1>` の後に `<h2>` / `<h3>`。Fus は
+  見出し ID を自動で付けるので、各節はリンクできます。
+- **コンテンツを JavaScript に隠さない。** クローラーもエージェントも、ビルドが生成した
+  HTML を読みます。クライアント側でしか出ない文字は見えません。
+- **一貫させる。** canonical + hreflang + sitemap + 平行な翻訳が、どの URL が正規なのか
+  をモデルに伝えます。
+- **日付と著者を残す。** `datePublished` と JSON-LD の著者は、記事の帰属に役立ちます。
+- **索引を見つけられるようにする。** 公式サイトはフッターと各ページの
+  `<link rel="alternate">` から `llms.txt` を指しています。
+
+## 公開前のチェックリスト
+
+```bash
+fus check --root .
+fus build --root .
+grep -c '<loc>' _site/sitemap.xml
+head -20 _site/llms.txt
+```
+
+そのうえで描画されたページを 1 つ開いて確認します。canonical が 1 つ、言語ごとに
+`hreflang` が 1 つ、空でない description、妥当な JSON-LD ブロック。これらを保ち続ける
+エージェントの流れは [AI ネイティブ](../ai/) を参照してください。

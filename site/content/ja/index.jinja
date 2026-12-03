@@ -1,0 +1,214 @@
+---
+title: MoonBit のための静的サイトジェネレーター
+description: Fus は MoonBit で書かれたネイティブな静的サイトジェネレーターです。ミリ秒の増分ビルド、読めるアーキテクチャ、そして検索エンジンと AI エージェントがそのまま使えるプレーンテキストの出力。
+layout: base
+nav: home
+home: true
+---
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot"></span>単一バイナリ · 実行時ゼロ · AI ネイティブ</p>
+      <h1>静的サイトを、<br><span class="accent">MoonBit で。</span></h1>
+      <p class="hero-lead">
+        Fus は Markdown、テンプレート、データを、単一のネイティブバイナリで素の HTML に
+        変えます。ミリ秒のビルド、JavaScript ツールチェーン不要、そして検索エンジンも
+        LLM エージェントもそのまま読める出力です。
+      </p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="{{ page.base | safe }}/docs/">はじめる</a>
+        <a class="button button-secondary" href="https://github.com/justjavac/fus" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+          GitHub でスター
+        </a>
+      </div>
+    </div>
+
+    <div class="terminal" aria-label="terminal example">
+      <div class="terminal-bar">
+        <span></span><span></span><span></span>
+        <span class="title">bash — my-site</span>
+      </div>
+      <pre><span class="prompt">$</span> fus init my-site
+<span class="prompt">$</span> fus check --root my-site
+<span class="ok">Checked 5 pages, 1 assets: 0 errors, 0 warnings</span>
+<span class="prompt">$</span> fus run --root my-site --port 8000
+<span class="ok">Built 5 pages, 1 paginated, 1 assets in 2 ms (7 writes, 0 cached)</span>
+<span class="dim">Serving my-site/_site at http://127.0.0.1:8000</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>なぜ Fus か</h2>
+      <p>ビルド時に動く部品が少なく、実行時に走るものも少ない。出力は機械が読めます。</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5z"/>
+          </svg>
+        </span>
+        <h3>ミリ秒のビルド</h3>
+        <p>ネイティブバイナリ 1 つがサイト全体をミリ秒で描画します。再ビルドでは各ページを入力に対してハッシュし、変わっていないものは書きません。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 4h16v12H4zM8 20h8M12 16v4"/>
+          </svg>
+        </span>
+        <h3>実行時ゼロ</h3>
+        <p>出力は HTML、CSS、コピーしたファイルだけ。hydration も、クライアントルーターも、動かし続けるサーバーもありません。実行時のコストは静的ファイルを配信するだけです。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>
+          </svg>
+        </span>
+        <h3>読み切れるアーキテクチャ</h3>
+        <p>パイプラインの 8 段階がそれぞれ独立したパッケージで、依存の向きは一方向。中核はライブラリで、CLI はその薄い包みです。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3 3 7.5l9 4.5 9-4.5L12 3z"/><path d="M3 12.5 12 17l9-4.5M3 17 12 21.5 21 17"/>
+          </svg>
+        </span>
+        <h3>AI エージェントのために</h3>
+        <p>プレーンテキストのソース、決定的なコマンド、検索用の <code>llms.txt</code>、そして「できた」と言う前に走らせられる <code>fus check</code> という関門。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.7 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.7-3.9-9S9.4 5.6 12 3z"/>
+          </svg>
+        </span>
+        <h3>SEO と GEO もビルドの中で</h3>
+        <p>canonical URL、hreflang、Open Graph、JSON-LD、sitemap、robots、<code>llms.txt</code> が、ページと同じビルドから出てきます。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6z"/><path d="M14 3v6h6M9 13h6M9 17h4"/>
+          </svg>
+        </span>
+        <h3>1 回のビルドで全言語</h3>
+        <p>設定で言語を宣言し、ページを言語ごとのフォルダに置けば、URL、翻訳の対応表、コレクション、切り替えが自動で付いてきます。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>フレームワークではなく、パイプライン</h2>
+      <p>各段階は 1 つの仕事を持つパッケージです。形式やテンプレートエンジンを足しても、ビルドループには触れません。</p>
+    </div>
+    <div class="arch-flow">
+      <span>config</span><b>→</b><span>templates</span><b>→</b><span>data</span><b>→</b><span>scan</span><b>→</b>
+      <span>collections</span><b>→</b><span>render</span><b>→</b><span>assets</span><b>→</b><span>plugins</span>
+    </div>
+    <p class="arch-note">
+      データ形式、ページ形式、テンプレートエンジンは「値のレジストリ」です。ファサードが
+      その拡張点を Fus を組み込むプログラムに公開し、<code>fus</code> はコマンドラインの
+      解析と要約の表示だけを担当します。詳しくは<a href="{{ page.base | safe }}/docs/">アーキテクチャの説明</a>へ。
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>AI ネイティブ</h2>
+      <p>バイナリ 1 つ、隠れた状態なし、ビルドサーバーなし。エージェントはツールチェーン全体をファイルとして読み、自分の仕事を検証できます。</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-index">01</span>
+        <h3>ソースを渡す</h3>
+        <p>エージェントをリポジトリか <code>llms.txt</code> に向けます。コマンドも設定キーもテンプレートも、すべてプレーンテキストです。</p>
+        <pre><code class="language-text">llms.txt と docs/ai/ を読んで、
+2 言語のドキュメントサイトを作って。</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">02</span>
+        <h3>Markdown を書かせる</h3>
+        <p>ページは front matter 付きのファイルです。エージェントが編集するのはコンテンツで、データベースでも管理画面でもありません。</p>
+        <pre><code class="language-markdown">---
+title: Hello Fus
+description: 最初のページ
+---
+Fus がこれを HTML に変えます。</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">03</span>
+        <h3>検証させる</h3>
+        <p><code>fus check</code> は設定やレイアウトの壊れで失敗します。<code>fus build</code> はエージェントがそのまま点検できるファイルを書きます。</p>
+        <pre><code class="language-bash">fus check --root .
+fus build --root .</code></pre>
+      </div>
+    </div>
+    <p class="arch-note">
+      手順書の全文（プロンプト、検索、SEO/GEO、CI）は
+      <a href="{{ page.base | safe }}/docs/ai/">AI ネイティブ</a>にあります。
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>空のフォルダから公開まで</h2>
+      <p>雛形を作り、編集し、ビルドする。開発サーバーは保存のたびに増分ビルドして、出力ディレクトリを配信します。</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-index">01</span>
+        <h3>雛形</h3>
+        <p>レイアウト、include、データファイル、ページネーション付きの Markdown ページ、スタイルシート。</p>
+        <pre><code class="language-bash">fus init my-site
+cd my-site</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">02</span>
+        <h3>設定して書く</h3>
+        <p>YAML でサイトを宣言し、front matter 付きの Markdown を足していきます。</p>
+        <pre><code class="language-yaml">site:
+  title: My Site
+  url: https://example.com
+plugins: [sitemap, robots, llms]</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">03</span>
+        <h3>公開</h3>
+        <p><code>_site</code> を静的ホスティングにアップロードするだけ。変わっていないページは次のビルドでキャッシュされます。</p>
+        <pre><code class="language-bash">fus check &amp;&amp; fus build
+# 7 writes, 0 cached
+# next build: 0 writes, 6 cached</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="cta">
+      <div>
+        <h2>ドキュメントを読んで、エージェントにも読ませる</h2>
+        <p>はじめに、コマンド、設定、Markdown、多言語、SEO/GEO、AI ネイティブな流れ、実測のパフォーマンス。</p>
+      </div>
+      <div class="hero-actions">
+        <a class="button button-primary" href="{{ page.base | safe }}/docs/">ドキュメントを読む</a>
+        <a class="button button-secondary" href="{{ page.base | safe }}/docs/ai/">AI ネイティブ</a>
+      </div>
+    </div>
+  </div>
+</section>

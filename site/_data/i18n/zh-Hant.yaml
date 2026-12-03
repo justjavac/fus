@@ -1,0 +1,67 @@
+nav:
+  home: 首頁
+  docs: 文件
+  theme: 主題
+  blog: 部落格
+  about: 關於
+  github: GitHub
+  source: 原始碼
+
+actions:
+  get_started: 開始使用
+  read_docs: 閱讀文件
+  star: 在 GitHub 上加星
+
+theme:
+  light: 切換到淺色模式
+  dark: 切換到深色模式
+
+lang:
+  switch: 切換語言
+
+a11y:
+  skip: 跳到內容
+
+gallery:
+  eyebrow: 主題 / 一組普通檔案
+  title: 主題列表
+  subtitle: 選一個起點。每個主題只是樣板與資源的目錄，站點裡的同名檔案會覆蓋主題預設值；複製一份就能改成自己的。
+  builtin: 內建
+  use: 使用此主題
+  source: 查看原始碼
+  config_title: 一行設定即可切換
+  config_text: 在 fus.config.yaml 中設定 theme，也可以指向任意目錄。站點的版面、資料和靜態檔案優先於主題預設值。
+  docs: 閱讀主題文件
+  more: 後續會加入更多主題。新增自己的主題只需建立一個目錄，並在 _data/themes.yaml 增加一筆記錄。
+
+docs:
+  title: 文件
+  sidebar: 本頁內容
+  nav:
+    getting_started: 快速開始
+    commands: 指令
+    configuration: 設定
+    markdown: Markdown 與高亮
+    i18n: 多語言站點
+    theme: 主題
+    seo: SEO 與 GEO
+    ai: AI 原生
+    performance: 效能
+  prev: 上一篇
+  next: 下一篇
+  related: 相關連結
+
+blog:
+  title: 部落格
+  subtitle: 版本說明、設計取捨，以及做 Fus 時踩過的坑。
+  read: 閱讀全文
+  back: 全部文章
+  min_read: 分鐘讀完
+
+footer:
+  tagline: 原生 MoonBit 靜態站點產生器，毫秒級建置。
+  origin: 名字取自龍吼 Fus Ro Dah —— 不卸之力。
+  product: 產品
+  resources: 資源
+  built: 使用 Fus 建置，MIT 授權。
+  edit: 編輯此頁

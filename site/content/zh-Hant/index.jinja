@@ -1,0 +1,212 @@
+---
+title: MoonBit 的靜態網站產生器
+description: Fus 是以 MoonBit 撰寫的原生靜態網站產生器：毫秒級的增量建置、可讀的架構，以及搜尋引擎與 AI 代理可以直接使用的純文字產物。
+layout: base
+nav: home
+home: true
+---
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot"></span>單一執行檔 · 零執行時期 · AI 原生</p>
+      <h1>靜態網站，<br><span class="accent">用 MoonBit 建置。</span></h1>
+      <p class="hero-lead">
+        Fus 用一個原生執行檔，把 Markdown、樣板與資料變成純 HTML。毫秒級建置、
+        沒有 JavaScript 工具鏈，產物搜尋引擎與 LLM 代理可以直接讀。
+      </p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="{{ page.base | safe }}/docs/">開始使用</a>
+        <a class="button button-secondary" href="https://github.com/justjavac/fus" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+          在 GitHub 上加星
+        </a>
+      </div>
+    </div>
+
+    <div class="terminal" aria-label="terminal example">
+      <div class="terminal-bar">
+        <span></span><span></span><span></span>
+        <span class="title">bash — my-site</span>
+      </div>
+      <pre><span class="prompt">$</span> fus init my-site
+<span class="prompt">$</span> fus check --root my-site
+<span class="ok">Checked 5 pages, 1 assets: 0 errors, 0 warnings</span>
+<span class="prompt">$</span> fus run --root my-site --port 8000
+<span class="ok">Built 5 pages, 1 paginated, 1 assets in 2 ms (7 writes, 0 cached)</span>
+<span class="dim">Serving my-site/_site at http://127.0.0.1:8000</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>為什麼選 Fus</h2>
+      <p>建置時動的東西更少，執行時要跑的也更少，產物則是機器讀得懂的。</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5z"/>
+          </svg>
+        </span>
+        <h3>毫秒級建置</h3>
+        <p>一個原生執行檔在幾毫秒內轉譯整個網站。重建時對每個頁面與其輸入取雜湊，沒變的就不寫。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 4h16v12H4zM8 20h8M12 16v4"/>
+          </svg>
+        </span>
+        <h3>零執行時期</h3>
+        <p>產物就是 HTML、CSS 與複製過來的檔案。沒有 hydration、沒有用戶端路由器、也沒有要養著的伺服器——執行成本只是提供一個靜態檔。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>
+          </svg>
+        </span>
+        <h3>讀得完的架構</h3>
+        <p>八個流程階段各自成套件，相依方向只有一邊。核心是函式庫，CLI 只是包在外面的一層薄殼。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3 3 7.5l9 4.5 9-4.5L12 3z"/><path d="M3 12.5 12 17l9-4.5M3 17 12 21.5 21 17"/>
+          </svg>
+        </span>
+        <h3>為 AI 代理而造</h3>
+        <p>純文字來源、確定性的指令、給檢索用的 <code>llms.txt</code>，以及代理在說「完成」前可以跑的 <code>fus check</code> 關卡。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.7 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.7-3.9-9S9.4 5.6 12 3z"/>
+          </svg>
+        </span>
+        <h3>建置時就處理好 SEO 與 GEO</h3>
+        <p>Canonical URL、hreflang、Open Graph、JSON-LD、sitemap、robots 與 <code>llms.txt</code>，都跟頁面在同一次建置產出。</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6z"/><path d="M14 3v6h6M9 13h6M9 17h4"/>
+          </svg>
+        </span>
+        <h3>一次建置，所有語言</h3>
+        <p>在設定裡宣告語言，把頁面放進各語言目錄，URL、翻譯對照表、集合與切換器就都有了。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>是流程，不是框架</h2>
+      <p>每個階段是一個只做一件事的套件。加一種格式或一個樣板引擎，永遠碰不到建置迴圈。</p>
+    </div>
+    <div class="arch-flow">
+      <span>config</span><b>→</b><span>templates</span><b>→</b><span>data</span><b>→</b><span>scan</span><b>→</b>
+      <span>collections</span><b>→</b><span>render</span><b>→</b><span>assets</span><b>→</b><span>plugins</span>
+    </div>
+    <p class="arch-note">
+      資料格式、頁面格式與樣板引擎都是「值的註冊表」。門面包把這些擴充點暴露給嵌入
+      Fus 的程式；<code>fus</code> 只負責解析命令列與印出摘要。詳見<a href="{{ page.base | safe }}/docs/">架構說明</a>。
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>AI 原生</h2>
+      <p>一個執行檔、沒有隱藏狀態、也沒有建置伺服器。代理可以把整條工具鏈當檔案讀完，並自行驗證結果。</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-index">01</span>
+        <h3>給它原始碼</h3>
+        <p>把代理指向儲存庫或 <code>llms.txt</code>。指令、設定項和樣板全是純文字。</p>
+        <pre><code class="language-text">閱讀 llms.txt 和 docs/ai/，
+然後幫我搭一個雙語文件站。</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">02</span>
+        <h3>讓它寫 Markdown</h3>
+        <p>頁面就是帶 front matter 的檔案。代理改的是內容，不是資料庫或後台。</p>
+        <pre><code class="language-markdown">---
+title: Hello Fus
+description: 我的第一個頁面
+---
+Fus 會把它變成 HTML。</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">03</span>
+        <h3>讓它自檢</h3>
+        <p><code>fus check</code> 遇到設定或版面錯誤就失敗；<code>fus build</code> 產出代理能直接檢查的普通檔案。</p>
+        <pre><code class="language-bash">fus check --root .
+fus build --root .</code></pre>
+      </div>
+    </div>
+    <p class="arch-note">
+      完整手冊（提示詞、檢索、SEO/GEO 與 CI）在
+      <a href="{{ page.base | safe }}/docs/ai/">AI 原生</a>。
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>從空目錄到部署上線</h2>
+      <p>產生骨架、改內容、建置。開發伺服器在存檔時增量重建，並直接提供輸出目錄。</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-index">01</span>
+        <h3>產生</h3>
+        <p>一個版面、一個 include、一個資料檔、帶分頁的 Markdown 頁面和一份樣式表。</p>
+        <pre><code class="language-bash">fus init my-site
+cd my-site</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">02</span>
+        <h3>設定並寫作</h3>
+        <p>用 YAML 宣告網站，再用帶 front matter 的 Markdown 寫頁面。</p>
+        <pre><code class="language-yaml">site:
+  title: My Site
+  url: https://example.com
+plugins: [sitemap, robots, llms]</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">03</span>
+        <h3>上線</h3>
+        <p>把 <code>_site</code> 傳到任何靜態託管。下次建置時未改動頁面直接走快取。</p>
+        <pre><code class="language-bash">fus check &amp;&amp; fus build
+# 7 writes, 0 cached
+# next build: 0 writes, 6 cached</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="cta">
+      <div>
+        <h2>讀文件，也讓你的代理讀一遍</h2>
+        <p>快速開始、指令、設定、Markdown、多語言、SEO/GEO、AI 原生工作流與實測效能。</p>
+      </div>
+      <div class="hero-actions">
+        <a class="button button-primary" href="{{ page.base | safe }}/docs/">閱讀文件</a>
+        <a class="button button-secondary" href="{{ page.base | safe }}/docs/ai/">AI 原生</a>
+      </div>
+    </div>
+  </div>
+</section>

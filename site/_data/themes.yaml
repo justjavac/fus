@@ -2,28 +2,41 @@
 #   1. create site/themes/<name>/ with theme.yaml, _layouts/base.jinja and static/style.css
 #   2. append an item below; `name` must match the directory name
 # `preview` selects a CSS mockup in site/static/style.css (fus, paper, terminal).
+# One `title_*` / `description_*` pair per language in fus.config.yaml.
 list:
   - name: fus
     preview: fus
     builtin: true
     title_en: Fus Default
     title_zh: 默认主题 Fus
+    title_zh_hant: 預設主題 Fus
+    title_ja: Fus デフォルト
     description_en: The official theme behind this site. Dark-first, GitHub/Vercel-style surfaces, responsive docs and blog layouts, light/dark switch and a language menu.
     description_zh: 本站正在使用的官方主题。暗色优先、GitHub / Vercel 风格的界面，带响应式文档与博客布局、明暗切换和语言菜单。
+    description_zh_hant: 本站正在使用的官方主題。暗色優先、GitHub / Vercel 風格的介面，帶響應式文件與部落格版面、明暗切換和語言選單。
+    description_ja: このサイトが使っている公式テーマ。ダーク優先で GitHub / Vercel 風の面、レスポンシブなドキュメントとブログのレイアウト、ライト／ダークの切り替え、言語メニューを備えています。
     tags: [docs, blog, i18n, dark-mode]
 
   - name: paper
     preview: paper
     title_en: Paper
     title_zh: Paper 纸页
+    title_zh_hant: Paper 紙頁
+    title_ja: Paper ペーパー
     description_en: A quiet, typography-first theme for notes and long-form docs. Serif headings, narrow reading width, warm paper background and hairline rules.
     description_zh: 安静的阅读型主题，适合笔记与长文档。衬线标题、窄栏排版、暖白纸张底色和极细分割线。
+    description_zh_hant: 安靜的閱讀型主題，適合筆記與長文件。襯線標題、窄欄排版、暖白紙張底色和極細分割線。
+    description_ja: 静かなタイポグラフィ主体のテーマ。ノートや長文のドキュメント向けで、セリフの見出し、狭い本文幅、温かい紙の背景、ごく細い区切り線が特徴です。
     tags: [writing, docs, light]
 
   - name: terminal
     preview: terminal
     title_en: Terminal
     title_zh: Terminal 终端
+    title_zh_hant: Terminal 終端機
+    title_ja: Terminal ターミナル
     description_en: A dark monospace theme with phosphor-green accents and console-style framing. Built for changelogs, technical notes and developer blogs.
     description_zh: 暗色等宽字体主题，荧光绿点缀与控制台式边框。适合更新日志、技术笔记和开发者博客。
+    description_zh_hant: 暗色等寬字型主題，螢光綠點綴與控制台式邊框。適合更新日誌、技術筆記和開發者部落格。
+    description_ja: 暗いモノスペースのテーマ。リン光グリーンのアクセントとコンソール風の枠で、変更履歴、技術メモ、開発者ブログに向いています。
     tags: [blog, dark, monospace]

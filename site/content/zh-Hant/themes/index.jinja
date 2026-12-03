@@ -1,0 +1,68 @@
+---
+title: 主題
+description: 可直接使用的 Fus 主題。選一個起點，再在網站裡覆寫任何版面、資料檔或資源。
+layout: base
+nav: themes
+---
+<section class="theme-gallery">
+  <div class="container">
+    <header class="gallery-head">
+      <p class="eyebrow"><span class="dot"></span>{{ strings.gallery.eyebrow }}</p>
+      <h1>{{ strings.gallery.title }}</h1>
+      <p class="gallery-lead">{{ strings.gallery.subtitle }}</p>
+    </header>
+
+    <div class="theme-grid">
+      {% for item in data.themes.list %}
+      <article class="theme-card">
+        <div class="theme-preview preview-{{ item.preview }}" aria-hidden="true">
+          <div class="tp-bar"><span></span><span></span><span></span></div>
+          <div class="tp-body">
+            <div class="tp-side">
+              <span class="tp-line"></span>
+              <span class="tp-line short"></span>
+              <span class="tp-line"></span>
+              <span class="tp-line short"></span>
+            </div>
+            <div class="tp-content">
+              <span class="tp-title"></span>
+              <span class="tp-line"></span>
+              <span class="tp-line short"></span>
+              <span class="tp-line accent"></span>
+              <span class="tp-line"></span>
+            </div>
+          </div>
+        </div>
+        <div class="theme-card-body">
+          <div class="theme-card-head">
+            <h2>{% if page.lang == 'zh' %}{{ item.title_zh }}{% elif page.lang == 'zh-Hant' %}{{ item.title_zh_hant }}{% elif page.lang == 'ja' %}{{ item.title_ja }}{% else %}{{ item.title_en }}{% endif %}</h2>
+            {% if item.builtin %}<span class="theme-badge">{{ strings.gallery.builtin }}</span>{% endif %}
+          </div>
+          <p class="theme-desc">{% if page.lang == 'zh' %}{{ item.description_zh }}{% elif page.lang == 'zh-Hant' %}{{ item.description_zh_hant }}{% elif page.lang == 'ja' %}{{ item.description_ja }}{% else %}{{ item.description_en }}{% endif %}</p>
+          <ul class="theme-tags">
+            {% for tag in item.tags %}<li>{{ tag }}</li>{% endfor %}
+          </ul>
+          <div class="theme-card-foot">
+            <span class="theme-use">{{ strings.gallery.use }}</span>
+            <code>theme: {{ item.name }}</code>
+            <a href="{% if item.source %}{{ item.source }}{% else %}https://github.com/justjavac/fus/tree/main/site/themes/{{ item.name }}{% endif %}" rel="noopener">{{ strings.gallery.source }} ↗</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <aside class="theme-note">
+      <div>
+        <h2>{{ strings.gallery.config_title }}</h2>
+        <p>{{ strings.gallery.config_text }}</p>
+        <p class="theme-note-more">{{ strings.gallery.more }}</p>
+      </div>
+      <div class="theme-note-code">
+<pre><code class="language-yaml"># fus.config.yaml
+theme: paper</code></pre>
+        <a class="button button-secondary" href="{{ page.base | safe }}/docs/theme/">{{ strings.gallery.docs }} →</a>
+      </div>
+    </aside>
+  </div>
+</section>

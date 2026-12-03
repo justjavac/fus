@@ -6,7 +6,7 @@ layout: base
     <a class="post-back" href="{{ page.base | safe }}/blog/">← {{ strings.blog.back }}</a>
     <h1>{{ page.title }}</h1>
     <p class="post-meta">
-      <time datetime="{{ page.date }}">{{ page.date | date("zh" if page.lang == "zh" else "en") }}</time>
+      <time datetime="{{ page.date }}">{{ page.date | date("en" if page.lang == "en" else "long") }}</time>
       {% if page.reading_time %}<span class="dot"></span><span>{{ page.reading_time }} {{ strings.blog.min_read }}</span>{% endif %}
     </p>
   </header>

@@ -12,7 +12,7 @@ skipCollection: true
     {% for post in collections.blog %}
     <li>
       <a class="post-card" href="{{ post.url | safe }}">
-        <time datetime="{{ post.date }}">{{ post.date | date("zh" if page.lang == "zh" else "en") }}</time>
+        <time datetime="{{ post.date }}">{{ post.date | date("en" if page.lang == "en" else "long") }}</time>
         <h2>{{ post.title }}</h2>
         <p>{{ post.description }}</p>
       </a>

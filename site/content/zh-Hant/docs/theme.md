@@ -1,0 +1,109 @@
+---
+title: 主題
+description: 在多個網站之間重用版面、include、資料與靜態資源。主題怎麼解析、網站檔案如何覆寫，以及怎麼寫一個主題。
+layout: doc
+nav: docs
+doc: theme
+---
+# 主題
+
+主題就是一個裝著預設值的目錄。Fus 先載入主題、再載入你的網站，所以網站裡有的東西一律
+優先。沒有外掛市集、沒有安裝步驟、也沒有執行時期：主題就是磁碟上的檔案。
+
+本站就用了主題。`themes/fus/_layouts/base.jinja` 與 `themes/fus/_includes/header.jinja`
+來自主題；頁面內容、文件導覽、頁尾與樣式表則放在網站裡。
+
+現成的起點請見[主題展示]({{ page.base | safe }}/themes/)。
+
+## 啟用主題
+
+```yaml
+theme: fus
+```
+
+只寫名字會解析成 `themes/<name>`。含有斜線，或以 `.`、`/` 開頭的值，會被當成相對於
+網站根目錄的路徑：
+
+```yaml
+theme: ../shared/themes/blog
+```
+
+目錄必須存在：不存在時 `fus check` 會報錯。
+
+## 主題可以包含什麼
+
+```text
+my-site/
+├── fus.config.yaml
+├── themes/
+│   └── fus/
+│       ├── theme.yaml          # optional config defaults
+│       ├── _layouts/           # base templates
+│       ├── _includes/          # partials
+│       ├── _data/              # shared data
+│       └── static/             # shared CSS, JS, images
+├── _layouts/                   # site overrides
+├── _includes/
+├── _data/
+├── static/
+└── content/
+```
+
+每一層都使用 `layouts`、`includes`、`dataDir`、`static` 設定中的目錄名，所以改目錄名
+對主題一樣生效。
+
+## 解析順序
+
+| 層 | 主題 | 網站 |
+| --- | --- | --- |
+| 版面與 include | 先載入 | 同名檔案取代主題版本 |
+| `_data` | 基礎資料樹 | 深度合併疊上去；網站的鍵優先 |
+| `static/` | 先複製 | 相同路徑覆寫主題資源 |
+| 設定 | `theme.yaml` 的預設值 | `fus.config.yaml` 逐鍵優先 |
+
+覆寫是依名字而不是副檔名：網站裡的 `base.jinja` 取代主題裡的 `base.jinja`，同時也以
+`base` 之名可用。樣板會在註冊前先收集，所以覆寫在 `include` 與 `extends` 內部也真的
+會取代主題來源。
+
+資料是逐鍵合併。如果主題的 `_data/site.yaml` 有 `author: Theme` 與 `headline: Hello`，
+而你的網站只有 `author: Me`，結果會是 `author: Me` 加 `headline: Hello`。
+
+主題檔案不會被內容掃描器納入，即使 `srcDir` 就是網站根目錄。任何版面、include 或資料檔
+變更都會讓下次建置的所有頁面失效；靜態資源變更只會讓那個資源失效。
+
+## 主題的設定預設值
+
+`theme.yaml` 接受與 `fus.config.yaml` 相同的鍵。用它提供主題運作所需的預設值——通常是
+版面、permalink 形狀與樣板引擎：
+
+```yaml
+layout: base
+permalink: /blog/:year/:month/:slug/
+templateEngine: minijinja
+```
+
+網站的值優先。你仍然可以在頁面的 front matter 裡覆寫 `layout`。
+
+## 撰寫主題
+
+1. 別把內容放進主題。文字屬於 `_data/i18n/<code>.yaml`，透過 `strings.*` 讀取，這樣
+   一個主題就能服務所有語言。
+2. 內部連結用 `page.base`（它帶著語言前綴），靜態資源用 `page.root`（它帶著
+   `assetBase`，如果有的話）。寫死 `/style.css` 會讓翻譯頁面與專案頁部署失效。
+3. 提供一個 `base` 版面，並讓繼承鏈保持簡短。頁面可以自己加 `layout: post`，不必動
+   主題。
+4. 把 `_data` 當設定而不是內容：導覽標籤、社群連結、小型預設值都合適；寫死的文章清單
+   則不合適。
+5. 把主題跟網站一起納入版本控制，或以 git submodule 分享。Fus 只讀本機檔案，從不在
+   建置時去抓主題。
+
+## 檢查與快取
+
+```bash
+fus check --root my-site
+fus build --root my-site
+```
+
+`check` 會在兩層裡找版面與 include，在覆寫之後驗證父層鏈與 include 目標，並在主題目錄
+不存在時失敗。增量快取會把主題的樣板與資料和網站的一起取雜湊，所以改主題和改本機版面
+一樣會觸發重建。
