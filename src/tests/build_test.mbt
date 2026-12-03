@@ -25,6 +25,31 @@ async test "build: page body sees front matter flat and under page" {
 }
 
 ///|
+async test "build: a globals block keeps the config acyclic" {
+  let root = "_build/build-globals"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Globals\nsrcDir: content\nglobals:\n  author: Ada\n",
+  )
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Home\n---\nauthor=[{{ author }}] config=[{{ config.globals.author }}]\n",
+  )
+  // `globals.config` points back at the config, which contains `globals`. When
+  // the two shared one map, `stringify` recursed until the build segfaulted.
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+    |> ignore
+  })
+  let html = @tests.within(90, async fn() {
+    @fs.read_text("\{root}/_site/index.html")
+  })
+  inspect(html.contains("author=[Ada]"), content="true")
+  inspect(html.contains("config=[Ada]"), content="true")
+}
+
+///|
 async test "build: skipCollection keeps a page out of every collection" {
   let root = "_build/build-skip-collection"
   @tests.reset_dir(root)

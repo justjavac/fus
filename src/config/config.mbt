@@ -273,23 +273,19 @@ pub async fn load_config_with(
   }
   let (default_lang, languages) = parse_languages(@core.get(raw, "i18n"))
   let base_path = normalize_base(string_value(@core.get(raw, "assetBase"), ""))
-  let site_data = @core.get(raw, "site")
-  let globals = @core.get(raw, "globals")
-  {
-    let site_obj = match site_data {
-      Json::Object(m) => m
-      _ => Map([])
+  // `site` always has a `url` key, even when the config omits it.
+  let site_data = match @core.get(raw, "site") {
+    Json::Object(map) => {
+      let copy : Map[String, Json] = Map([])
+      for key, value in map {
+        copy.set(key, value)
+      }
+      if copy.get("url") == None {
+        copy.set("url", Json::string(""))
+      }
+      Json::object(copy)
     }
-    if site_obj.get("url") == None {
-      site_obj.set("url", Json::string(""))
-    }
-  }
-  {
-    let data_obj = match globals {
-      Json::Object(m) => m
-      _ => Map([])
-    }
-    data_obj.set("config", raw)
+    _ => @core.jobj([("url", Json::string(""))])
   }
   {
     let config_map = match raw {
@@ -297,6 +293,26 @@ pub async fn load_config_with(
       _ => Map([])
     }
     config_map.set("force", Json::boolean(force))
+  }
+  // `globals.config` points back at the configuration, and the configuration
+  // contains `globals`: building that view from copies is what keeps the tree
+  // acyclic. Sharing the map here used to make `raw.stringify()` recurse until
+  // the stack died, so a site with a `globals:` block crashed the build.
+  let globals = match @core.get(raw, "globals") {
+    Json::Object(map) => {
+      let inner : Map[String, Json] = Map([])
+      for key, value in map {
+        inner.set(key, value)
+      }
+      let config_view = @core.set(raw, "globals", Json::object(inner))
+      let exposed : Map[String, Json] = Map([])
+      for key, value in inner {
+        exposed.set(key, value)
+      }
+      exposed.set("config", config_view)
+      Json::object(exposed)
+    }
+    _ => @core.jobj([("config", raw)])
   }
   Config::{
     root,
