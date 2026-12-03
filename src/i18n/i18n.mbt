@@ -53,6 +53,8 @@ pub fn display_name(lang : StringView) -> String {
   match lang.to_lower() {
     "en" => "English"
     "zh" => "中文"
+    "zh-hans" => "简体中文"
+    "zh-hant" => "繁體中文"
     "ja" => "日本語"
     "ko" => "한국어"
     "fr" => "Français"

@@ -132,3 +132,13 @@ async test "i18n: asset URLs ignore the language prefix" {
   inspect(zh.contains("href=\"/fus/style.css\""), content="true")
   inspect(zh.contains("href=\"/zh/docs/\""), content="true")
 }
+
+///|
+test "i18n: built-in display names cover script variants" {
+  // Sites that only list `languages` still get readable switcher labels.
+  inspect(@lib.display_name("zh-Hant"), content="繁體中文")
+  inspect(@lib.display_name("zh-Hans"), content="简体中文")
+  inspect(@lib.display_name("zh"), content="中文")
+  inspect(@lib.display_name("ja"), content="日本語")
+  inspect(@lib.display_name("xx"), content="XX")
+}
