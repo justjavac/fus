@@ -576,7 +576,10 @@ async fn copy_assets(
     let source = @core.join_path(asset_root, rel)
     let target = @core.join_path(output_root, rel)
     let size = @fs.file_size(source) catch { _ => 0 }
-    let modified = @fs.mtime(source).sec() catch { _ => 0 }
+    // Seconds alone miss an edit that keeps the size and lands in the same
+    // second, which is exactly what the watcher produces when a file is saved
+    // twice in a row.
+    let modified = asset_stamp(source) catch { _ => "0" }
     let asset_hash = @core.hash("asset:\{rel}:\{size}:\{modified}")
     new_files.set(rel, @core.jstr(asset_hash))
     let cached = match @core.get(cached_files, rel) {
@@ -587,7 +590,9 @@ async fn copy_assets(
       skipped += 1
       continue
     }
-    let content = @fs.read_binary(source)
+    // A file can disappear between the scan and the copy (the watcher rebuilds
+    // while the user is editing); skipping it beats aborting the build.
+    let content = @fs.read_binary(source) catch { _ => continue }
     let old = if @fs.exists(target) {
       @fs.read_binary(target) catch {
         _ => b""
@@ -603,6 +608,14 @@ async fn copy_assets(
     count += 1
   }
   (count, skipped, writes)
+}
+
+// Modification time with sub-second precision, as text for the asset hash.
+
+///|
+async fn asset_stamp(path : String) -> String {
+  let stamp = @fs.mtime(path)
+  "\{stamp.sec()}.\{stamp.subsec_nanos()}"
 }
 
 // Apply a layout chain to a rendered page body.
