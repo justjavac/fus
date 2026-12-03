@@ -71,7 +71,7 @@ fn command_help(name : String) -> String {
     "init" =>
       "fus init [DIR]\n\nCreates a complete example site at DIR (default `.'): configuration,\nJinja layouts, an include, a data file, Markdown pages with pagination and a\nstylesheet. Existing files are only rewritten when their content differs."
     "clean" =>
-      "fus clean [--root DIR] [--dest DIR] [--config FILE] [--cache] [--output]\n\nRemoves the generated output and the incremental cache. `--output` keeps the\ncache, `--cache` keeps the output. Content sources are never touched."
+      "fus clean [--root DIR] [--dest DIR] [--config FILE] [--cache] [--output]\n\nRemoves the generated output and the incremental cache. `--output` keeps the\ncache, `--cache` keeps the output. Content sources are never touched; a dest\nthat resolves to the site root is refused."
     "help" =>
       "fus help [COMMAND]\n\nWithout an argument, prints the command list."
     "version" =>
