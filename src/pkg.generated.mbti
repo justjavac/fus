@@ -45,7 +45,7 @@ pub async fn check_site(@build.BuildOptions) -> @check.CheckReport
 
 pub async fn check_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry) -> @check.CheckReport
 
-pub async fn clean_site(@build.BuildOptions, @cli.CleanScope) -> Unit
+pub async fn clean_site(@build.BuildOptions, @cli.CleanScope) -> Bool
 
 pub async fn collect_files(String, (String) -> Bool) -> Array[String]
 

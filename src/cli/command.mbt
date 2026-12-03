@@ -7,7 +7,7 @@
 /// `OutputAndCache` is the default; the narrower scopes exist for CI jobs that
 /// want to keep the incremental cache between builds.
 #derive(Eq)
-pub enum CleanScope {
+pub(all) enum CleanScope {
   OutputOnly
   CacheOnly
   OutputAndCache
@@ -227,10 +227,7 @@ pub async fn dispatch(args : Array[String]) -> Outcome {
       init_site(root)
       Done
     }
-    Clean(opts, scope) => {
-      clean_site(opts, scope)
-      Done
-    }
+    Clean(opts, scope) => if clean_site(opts, scope) { Done } else { Fail }
     Build(opts) => {
       build_command(opts)
       Done
@@ -315,10 +312,12 @@ pub async fn init_site(root : String) -> Unit {
 ///
 /// Paths come from the loaded configuration, so `--root` alone is enough even
 /// when the site writes to a custom `dest`. Content files are never touched.
+/// Returns false, without deleting anything, when the output resolves to the
+/// site root: `dest: .` or a `..` segment would otherwise erase the sources.
 pub async fn clean_site(
   options : @build.BuildOptions,
   scope : CleanScope,
-) -> Unit {
+) -> Bool {
   let cfg = @config.load_config(
     options.root,
     options.config,
@@ -327,6 +326,12 @@ pub async fn clean_site(
   )
   let output = cfg.output_path()
   let cache = cfg.cache_path()
+  if unsafe_output(options.root, output) {
+    println(
+      "Refusing to clean \{output}: it resolves to the site root or above. Fix `dest` first.",
+    )
+    return false
+  }
   let removed : Array[String] = []
   if scope != CacheOnly && @fs.exists(output) {
     @fs.remove(output, recursive=true) |> ignore
@@ -341,6 +346,42 @@ pub async fn clean_site(
   } else {
     println("Removed \{removed.join(", ")}")
   }
+  true
+}
+
+// Whether deleting `output` would take the site root (or a parent) with it.
+//
+// `dest: .` and `dest: ./` both resolve, through `join_path`, to `<root>/.`,
+// which is the root once the `.` segments are dropped.
+
+///|
+fn unsafe_output(root : String, output : String) -> Bool {
+  match canonical_path(output) {
+    None => true
+    Some(out) =>
+      if out == "" {
+        true
+      } else {
+        out == canonical_path(root).unwrap_or("")
+      }
+  }
+}
+
+// Collapse `.` segments and reject any `..`, or None when the path climbs out.
+
+///|
+fn canonical_path(path : String) -> String? {
+  let parts : Array[String] = []
+  for part in @core.normalize_slashes(path).split("/") {
+    if part == "" || part == "." {
+      continue
+    }
+    if part == ".." {
+      return None
+    }
+    parts.push(part.to_owned())
+  }
+  Some(parts.join("/"))
 }
 
 ///|

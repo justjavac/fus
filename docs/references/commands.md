@@ -132,6 +132,10 @@ Paths come from the loaded configuration, so a custom `dest` such as
 and data files are never touched. When nothing exists the command prints
 `Nothing to clean`.
 
+A `dest` that resolves to the site root (`dest: .`, `./` or a `..` segment) is
+refused with exit status 1 rather than deleted, so a wrong output path cannot
+erase the sources.
+
 ## help
 
 ```bash
