@@ -144,7 +144,11 @@ test "filters: json escapes every angle bracket" {
   let ctx = @fus.jobj([
     ("items", @fus.jarr([@fus.jstr("</script>"), @fus.jstr("</script>")])),
   ])
-  let out = @fus.render_source("{{ items | json }}", ctx, @fus.TemplateEnv::new())
+  let out = @fus.render_source(
+    "{{ items | json }}",
+    ctx,
+    @fus.TemplateEnv::new(),
+  )
   inspect(out.contains("</script>"), content="false")
   inspect(out.contains("\\u003c/script\\u003e"), content="true")
 }

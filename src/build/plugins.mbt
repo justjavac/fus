@@ -6,13 +6,18 @@
 
 ///|
 /// Execute one built-in output plugin.
+///
+/// Returns the output-relative files it wrote, so the caller can record them in
+/// the manifest and delete them again when the plugin is removed from the
+/// configuration. Unknown names write nothing.
 pub async fn run_plugin(
   plugin : StringView,
   cfg : @config.Config,
   pages : Array[Page],
   site_data : Json,
-) -> Unit {
+) -> Array[String] {
   let root = cfg.output_path()
+  let written : Array[String] = []
   match plugin.to_owned().to_lower() {
     "sitemap" => {
       let base = str_field(site_data, "url", "")
@@ -39,6 +44,7 @@ pub async fn run_plugin(
         buf.to_string(),
       )
       |> ignore
+      written.push("sitemap.xml")
     }
     "rss" | "feed" => {
       let base = str_field(site_data, "url", "")
@@ -72,6 +78,7 @@ pub async fn run_plugin(
       buf.write_string("</channel></rss>\n")
       @core.write_if_changed(@core.join_path(root, "feed.xml"), buf.to_string())
       |> ignore
+      written.push("feed.xml")
     }
     "llms" => {
       // A two-file, plain-text view of the site for LLM retrieval: a short
@@ -135,12 +142,15 @@ pub async fn run_plugin(
         full.to_string(),
       )
       |> ignore
+      written.push("llms.txt")
+      written.push("llms-full.txt")
     }
     "robots" => {
       let base = str_field(site_data, "url", "")
       let text = "User-agent: *\nAllow: /\nSitemap: \{base}/sitemap.xml\n"
       @core.write_if_changed(@core.join_path(root, "robots.txt"), text)
       |> ignore
+      written.push("robots.txt")
     }
     "jsonfeed" => {
       let feed = @core.jobj([
@@ -168,9 +178,11 @@ pub async fn run_plugin(
         feed.stringify(indent=2),
       )
       |> ignore
+      written.push("feed.json")
     }
     _ => ()
   }
+  written
 }
 
 ///|

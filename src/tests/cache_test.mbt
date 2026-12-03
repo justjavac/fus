@@ -38,6 +38,59 @@ async test "cache: editing a page updates lists rendered on other pages" {
 }
 
 ///|
+async test "cache: deleting a static asset removes the stale copy" {
+  let root = "_build/cache-deleted-asset"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Cache\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.ensure_dir("\{root}/static")
+  @tests.write_file("\{root}/static/logo.txt", "logo\n")
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  inspect(@fs.exists("\{root}/_site/logo.txt"), content="true")
+  @fs.remove("\{root}/static/logo.txt", allow_missing=true) |> ignore
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  // Assets are tracked like pages; leaving the old copy behind would keep
+  // serving a file the site no longer has.
+  inspect(@fs.exists("\{root}/_site/logo.txt"), content="false")
+}
+
+///|
+async test "cache: disabling a plugin removes its output" {
+  let root = "_build/cache-disabled-plugin"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Cache\nsrcDir: content\nplugins: [rss, sitemap]\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.write_file("\{root}/content/post.md", "---\ntitle: Post\n---\npost\n")
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  inspect(@fs.exists("\{root}/_site/feed.xml"), content="true")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Cache\nsrcDir: content\nplugins: [sitemap]\n",
+  )
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  inspect(@fs.exists("\{root}/_site/feed.xml"), content="false")
+  inspect(@fs.exists("\{root}/_site/sitemap.xml"), content="true")
+}
+
+///|
 async test "cache: deleting a page removes its generated file" {
   let root = "_build/cache-deleted-page"
   @tests.reset_dir(root)

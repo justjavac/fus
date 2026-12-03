@@ -226,22 +226,26 @@ pub async fn build_site_with(
     all_outputs.push(p)
   }
   for plugin in cfg.plugins {
-    run_plugin(plugin, cfg, all_outputs, site_ctx) |> ignore
+    // Plugin outputs join the manifest so that disabling a plugin later removes
+    // the file it used to write.
+    for rel in run_plugin(plugin, cfg, all_outputs, site_ctx) {
+      new_files.set(rel, @core.jstr(@core.hash("plugin:\{rel}:\{global_hash}")))
+    }
   }
   debug_step("removing stale outputs")
-  // Outputs from deleted pages, renamed permalinks or disabled drafts would
-  // otherwise stay on disk forever and remain publicly reachable.
+  // Outputs from deleted pages, renamed permalinks, removed assets or disabled
+  // plugins would otherwise stay on disk forever and remain publicly reachable.
+  // Everything in the manifest is a file this build wrote once, so anything the
+  // current build did not claim is stale.
   for key in @core.keys(cached_files) {
-    if key.has_suffix(".html") {
-      match new_files.get(key) {
-        None => {
-          let stale = @core.join_path(output_root, key)
-          if @fs.exists(stale) {
-            @fs.remove(stale, allow_missing=true) |> ignore
-          }
+    match new_files.get(key) {
+      None => {
+        let stale = @core.join_path(output_root, key)
+        if @fs.exists(stale) && @fs.kind(stale) == Regular {
+          @fs.remove(stale, allow_missing=true) |> ignore
         }
-        Some(_) => ()
       }
+      Some(_) => ()
     }
   }
   debug_step("writing manifest")

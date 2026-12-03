@@ -21,6 +21,10 @@ configuration) and hashes of generated outputs. It is written by
 - A file whose generated content equals the existing file is not written.
 - Static assets are copied only when they change.
 
+Anything the manifest lists but the current build did not regenerate is removed:
+a deleted page, a renamed permalink, a removed asset, or the output of a plugin
+that is no longer in `plugins`. Otherwise those files would stay reachable.
+
 The build summary reports both effects:
 
 ```text

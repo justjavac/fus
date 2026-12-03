@@ -38,7 +38,7 @@ pub async fn read_manifest(String) -> @json.Json
 
 pub fn resolve_permalink(@config.Config, @json.Json, String) -> String
 
-pub async fn run_plugin(StringView, @config.Config, Array[Page], @json.Json) -> Unit
+pub async fn run_plugin(StringView, @config.Config, Array[Page], @json.Json) -> Array[String]
 
 pub fn set_path(@json.Json, StringView, @json.Json) -> Unit
 
