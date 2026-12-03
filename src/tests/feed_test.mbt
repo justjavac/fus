@@ -40,6 +40,45 @@ async test "plugins: rss keeps articles and drops the home page and archives" {
 }
 
 ///|
+async test "plugins: jsonfeed lists articles with absolute urls" {
+  let root = "_build/feed-json"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/content/blog")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nlayout: base\nplugins: [jsonfeed]\n",
+  )
+  @tests.write_file("\{root}/_layouts/base.jinja", "{{ body }}")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.write_file(
+    "\{root}/content/blog/index.md",
+    "---\ntitle: Archive\ncollectionSrc: blog\npaginate: 2\n---\narchive\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/one.md",
+    "---\ntitle: One\ndate: 2026-12-01\n---\none\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/two.md",
+    "---\ntitle: Two\ndate: 2026-11-01\n---\ntwo\n",
+  )
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  let feed = @tests.within(90, async fn() {
+    @fs.read_text("\{root}/_site/feed.json")
+  })
+  inspect(feed.contains("\"title\": \"One\""), content="true")
+  inspect(feed.contains("\"title\": \"Two\""), content="true")
+  // Same rule as the RSS feed: a listing is not an item, and JSON Feed wants
+  // absolute URLs.
+  inspect(feed.contains("\"title\": \"Home\""), content="false")
+  inspect(feed.contains("\"title\": \"Archive\""), content="false")
+  inspect(feed.contains("https://example.com/blog/one/"), content="true")
+}
+
+///|
 async test "plugins: robots.txt points at the sitemap" {
   let root = "_build/feed-robots"
   @tests.reset_dir(root)

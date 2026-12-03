@@ -57,11 +57,7 @@ pub async fn run_plugin(
         "<title>\{@core.html_escape(title)}</title>\n<link>\{@core.html_escape(base)}</link>\n",
       )
       for page in pages {
-        // Feed readers want articles, not the home page or an archive listing.
-        // Those are files named `index`, whose URLs end in `/` like every other
-        // page, so the source name is the only reliable signal.
-        if page.paginated ||
-          @core.strip_ext(@core.basename(page.src)).to_lower() == "index" {
+        if is_listing(page) {
           continue
         }
         buf.write_string(
@@ -153,19 +149,20 @@ pub async fn run_plugin(
       written.push("robots.txt")
     }
     "jsonfeed" => {
+      let base = str_field(site_data, "url", "")
       let feed = @core.jobj([
         ("version", @core.jstr("https://jsonfeed.org/version/1.1")),
         ("title", @core.jstr(str_field(site_data, "title", cfg.root))),
-        ("home_page_url", @core.jstr(str_field(site_data, "url", ""))),
+        ("home_page_url", @core.jstr(base)),
         (
           "items",
           @core.jarr(
             pages
-            .filter(fn(p) { !p.paginated })
+            .filter(fn(p) { !is_listing(p) })
             .map(fn(p) {
               @core.jobj([
-                ("id", @core.jstr(p.url)),
-                ("url", @core.jstr(p.url)),
+                ("id", @core.jstr("\{base}\{p.url}")),
+                ("url", @core.jstr("\{base}\{p.url}")),
                 ("title", @core.jstr(str_field(p.data, "title", p.url))),
                 ("summary", @core.jstr(str_field(p.data, "description", ""))),
               ])
@@ -268,6 +265,16 @@ fn find_at(s : StringView, needle : StringView, from : Int32) -> Int32? {
     Some(i) => Some(from + i)
     None => None
   }
+}
+
+// Whether a page is a listing rather than an article: the home page and every
+// archive are files named `index`, and a page URL always ends in `/`, so the
+// source name is the only reliable signal. Feed readers want the articles.
+
+///|
+fn is_listing(page : Page) -> Bool {
+  page.paginated ||
+  @core.strip_ext(@core.basename(page.src)).to_lower() == "index"
 }
 
 // Append one llms.txt link, using the page description as its note.
