@@ -239,10 +239,9 @@ svg {
 }
 
 .lang-current {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
+  font-size: 12px;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .lang-caret {
@@ -293,18 +292,6 @@ svg {
 
 .lang-option.is-active {
   color: var(--text);
-}
-
-.lang-code {
-  min-width: 22px;
-  color: var(--faint);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-}
-
-.lang-option.is-active .lang-code {
-  color: var(--accent);
 }
 
 .lang-name {

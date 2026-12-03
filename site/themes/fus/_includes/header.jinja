@@ -23,7 +23,7 @@
             <circle cx="12" cy="12" r="9"/>
             <path d="M3 12h18M12 3c2.6 2.6 3.9 5.7 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.7-3.9-9S9.4 5.6 12 3z"/>
           </svg>
-          <span class="lang-current">{{ (page.lang or 'en') | upper }}</span>
+          <span class="lang-current">{% if page.langs %}{% for item in page.langs %}{% if item.active %}{{ item.name }}{% endif %}{% endfor %}{% else %}{{ page.lang or 'en' }}{% endif %}</span>
           <svg class="icon lang-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m6 9 6 6 6-6"/>
           </svg>
@@ -32,7 +32,6 @@
           {% for item in page.langs %}
           <li>
             <a href="{{ item.url | safe }}" hreflang="{{ item.code }}" lang="{{ item.code }}" class="lang-option{% if item.active %} is-active{% endif %}"{% if item.active %} aria-current="true"{% endif %}>
-              <span class="lang-code">{{ item.code | upper }}</span>
               <span class="lang-name">{{ item.name }}</span>
               {% if item.active %}<svg class="icon lang-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>{% endif %}
             </a>
