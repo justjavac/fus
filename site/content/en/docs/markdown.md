@@ -79,8 +79,8 @@ blocks:
 ## Anchors and links
 
 Every heading gets a stable slug, so `[Configuration](../configuration/#plugins)`
-works without extra configuration. Slugs are lowercased, ASCII-only and
-de-duplicated.
+works without extra configuration. Slugs are lowercased, keep non-ASCII
+characters so CJK headings stay readable, and are de-duplicated.
 
 ## Tasks and tables
 
