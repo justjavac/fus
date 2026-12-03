@@ -1,0 +1,22 @@
+---
+title: 博客
+description: 版本说明、设计取舍，以及做 Fus 时踩过的坑。
+layout: base
+nav: blog
+skipCollection: true
+---
+<section class="blog-index">
+  <h1>{{ page.title }}</h1>
+  <p class="lead">{{ strings.blog.subtitle }}</p>
+  <ul class="post-list">
+    {% for post in collections.blog %}
+    <li>
+      <a class="post-card" href="{{ post.url | safe }}">
+        <time datetime="{{ post.date }}">{{ post.date | date("zh" if page.lang == "zh" else "en") }}</time>
+        <h2>{{ post.title }}</h2>
+        <p>{{ post.description }}</p>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>

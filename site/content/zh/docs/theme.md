@@ -1,0 +1,93 @@
+---
+title: 主题
+description: 在站点之间复用布局、include、数据与静态资源。介绍主题查找顺序、站点文件如何覆盖主题，以及如何编写主题。
+layout: doc
+nav: docs
+doc: theme
+---
+# 主题
+
+主题就是一组默认值。Fus 先加载主题，再加载你的站点，所以留在站点里的同名文件总是生效。没有插件注册表，也没有安装步骤：主题只是磁盘上的目录。
+
+本站就在使用主题：`themes/fus/_layouts/base.jinja` 与 `themes/fus/_includes/header.jinja` 来自主题；页面内容、文档导航、页脚和样式表在站点里。
+
+现成的起点见[主题列表]({{ page.base | safe }}/themes/)。
+
+## 启用主题
+
+```yaml
+theme: fus
+```
+
+裸名称会解析为 `themes/<name>`。包含 `/`，或以 `.` / `/` 开头的值会当作相对站点根目录的路径：
+
+```yaml
+theme: ../shared/themes/blog
+```
+
+目录必须存在，否则 `fus check` 会报错。
+
+## 主题可以包含什么
+
+```text
+my-site/
+├── fus.config.yaml
+├── themes/
+│   └── fus/
+│       ├── theme.yaml          # 可选的配置默认值
+│       ├── _layouts/           # 基础布局
+│       ├── _includes/          # 片段
+│       ├── _data/              # 共享数据
+│       └── static/             # 共享 CSS、JS、图片
+├── _layouts/                   # 站点覆盖
+├── _includes/
+├── _data/
+├── static/
+└── content/
+```
+
+两层使用相同的目录名，也就是配置里的 `layouts`、`includes`、`dataDir` 与 `static`；改了目录名，主题也跟着改。
+
+## 查找顺序
+
+| 层 | 主题 | 站点 |
+| --- | --- | --- |
+| 布局与 include | 先加载 | 同名文件替换主题版本 |
+| `_data` | 基础树 | 深度合并，站点键优先 |
+| `static/` | 先复制 | 同路径覆盖主题资源 |
+| 配置 | `theme.yaml` 默认值 | `fus.config.yaml` 逐键覆盖 |
+
+按名称覆盖，与扩展名无关：站点里的 `base.jinja` 会替换主题里的 `base.jinja`，同时也可以作为 `base` 使用。模板会先收集完再注册，因此 `include` 与 `extends` 看到的也是覆盖后的版本。
+
+数据是按键合并。主题提供 `_data/site.yaml`：`author: Theme`、`headline: Hello`，站点只写 `author: Me`，结果是 `author: Me` 加上 `headline: Hello`。
+
+主题文件不参与内容扫描，即使 `srcDir` 是站点根目录也一样。改动主题的布局、include 或数据会让下一次构建重建所有页面；改动静态资源只重建该资源。
+
+## 主题配置默认值
+
+`theme.yaml` 接受与 `fus.config.yaml` 相同的键。放主题运行所需的最小值，通常是布局、永久链接格式和模板引擎：
+
+```yaml
+layout: base
+permalink: /blog/:year/:month/:slug/
+templateEngine: minijinja
+```
+
+站点配置优先。页面 front matter 里的 `layout` 仍可继续覆盖。
+
+## 编写主题
+
+1. 主题里不要放正文。文案放进 `_data/i18n/<code>.yaml`，通过 `strings.*` 读取，这样一个主题可以服务所有语言。
+2. 站内链接用 `page.base`（带语言前缀），静态资源用 `page.root`（带 `assetBase`）。写死 `/style.css` 会让翻译页和子路径部署失效。
+3. 提供 `base` 布局，保持布局链尽量短；页面可以自己写 `layout: post`，不必改主题。
+4. `_data` 放配置而不是内容：导航标签、社交链接、少量默认值合适，写死的文章列表不合适。
+5. 把主题和站点一起纳入版本管理，或者用 git submodule 共享。Fus 只读取本地文件，构建时不会联网拉取主题。
+
+## 校验与缓存
+
+```bash
+fus check --root my-site
+fus build --root my-site
+```
+
+`check` 会在两层里查找布局与 include，在覆盖之后校验父布局链和 include 目标，主题目录缺失时会报错。增量缓存把主题模板和数据与站点的放在一起做哈希，因此改主题和改本地布局一样都会触发重建。
