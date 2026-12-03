@@ -4,6 +4,7 @@ package "justjavac/fus"
 import {
   "justjavac/fus/build",
   "justjavac/fus/check",
+  "justjavac/fus/cli",
   "justjavac/fus/config",
   "justjavac/fus/content",
   "justjavac/fus/engine",
@@ -28,6 +29,8 @@ pub fn bool_field(@json.Json, StringView) -> Bool
 
 pub fn build_collections(Array[@build.Page]) -> @json.Json
 
+pub async fn build_command(@build.BuildOptions) -> Unit
+
 pub async fn build_site(@build.BuildOptions) -> @build.BuildResult
 
 pub async fn build_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry, @engine.TemplateEnv?) -> @build.BuildResult
@@ -36,15 +39,21 @@ pub fn catalog(@json.Json, StringView, StringView) -> @json.Json
 
 pub fn char_at(StringView, Int32) -> Char
 
+pub async fn check_command(@build.BuildOptions) -> Bool
+
 pub async fn check_site(@build.BuildOptions) -> @check.CheckReport
 
 pub async fn check_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry) -> @check.CheckReport
+
+pub async fn clean_site(@build.BuildOptions, @cli.CleanScope) -> Unit
 
 pub async fn collect_files(String, (String) -> Bool) -> Array[String]
 
 pub fn default_options() -> @build.BuildOptions
 
 pub fn dirname(StringView) -> String
+
+pub async fn dispatch(Array[String]) -> @cli.Outcome
 
 pub fn display(@json.Json) -> String
 
@@ -74,11 +83,15 @@ pub fn has_unclosed_front_matter(StringView) -> Bool
 
 pub fn hash(StringView) -> String
 
+pub fn help(topic? : String?) -> Unit
+
 pub fn highlight_code(StringView, StringView) -> String
 
 pub fn highlight_html(String) -> String
 
 pub fn html_escape(StringView) -> String
+
+pub async fn init_site(String) -> Unit
 
 pub fn is_excluded(StringView, @config.Config, Array[String]) -> Bool
 
@@ -116,6 +129,8 @@ pub fn minify_html(StringView) -> String
 
 pub fn normalize_slashes(StringView) -> String
 
+pub fn parse_command(Array[String]) -> @cli.Command
+
 pub fn parse_double(StringView) -> Double?
 
 pub fn parse_format(StringView, StringView) -> @json.Json
@@ -126,11 +141,15 @@ pub fn parse_int(StringView) -> Int32?
 
 pub fn parse_json(StringView) -> @json.Json
 
+pub fn parse_options(Array[String], @build.BuildOptions) -> (@build.BuildOptions, Int32)
+
 pub fn parse_toml(StringView) -> @json.Json
 
 pub fn parse_yaml(StringView) -> @json.Json
 
 pub fn prefix_for(StringView, StringView) -> String
+
+pub fn print_version() -> Unit
 
 pub async fn read_text_or(StringView, String) -> String
 
@@ -207,6 +226,10 @@ pub using @check {type CheckIssue}
 
 pub using @check {type CheckReport}
 
+pub using @cli {type CleanScope}
+
+pub using @cli {type Command}
+
 pub using @config {type Config}
 
 pub using @content {type ContentFormat}
@@ -218,6 +241,8 @@ pub using @engine {type EngineKind}
 pub using @formats {type FormatRegistry}
 
 pub using @check {type IssueLevel}
+
+pub using @cli {type Outcome}
 
 pub using @build {type Page}
 

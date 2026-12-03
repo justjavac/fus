@@ -20,8 +20,8 @@ async fn main {
 ```
 
 `@fus.*` covers `core`, `formats`, `markdown`, `i18n`, `highlight`, `engine`,
-`content`, `config`, `build` and `check`. Hosts that need one layer only can
-import that subpackage directly.
+`content`, `config`, `build`, `check` and `cli`. Hosts that need one layer only
+can import that subpackage directly.
 
 To swap the extension points, pass registries to `build_site_with`:
 

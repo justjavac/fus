@@ -1,10 +1,6 @@
 import {
-  "justjavac/fus/build",
-  "justjavac/fus/check",
-  "justjavac/fus/config",
-  "justjavac/fus/core",
+  "justjavac/fus/cli",
   "justjavac/fus/serve",
-  "moonbitlang/core/async/fs",
   "moonbitlang/core/env",
 }
 

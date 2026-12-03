@@ -1,56 +1,11 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "justjavac/fus/fus"
 
-import {
-  "justjavac/fus/build",
-}
-
 // Values
-pub async fn build_command(@build.BuildOptions) -> Unit
-
-pub async fn check_command(@build.BuildOptions) -> Bool
-
-pub async fn clean_site(@build.BuildOptions, CleanScope) -> Unit
-
-pub async fn dispatch(Array[String]) -> Outcome
-
-pub fn help(topic? : String?) -> Unit
-
-pub async fn init_site(String) -> Unit
-
-pub fn parse_command(Array[String]) -> Command
-
-pub fn parse_options(Array[String], @build.BuildOptions) -> (@build.BuildOptions, Int32)
-
-pub fn print_version() -> Unit
 
 // Errors
 
 // Types and methods
-#derive(Eq)
-pub enum CleanScope {
-  OutputOnly
-  CacheOnly
-  OutputAndCache
-}
-
-pub enum Command {
-  Help(String?)
-  Version
-  Init(String)
-  Clean(@build.BuildOptions, CleanScope)
-  Serve(@build.BuildOptions, Int32)
-  Run(@build.BuildOptions, Int32)
-  Check(@build.BuildOptions)
-  Build(@build.BuildOptions)
-  Unknown(String)
-}
-
-pub(all) enum Outcome {
-  Done
-  Fail
-  Serve(String, @build.BuildOptions, Int32)
-}
 
 // Type aliases
 

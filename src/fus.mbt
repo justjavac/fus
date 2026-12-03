@@ -154,3 +154,20 @@ pub using @check {
   check_site,
   check_site_with,
 }
+
+///|
+/// The command table behind the executable.
+pub using @cli {
+  type CleanScope,
+  type Command,
+  type Outcome,
+  parse_command,
+  parse_options,
+  dispatch,
+  help,
+  init_site,
+  build_command,
+  check_command,
+  clean_site,
+  print_version,
+}

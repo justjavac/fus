@@ -1,4 +1,5 @@
-// Command-line logic for the single Fus executable.
+// The command table: parsing, help text, and the dispatch that maps one command
+// to an outcome. `src/fus` is only the entrypoint that calls `dispatch`.
 
 ///|
 /// What `clean` should delete.
@@ -168,7 +169,13 @@ fn parse_clean_scope(args : Array[String]) -> CleanScope {
 }
 
 ///|
-/// Parse the process arguments into a command for the caller to execute.
+/// Parse `argv` into a command for the caller to execute.
+///
+/// `argv[0]` is the program name, as in `@env.args()`; the subcommand is
+/// `argv[1]`. An argv with no subcommand builds the current directory, so
+/// `parse_command(["fus"])` is the same as `parse_command(["fus", "build"])`.
+/// Passing subcommand arguments without the program name (`["check"]`) builds
+/// instead, because `check` lands in the program-name slot.
 pub fn parse_command(args : Array[String]) -> Command {
   let command = if args.length() > 1 { args[1] } else { "build" }
   match command {

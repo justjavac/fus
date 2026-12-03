@@ -1,19 +1,15 @@
 # fus
 
-The command-line entry point: a thin wrapper over `justjavac/fus/build` and
-`justjavac/fus/check`.
+The executable. `main` calls `@cli.dispatch(@env.args())` and either exits or
+hands a `Serve` outcome to `@serve.serve_site`; everything else lives in a
+library package.
 
 Import as `justjavac/fus/fus` only if you are reimplementing the CLI; otherwise
-use the `fus` binary.
+use the `fus` binary. The command table itself is `justjavac/fus/cli`, which is
+also re-exported through `@fus`.
 
-- `parse_command(args)` returns a `Command`: `Help`, `Version`, `Init`, `Clean`,
-  `Serve`, `Run`, `Check`, `Build`, or `Unknown`.
-- `parse_options(args, base)` applies `--root`, `--config`, `--dest`, `--force`,
-  `--drafts`, `--quiet` and `--port`, and returns the exit code for bad input.
-- `help(topic?)` prints the command list or one command's usage;
-  `print_version()` prints `fus <version>` from `@core.version`.
-- Exit codes: `0` on success, `1` on errors, including a failed `check` and an
-  unknown command.
-
-`init` writes the sample site documented in the manual: config, layout, include,
-data file, Markdown pages and a stylesheet.
+- `main` is the whole file: no parsing, no output, no policy.
+- Exit codes: `0` when `dispatch` returns `Done`, `1` on `Fail` (a failed
+  `check` or an unknown command).
+- `run` and `serve` return `Outcome::Serve(_, options, port)`, which is why
+  `main` owns the server call instead of the command table.
