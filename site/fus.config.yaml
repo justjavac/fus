@@ -1,0 +1,22 @@
+site:
+  title: Fus
+  description: A fast static site generator for MoonBit — one native binary, Jinja and Liquid templates, incremental builds.
+  url: https://fus.justjavac.com
+
+theme: fus
+srcDir: content
+dest: _site
+layouts: _layouts
+includes: _includes
+dataDir: _data
+static: static
+layout: base
+permalink: /:path/
+plugins: [sitemap, robots, llms, minify]
+
+i18n:
+  default: en
+  languages: [en, zh]
+  names:
+    en: English
+    zh: 中文

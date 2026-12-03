@@ -1,0 +1,35 @@
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="{{ page.base | safe }}/">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" fill-opacity="0.12"/>
+          <path d="M8.5 7v10M8.5 7h6.5M8.5 11.75h4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">Fus</span>
+      </a>
+      <p class="footer-tagline">{{ strings.footer.tagline }}</p>
+      <p class="footer-origin">{{ strings.footer.origin }}</p>
+    </div>
+    <div class="footer-cols">
+      <div class="footer-col">
+        <p class="footer-heading">{{ strings.footer.product }}</p>
+        <a href="{{ page.base | safe }}/docs/">{{ strings.nav.docs }}</a>
+        <a href="{{ page.base | safe }}/themes/">{{ strings.nav.theme }}</a>
+        <a href="{{ page.base | safe }}/blog/">{{ strings.nav.blog }}</a>
+        <a href="{{ page.base | safe }}/about/">{{ strings.nav.about }}</a>
+      </div>
+      <div class="footer-col">
+        <p class="footer-heading">{{ strings.footer.resources }}</p>
+        <a href="https://github.com/justjavac/fus" rel="noopener">GitHub</a>
+        <a href="{{ page.root | safe }}/llms.txt">llms.txt</a>
+        <a href="https://www.moonbitlang.com" rel="noopener">MoonBit</a>
+        <a href="https://github.com/justjavac/fus/blob/main/LICENSE" rel="noopener">MIT License</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>{{ strings.footer.built }}</p>
+    <p class="footer-dots"><span></span><span></span><span></span></p>
+  </div>
+</footer>

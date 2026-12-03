@@ -1,0 +1,11 @@
+<nav class="docs-nav">
+  <a href="{{ page.base | safe }}/docs/"{% if page.doc == "start" %} class="is-active" aria-current="page"{% endif %}>{{ strings.docs.nav.getting_started }}</a>
+  <a href="{{ page.base | safe }}/docs/commands/"{% if page.doc == "commands" %} class="is-active" aria-current="page"{% endif %}>{{ strings.docs.nav.commands }}</a>
+  <a href="{{ page.base | safe }}/docs/configuration/"{% if page.doc == "configuration" %} class="is-active" aria-current="page"{% endif %}>{{ strings.docs.nav.configuration }}</a>
+  <a href="{{ page.base | safe }}/docs/markdown/"{% if page.doc == "markdown" %} class="is-active" aria-current="page"{% endif %}>{{ strings.docs.nav.markdown }}</a>
+  <a href="{{ page.base | safe }}/docs/i18n/"{% if page.doc == "i18n" %} class="is-active" aria-current="page"{% endif %}>{{ strings.docs.nav.i18n }}</a>
+  <a href="{{ page.base | safe }}/docs/theme/"{% if page.doc == "theme" %} class="is-active" aria-current="page"{% endif %}>{{ strings.docs.nav.theme }}</a>
+  <a href="{{ page.base | safe }}/docs/seo/"{% if page.doc == "seo" %} class="is-active" aria-current="page"{% endif %}>{{ strings.docs.nav.seo }}</a>
+  <a href="{{ page.base | safe }}/docs/ai/"{% if page.doc == "ai" %} class="is-active" aria-current="page"{% endif %}>{{ strings.docs.nav.ai }}</a>
+  <a href="{{ page.base | safe }}/docs/performance/"{% if page.doc == "performance" %} class="is-active" aria-current="page"{% endif %}>{{ strings.docs.nav.performance }}</a>
+</nav>

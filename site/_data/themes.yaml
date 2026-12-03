@@ -1,0 +1,29 @@
+# Theme gallery source. To list a theme:
+#   1. create site/themes/<name>/ with theme.yaml, _layouts/base.jinja and static/style.css
+#   2. append an item below; `name` must match the directory name
+# `preview` selects a CSS mockup in site/static/style.css (fus, paper, terminal).
+list:
+  - name: fus
+    preview: fus
+    builtin: true
+    title_en: Fus Default
+    title_zh: 默认主题 Fus
+    description_en: The official theme behind this site. Dark-first, GitHub/Vercel-style surfaces, responsive docs and blog layouts, light/dark switch and a language menu.
+    description_zh: 本站正在使用的官方主题。暗色优先、GitHub / Vercel 风格的界面，带响应式文档与博客布局、明暗切换和语言菜单。
+    tags: [docs, blog, i18n, dark-mode]
+
+  - name: paper
+    preview: paper
+    title_en: Paper
+    title_zh: Paper 纸页
+    description_en: A quiet, typography-first theme for notes and long-form docs. Serif headings, narrow reading width, warm paper background and hairline rules.
+    description_zh: 安静的阅读型主题，适合笔记与长文档。衬线标题、窄栏排版、暖白纸张底色和极细分割线。
+    tags: [writing, docs, light]
+
+  - name: terminal
+    preview: terminal
+    title_en: Terminal
+    title_zh: Terminal 终端
+    description_en: A dark monospace theme with phosphor-green accents and console-style framing. Built for changelogs, technical notes and developer blogs.
+    description_zh: 暗色等宽字体主题，荧光绿点缀与控制台式边框。适合更新日志、技术笔记和开发者博客。
+    tags: [blog, dark, monospace]

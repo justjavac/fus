@@ -1,0 +1,67 @@
+nav:
+  home: Home
+  docs: Docs
+  theme: Theme
+  blog: Blog
+  about: About
+  github: GitHub
+  source: Source
+
+actions:
+  get_started: Get started
+  read_docs: Read the docs
+  star: Star on GitHub
+
+theme:
+  light: Switch to light theme
+  dark: Switch to dark theme
+
+lang:
+  switch: Switch language
+
+a11y:
+  skip: Skip to content
+
+gallery:
+  eyebrow: Themes / built from plain files
+  title: Themes
+  subtitle: Pick a starting point for your site. Every theme is a directory of templates and assets that your site can override — copy one in, then make it yours.
+  builtin: Included
+  use: Use this theme
+  source: View source
+  config_title: One line to switch
+  config_text: Set the theme in fus.config.yaml, or pass a path to any directory. Site layouts, data and static files win over theme defaults.
+  docs: Read the theme guide
+  more: More themes are coming. Adding your own is a folder plus one entry in _data/themes.yaml.
+
+docs:
+  title: Documentation
+  sidebar: On this page
+  nav:
+    getting_started: Getting started
+    commands: Commands
+    configuration: Configuration
+    markdown: Markdown & highlighting
+    i18n: Multi-language sites
+    theme: Themes
+    seo: SEO & GEO
+    ai: Using Fus with AI
+    performance: Performance
+  prev: Previous
+  next: Next
+  related: Related links
+
+blog:
+  title: Blog
+  subtitle: Release notes, design notes and things we learned building Fus.
+  read: Read post
+  back: All posts
+  min_read: min read
+
+footer:
+  tagline: A native MoonBit static site generator with millisecond builds.
+  origin: Named after the dragon shout Fus Ro Dah — Unrelenting Force.
+  product: Product
+  resources: Resources
+  built: Built with Fus. MIT licensed.
+  edit: Edit this page

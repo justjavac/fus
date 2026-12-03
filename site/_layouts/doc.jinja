@@ -1,0 +1,16 @@
+---
+layout: base
+---
+<div class="docs-shell">
+  <aside class="docs-sidebar" aria-label="{{ strings.docs.title }}">
+    <p class="docs-sidebar-title">{{ strings.docs.title }}</p>
+    {% include "docs-nav.jinja" %}
+  </aside>
+  <article class="prose docs-body">
+    {{ body }}
+    <nav class="docs-pager" aria-label="{{ strings.docs.related }}">
+      <a class="button button-ghost" href="{{ page.base | safe }}/docs/">{{ strings.docs.nav.getting_started }}</a>
+      <a class="button button-ghost" href="{{ page.base | safe }}/blog/">{{ strings.blog.title }}</a>
+    </nav>
+  </article>
+</div>
