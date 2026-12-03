@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: check (ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Toolchain
+        run: |
+          moon version --all
+          moon update
+
+      - name: Formatting
+        run: |
+          moon fmt
+          git diff --exit-code
+
+      - name: Check
+        run: moon check --target native --deny-warn
+
+      - name: Test
+        run: moon test --target native
+      - name: Release build
+        run: moon build --target native --release
+
+      - name: Site smoke test
+        run: |
+          BIN=_build/native/release/build/fus/fus.exe
+          "$BIN" check --root site
+          "$BIN" build --root site
+          "$BIN" check --root example
+          "$BIN" build --root example
+          test -f site/_site/index.html
+          test -f site/_site/zh/index.html
+          test -f site/_site/sitemap.xml
+          test -f site/_site/llms.txt
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: fus-linux
+          path: _build/native/release/build/fus/fus.exe
+          if-no-files-found: error
+
+  macos:
+    name: test (macos)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Test
+        run: |
+          moon update
+          moon test --target native
