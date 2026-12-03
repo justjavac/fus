@@ -6,6 +6,15 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.2)
+
+- **Feeds no longer list index pages.** The RSS/JSONFeed filter compared a
+  directory URL against `index.html`, so the home page and every archive
+  listing were included; it now skips pages whose source file is `index`.
+- **The command table is a library.** It moved out of the executable into
+  `justjavac/fus/cli`, so `parse_command` and `dispatch` can be tested and
+  embedded without importing a main package; `src/fus` holds `main` only.
+
 ## Recently done (0.1.1)
 
 - **Published on mooncakes.** `moon install justjavac/fus/fus` puts `fus` on
