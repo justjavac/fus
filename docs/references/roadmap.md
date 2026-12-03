@@ -6,6 +6,37 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.3)
+
+- **A site that defines `globals` builds again.** `config.globals.config` held
+  the very map that held it, so serialising the config walked a cycle and the
+  process died (exit 139) on every site using `globals:`. The nested view is now
+  a copy.
+- **`replace` means replace.** Five places where a value can repeat — the `json`
+  filter's `<`, `>`, `&`; heading slugs with entities; numeric separators such as
+  `1_000_000`; custom `date` tokens; permalink placeholders — rewrote only the
+  first match.
+- **A generated URL follows the last path segment.** `to_url` appended a slash
+  to a bare `index.html` and to assets, so pages linked `/images/logo.png/`.
+- **Stale output is deleted.** The cache manifest tracked only `.html`, so a
+  removed asset or a disabled plugin's `feed.xml` stayed in the output folder.
+- **Both feeds agree on what an article is.** JSONFeed got the index-page
+  exclusion RSS already had, and its items carry absolute URLs.
+- **`fus check` resolves page URLs the way a build does**, so a multi-language
+  site's default-language pages are no longer reported as duplicates.
+- **The dev server sends `Content-Type`** and answers a directory URL without a
+  trailing slash with a redirect instead of dropping the connection.
+- **`fus clean` refuses a `dest` that resolves to the site root**, and a `dest`
+  inside the content root no longer hides the content it contains.
+- **Smaller fixes.** Same-second asset edits are noticed; `--port abc` warns
+  instead of serving on port 0; `init --root X` no longer creates `./--root`;
+  the scaffold declares `lang="en"` and dates in English; `robots.txt` names a
+  sitemap only when the build writes one; the bundled themes pass JSON-LD
+  through the `json` filter instead of double-escaping it.
+- **Language names cover script variants.** `display_name` knows `zh-Hans` and
+  `zh-Hant`, so a site that lists one without `names` shows `繁體中文` rather
+  than `ZH-HANT`.
+
 ## Recently done (0.1.2)
 
 - **Feeds no longer list index pages.** The RSS/JSONFeed filter compared a

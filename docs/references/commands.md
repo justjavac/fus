@@ -20,7 +20,7 @@ Inside a checkout, prefix the same arguments with `moon run src/fus --`.
 | `init [DIR]`, `new [DIR]` | Scaffold a full example site at `DIR` (default `.`) |
 | `clean` | Remove the output directory, the cache, or both |
 | `help [COMMAND]` | Show the command list, or usage for one command |
-| `version`, `-v`, `--version` | Print `fus 0.1.2` |
+| `version`, `-v`, `--version` | Print `fus 0.1.3` |
 
 ## build
 
