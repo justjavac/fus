@@ -1,0 +1,109 @@
+---
+title: Commands
+description: build, run, serve, check, init, clean, help and version, with their options.
+layout: doc
+nav: docs
+doc: commands
+---
+# Commands
+
+One executable, eight commands. `build` is the default, so `fus` with no
+argument builds the site in the current directory.
+
+| Command | What it does |
+| --- | --- |
+| `build` | Render pages, copy assets, write what changed |
+| `run` | Build, then serve and watch — the short path to a preview |
+| `serve` | Same pipeline as `run`, named for scripts |
+| `check` | Validate config, layouts, includes, permalinks and drafts without writing output |
+| `init [DIR]` | Scaffold a complete example site |
+| `clean` | Remove the output directory and the incremental cache |
+| `help [CMD]` | Command list, or the usage of one command |
+| `version` | Print the version line |
+
+## Options
+
+| Option | Default | Applies to | Meaning |
+| --- | --- | --- | --- |
+| `--root DIR` | `.` | all | Site root |
+| `--dest DIR` | config `dest` | build, run, serve, check, clean | Output directory override |
+| `--config FILE` | `fus.config.yaml` | all | Configuration file override |
+| `--port N` | `8000` | run, serve | HTTP listen port |
+| `--force` | off | build, run, serve | Ignore the incremental cache |
+| `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
+| `-q`, `--quiet` | off | build, run, serve | Suppress the build summary |
+
+## build
+
+```bash
+fus build --root my-site
+# Built 7 pages, 1 paginated, 2 assets in 3 ms (10 writes, 0 cached)
+```
+
+Every page is hashed against its front matter, body, layout and the shared data
+tree. Only pages whose hash changed are rendered and written, so a rebuild of an
+untouched site does no I/O beyond reading the manifest.
+
+## run and serve
+
+```bash
+fus run --root my-site --port 8000
+```
+
+`run` builds once, starts an HTTP server on the output directory and watches the
+site root. Any change triggers an incremental rebuild:
+
+```text
+[fus] rebuilt 7 pages in 2 ms
+```
+
+The watcher ignores the configured output directory, `.fus-cache` and `_build`,
+so generated files cannot cause a rebuild loop. Other directories under the site
+root are watched like content; the separate `ignore` option controls which paths
+the content scanner skips.
+
+| Request | File served |
+| --- | --- |
+| `/` | `_site/index.html` |
+| `/docs/` | `_site/docs/index.html` |
+| `/style.css` | `_site/style.css` |
+| unknown | `404 Not Found` |
+
+`serve` is the same implementation; the name exists for scripts that already say
+`serve`.
+
+## check
+
+```bash
+fus check --root my-site
+# warning: draft page: content/blog/wip.md
+# Checked 7 pages, 2 assets: 0 errors, 1 warnings
+```
+
+`check` shares the scanner with the build, so its permalink and ignore rules
+cannot drift from a real build. It exits with status 1 when an error is found,
+which makes it a usable CI gate.
+
+## init
+
+```bash
+fus init my-site
+```
+
+Creates the directories, configuration, two layouts, an include, a data file,
+four Markdown pages and a stylesheet. Existing files are only rewritten when
+their content differs, so `init` is safe to re-run.
+
+## clean
+
+```bash
+fus clean                 # output + cache
+fus clean --output        # keep the cache
+fus clean --cache         # keep the output
+```
+
+Content sources are never touched.
+
+## Exit codes
+
+`0` on success, `1` when a command fails or `check` finds an error.

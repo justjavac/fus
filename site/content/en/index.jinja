@@ -1,0 +1,214 @@
+---
+title: A static site generator for MoonBit
+description: Fus is a native MoonBit static site generator with millisecond incremental builds, a readable architecture, and plain-text output that search engines and AI agents can use.
+layout: base
+nav: home
+home: true
+---
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot"></span>One binary · zero runtime · AI-ready</p>
+      <h1>Static sites,<br><span class="accent">built in MoonBit.</span></h1>
+      <p class="hero-lead">
+        Fus turns Markdown, templates and data into plain HTML with a single native
+        binary. Millisecond builds, no JavaScript toolchain, and output that search
+        engines and LLM agents can read as-is.
+      </p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="{{ page.base | safe }}/docs/">Get started</a>
+        <a class="button button-secondary" href="https://github.com/justjavac/fus" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+          Star on GitHub
+        </a>
+      </div>
+    </div>
+
+    <div class="terminal" aria-label="terminal example">
+      <div class="terminal-bar">
+        <span></span><span></span><span></span>
+        <span class="title">bash — my-site</span>
+      </div>
+      <pre><span class="prompt">$</span> fus init my-site
+<span class="prompt">$</span> fus check --root my-site
+<span class="ok">Checked 5 pages, 1 assets: 0 errors, 0 warnings</span>
+<span class="prompt">$</span> fus run --root my-site --port 8000
+<span class="ok">Built 5 pages, 1 paginated, 1 assets in 2 ms (7 writes, 0 cached)</span>
+<span class="dim">Serving my-site/_site at http://127.0.0.1:8000</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>Why Fus</h2>
+      <p>Fewer moving parts at build time, less to execute at runtime, and output that machines can read.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5z"/>
+          </svg>
+        </span>
+        <h3>Millisecond builds</h3>
+        <p>One native binary renders the whole site in milliseconds. Rebuilds hash each page against its inputs and write nothing that did not change.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 4h16v12H4zM8 20h8M12 16v4"/>
+          </svg>
+        </span>
+        <h3>Zero runtime</h3>
+        <p>The output is HTML, CSS and copied files. No hydration, no client router, no server to keep alive — runtime cost is serving a static file.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>
+          </svg>
+        </span>
+        <h3>Architecture you can read</h3>
+        <p>Eight pipeline stages in separate packages, dependencies pointing one way. The core is a library; the CLI is a thin wrapper around it.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3 3 7.5l9 4.5 9-4.5L12 3z"/><path d="M3 12.5 12 17l9-4.5M3 17 12 21.5 21 17"/>
+          </svg>
+        </span>
+        <h3>Built for AI agents</h3>
+        <p>Plain-text sources, deterministic commands, <code>llms.txt</code> for retrieval, and <code>fus check</code> as a gate an agent can run before it claims done.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.7 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.7-3.9-9S9.4 5.6 12 3z"/>
+          </svg>
+        </span>
+        <h3>SEO and GEO in the build</h3>
+        <p>Canonical URLs, hreflang, Open Graph, JSON-LD, sitemap, robots and <code>llms.txt</code> come out of the same build as your pages.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6z"/><path d="M14 3v6h6M9 13h6M9 17h4"/>
+          </svg>
+        </span>
+        <h3>One build, every language</h3>
+        <p>Declare languages in the config, put pages in language folders, and get URLs, translation tables, collections and switchers for free.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>A pipeline, not a framework</h2>
+      <p>Each stage is a package with one job. Adding a format or a template engine never touches the build loop.</p>
+    </div>
+    <div class="arch-flow">
+      <span>config</span><b>→</b><span>templates</span><b>→</b><span>data</span><b>→</b><span>scan</span><b>→</b>
+      <span>collections</span><b>→</b><span>render</span><b>→</b><span>assets</span><b>→</b><span>plugins</span>
+    </div>
+    <p class="arch-note">
+      Data formats, page formats and template engines are registries of values. The
+      facade exposes them to embedders; <code>fus</code> only parses the command line
+      and prints the summary. See <a href="{{ page.base | safe }}/docs/">the architecture notes</a>.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>Use Fus with an AI agent</h2>
+      <p>One binary, no hidden state, no build server. An agent can read the whole toolchain as files and verify its own work.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-index">01</span>
+        <h3>Give it the source</h3>
+        <p>Point the agent at the repository or at <code>llms.txt</code>. Commands, config keys and templates are all plain text.</p>
+        <pre><code class="language-text">Read llms.txt and docs/ai/, then
+build me a two-language docs site.</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">02</span>
+        <h3>Let it write Markdown</h3>
+        <p>Pages are files with front matter. The agent edits content, not a database or a dashboard.</p>
+        <pre><code class="language-markdown">---
+title: Hello Fus
+description: My first page
+---
+Fus turns this into HTML.</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">03</span>
+        <h3>Make it verify</h3>
+        <p><code>fus check</code> fails on broken config or layouts. <code>fus build</code> writes plain files the agent can inspect.</p>
+        <pre><code class="language-bash">fus check --root .
+fus build --root .</code></pre>
+      </div>
+    </div>
+    <p class="arch-note">
+      The full playbook — prompts, retrieval, SEO/GEO and CI — lives in
+      <a href="{{ page.base | safe }}/docs/ai/">Using Fus with AI</a>.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>From empty folder to deployed site</h2>
+      <p>Scaffold, edit, build. The dev server rebuilds on save and serves the output directory.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-index">01</span>
+        <h3>Scaffold</h3>
+        <p>A layout, an include, a data file, paginated Markdown pages and a stylesheet.</p>
+        <pre><code class="language-bash">fus init my-site
+cd my-site</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">02</span>
+        <h3>Configure and write</h3>
+        <p>Declare the site in YAML, then add Markdown with front matter.</p>
+        <pre><code class="language-yaml">site:
+  title: My Site
+  url: https://example.com
+plugins: [sitemap, robots, llms]</code></pre>
+      </div>
+      <div class="step">
+        <span class="step-index">03</span>
+        <h3>Ship</h3>
+        <p>Upload <code>_site</code> anywhere that serves static files. Unchanged pages are cached on the next build.</p>
+        <pre><code class="language-bash">fus check &amp;&amp; fus build
+# 7 writes, 0 cached
+# next build: 0 writes, 6 cached</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="cta">
+      <div>
+        <h2>Read the docs, then let your agent read them too</h2>
+        <p>Getting started, commands, configuration, Markdown, i18n, SEO/GEO, AI workflows and measured performance.</p>
+      </div>
+      <div class="hero-actions">
+        <a class="button button-primary" href="{{ page.base | safe }}/docs/">Read the docs</a>
+        <a class="button button-secondary" href="{{ page.base | safe }}/docs/ai/">AI workflows</a>
+      </div>
+    </div>
+  </div>
+</section>
