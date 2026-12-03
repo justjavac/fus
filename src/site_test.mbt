@@ -40,8 +40,10 @@ test "markdown: common blocks and inline markup" {
 }
 
 ///|
-test "markdown: html is escaped" {
+test "markdown: raw html passes through, ampersands are escaped" {
   let html = @fus.render_markdown("Hello <script>alert(1)</script> & friends")
+  // Output is not sanitised: this is why the docs tell authors to trust the
+  // Markdown they ship.
   inspect(html.contains("<script>"), content="true")
   inspect(html.contains("&amp;"), content="true")
 }

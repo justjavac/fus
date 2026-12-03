@@ -86,3 +86,35 @@ async test "check: unknown plugins and drafts are warnings, not errors" {
   inspect(report.errors, content="0")
   inspect(report.warnings, content="2")
 }
+
+///|
+async test "check: a layout cycle and a missing include are reported" {
+  let root = "_build/check-cycle"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Cycle\nsrcDir: content\nlayout: a\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/a.jinja",
+    "---\nlayout: b\n---\n{% include \"gone\" %}{{ body }}",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/b.jinja",
+    "---\nlayout: a\n---\n{{ body }}",
+  )
+  // One real include, so a missing name is a finding rather than a site that
+  // simply has no includes yet.
+  @tests.write_file("\{root}/_includes/note.jinja", "<p>note</p>")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.is_ok(), content="false")
+  let mut messages = ""
+  for issue in report.issues {
+    messages = messages + issue.message + "\n"
+  }
+  inspect(messages.contains("is in a cycle"), content="true")
+  inspect(messages.contains("includes missing"), content="true")
+}
