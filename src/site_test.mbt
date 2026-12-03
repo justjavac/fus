@@ -132,6 +132,37 @@ test "markdown: tables, strikethrough and heading anchors" {
 }
 
 ///|
+test "markdown: heading anchors decode every entity" {
+  // `String::replace` rewrites only the first match, so a heading with two
+  // entities used to keep the second one and slugify to `a-b-amp-c`.
+  let html = @fus.render_markdown("## a & b & c\n")
+  inspect(html.contains("<h2 id=\"a-b-c\">"), content="true")
+}
+
+///|
+test "filters: json escapes every angle bracket" {
+  let ctx = @fus.jobj([
+    ("items", @fus.jarr([@fus.jstr("</script>"), @fus.jstr("</script>")])),
+  ])
+  let out = @fus.render_source("{{ items | json }}", ctx, @fus.TemplateEnv::new())
+  inspect(out.contains("</script>"), content="false")
+  inspect(out.contains("\\u003c/script\\u003e"), content="true")
+}
+
+///|
+test "dates: a custom pattern replaces repeated tokens" {
+  inspect(
+    @fus.format_date("2026-12-03", "YYYY/YYYY MM/MM"),
+    content="2026/2026 12/12",
+  )
+}
+
+///|
+test "scalar: numeric separators are dropped everywhere" {
+  inspect(@fus.display(@fus.scalar("1_000_000")), content="1000000")
+}
+
+///|
 test "template: layouts strip their front matter" {
   let env = @fus.TemplateEnv::new()
   env.add("base", "---\nlayout: parent\n---\n<main>{{ body }}</main>")

@@ -255,7 +255,7 @@ pub fn scalar(raw : StringView) -> Json {
     }
     return jobj(entries)
   }
-  let numeric = s.to_owned().replace(old="_", new="")
+  let numeric = s.to_owned().replace_all(old="_", new="")
   match parse_double(numeric) {
     Some(n) => Json::number(n, repr=numeric)
     None => Json::string(s.to_owned())

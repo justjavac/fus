@@ -89,11 +89,11 @@ fn plain_text(html : StringView) -> String {
     }
   }
   let text = out.to_string()
-  let text = text.replace(old="&amp;", new="&")
-  let text = text.replace(old="&lt;", new="<")
-  let text = text.replace(old="&gt;", new=">")
-  let text = text.replace(old="&quot;", new="\"")
-  let text = text.replace(old="&#39;", new="'")
+  let text = text.replace_all(old="&amp;", new="&")
+  let text = text.replace_all(old="&lt;", new="<")
+  let text = text.replace_all(old="&gt;", new=">")
+  let text = text.replace_all(old="&quot;", new="\"")
+  let text = text.replace_all(old="&#39;", new="'")
   @core.trim(text)
 }
 

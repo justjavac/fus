@@ -314,14 +314,14 @@ pub fn format_date(value : StringView, format : StringView) -> String {
     "full" => "\{date} \{time}"
     other =>
       other
-      .replace(old="YYYY", new=year)
-      .replace(old="yyyy", new=year)
-      .replace(old="MM", new=month)
-      .replace(old="DD", new=day)
-      .replace(old="dd", new=day)
-      .replace(old="HH", new=hour)
-      .replace(old="mm", new=minute)
-      .replace(old="SS", new=second)
+      .replace_all(old="YYYY", new=year)
+      .replace_all(old="yyyy", new=year)
+      .replace_all(old="MM", new=month)
+      .replace_all(old="DD", new=day)
+      .replace_all(old="dd", new=day)
+      .replace_all(old="HH", new=hour)
+      .replace_all(old="mm", new=minute)
+      .replace_all(old="SS", new=second)
   }
 }
 

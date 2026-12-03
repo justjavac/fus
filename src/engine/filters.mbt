@@ -97,8 +97,8 @@ fn filter_json(
   // Keep the JSON value intact while preventing `</script>` from ending the
   // host tag; escapes are decoded by JavaScript when the script runs.
   let escaped = text
-    .replace(old="<", new="\\u003c")
-    .replace(old=">", new="\\u003e")
-    .replace(old="&", new="\\u0026")
+    .replace_all(old="<", new="\\u003c")
+    .replace_all(old=">", new="\\u003e")
+    .replace_all(old="&", new="\\u0026")
   @minijinja.Value::from_safe_string(escaped)
 }

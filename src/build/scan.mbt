@@ -109,20 +109,20 @@ pub fn resolve_permalink(
     no_ext
   }
   let result = template
-    .replace(old=":path", new=clean_path)
-    .replace(old=":slug", new=slug)
-    .replace(old=":collection", new=collection)
-    .replace(old=":title", new=@core.slugify(title))
-    .replace(old=":date", new=date)
-    .replace(
+    .replace_all(old=":path", new=clean_path)
+    .replace_all(old=":slug", new=slug)
+    .replace_all(old=":collection", new=collection)
+    .replace_all(old=":title", new=@core.slugify(title))
+    .replace_all(old=":date", new=date)
+    .replace_all(
       old=":year",
       new=if date.length() >= 4 { @core.slice(date, 0, 4) } else { "" },
     )
-    .replace(
+    .replace_all(
       old=":month",
       new=if date.length() >= 7 { @core.slice(date, 5, 7) } else { "" },
     )
-    .replace(
+    .replace_all(
       old=":day",
       new=if date.length() >= 10 { @core.slice(date, 8, 10) } else { "" },
     )
