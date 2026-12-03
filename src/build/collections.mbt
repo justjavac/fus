@@ -108,7 +108,7 @@ pub fn make_pagination(
     (
       "prev",
       if number > 1 {
-        @core.jstr(page_url(base_url, number - 1))
+        @core.jstr(pagination_url(base_url, number - 1))
       } else {
         Json::null()
       },
@@ -116,7 +116,7 @@ pub fn make_pagination(
     (
       "next",
       if number < page_count {
-        @core.jstr(page_url(base_url, number + 1))
+        @core.jstr(pagination_url(base_url, number + 1))
       } else {
         Json::null()
       },
@@ -129,7 +129,7 @@ pub fn make_pagination(
 // URL of one pagination page: page 1 is the archive page itself.
 
 ///|
-fn page_url(base : String, number : Int32) -> String {
+fn pagination_url(base : String, number : Int32) -> String {
   if number <= 1 {
     base
   } else {

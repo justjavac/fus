@@ -88,6 +88,60 @@ async test "check: unknown plugins and drafts are warnings, not errors" {
 }
 
 ///|
+async test "check: duplicate detection uses built URLs, language prefix included" {
+  // The default language has no URL prefix, so `content/en/about.md` and
+  // `content/about.md` are the same output file. Resolving the URL from the raw
+  // path put the first one under `/en/about/` and missed the collision.
+  let root = "_build/check-i18n"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/content/en")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: I18n\nsrcDir: content\ni18n:\n  default: en\n  languages: [en, zh]\n",
+  )
+  @tests.write_file(
+    "\{root}/content/about.md",
+    "---\ntitle: About\n---\nabout\n",
+  )
+  @tests.write_file(
+    "\{root}/content/en/about.md",
+    "---\ntitle: About\n---\nabout\n",
+  )
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  let mut messages = ""
+  for issue in report.issues {
+    messages = messages + issue.message + "\n"
+  }
+  inspect(messages.contains("collides with"), content="true")
+}
+
+///|
+async test "check: translated pages do not collide" {
+  let root = "_build/check-i18n-ok"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/content/en")
+  @tests.ensure_dir("\{root}/content/zh")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: I18n\nsrcDir: content\ni18n:\n  default: en\n  languages: [en, zh]\n",
+  )
+  @tests.write_file(
+    "\{root}/content/en/about.md",
+    "---\ntitle: About\n---\nen\n",
+  )
+  @tests.write_file(
+    "\{root}/content/zh/about.md",
+    "---\ntitle: 关于\n---\nzh\n",
+  )
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="0")
+}
+
+///|
 async test "check: a layout cycle and a missing include are reported" {
   let root = "_build/check-cycle"
   @tests.reset_dir(root)

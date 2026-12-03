@@ -145,6 +145,23 @@ pub fn resolve_permalink(
 }
 
 ///|
+/// The public URL of a source file, language prefix included.
+///
+/// `check` resolves URLs through this too, so duplicate detection and the
+/// messages it prints agree with what a build would actually produce. Resolving
+/// from the raw path instead made default-language pages look like they lived
+/// under `/en/`.
+pub fn page_url(cfg : @config.Config, front : Json, rel : StringView) -> String {
+  let (lang, page_rel) = split_language(rel, cfg)
+  let url = resolve_permalink(cfg, front, @core.strip_ext(page_rel))
+  if url == "" || lang == "" || lang == cfg.default_lang {
+    url
+  } else {
+    "\{cfg.lang_prefix(lang)}\{url}"
+  }
+}
+
+///|
 /// Translate a site URL into an output-relative file path.
 pub fn url_to_dest(url : StringView) -> String {
   let path = if url.has_prefix("/") {

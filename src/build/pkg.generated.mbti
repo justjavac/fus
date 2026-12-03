@@ -34,6 +34,8 @@ pub fn make_pagination(Array[@json.Json], Int32, Int32, Int32, String, Int32) ->
 
 pub fn minify_html(StringView) -> String
 
+pub fn page_url(@config.Config, @json.Json, StringView) -> String
+
 pub async fn read_manifest(String) -> @json.Json
 
 pub fn resolve_permalink(@config.Config, @json.Json, String) -> String

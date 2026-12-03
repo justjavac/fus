@@ -352,7 +352,6 @@ pub async fn check_site_with(
         )
       }
       let (front, body) = @formats.split_front_matter_with(text, formats)
-      let no_ext = @core.strip_ext(rel)
       let layout = @build.str_field(front, "layout", cfg.default_layout)
       if layout != "" &&
         !layout_names.contains(layout) &&
@@ -363,7 +362,7 @@ pub async fn check_site_with(
           "\{rel}: layout \"\{layout}\" not found in \{cfg.layouts_dir}",
         )
       }
-      let url = @build.resolve_permalink(cfg, front, no_ext)
+      let url = @build.page_url(cfg, front, rel)
       if url == "" {
         report_issue(
           issues,

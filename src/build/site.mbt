@@ -368,12 +368,9 @@ async fn load_page(
   let (front, body) = @formats.split_front_matter_with(text, formats)
   let (lang, page_rel) = split_language(rel, cfg)
   let no_ext = @core.strip_ext(page_rel)
-  let mut url = resolve_permalink(cfg, front, no_ext)
+  let url = page_url(cfg, front, rel)
   if url == "" {
     return None
-  }
-  if lang != "" && lang != cfg.default_lang {
-    url = "\{cfg.lang_prefix(lang)}\{url}"
   }
   let draft = bool_field(front, "draft")
   if draft && !options.drafts {
