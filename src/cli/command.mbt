@@ -272,12 +272,12 @@ pub async fn init_site(root : String) -> Unit {
   |> ignore
   @core.write_if_changed(
     "\{root}/_layouts/base.jinja",
-    "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ page.title | default(site.title) }}</title>\n  <meta name=\"description\" content=\"{{ site.description }}\">\n</head>\n<body>\n  <header><a href=\"/\">{{ site.title }}</a></header>\n  <main>{{ body }}</main>\n  <footer>Powered by Fus</footer>\n</body>\n</html>\n",
+    "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ page.title | default(site.title) }}</title>\n  <meta name=\"description\" content=\"{{ site.description }}\">\n</head>\n<body>\n  <header><a href=\"/\">{{ site.title }}</a></header>\n  <main>{{ body }}</main>\n  <footer>Powered by Fus</footer>\n</body>\n</html>\n",
   )
   |> ignore
   @core.write_if_changed(
     "\{root}/_layouts/post.jinja",
-    "---\nlayout: base\n---\n<article>\n  <h1>{{ page.title }}</h1>\n  <time>{{ page.date | date(\"long\") }}</time>\n  {{ body }}\n</article>\n",
+    "---\nlayout: base\n---\n<article>\n  <h1>{{ page.title }}</h1>\n  <time>{{ page.date | date(\"en\") }}</time>\n  {{ body }}\n</article>\n",
   )
   |> ignore
   @core.write_if_changed(
