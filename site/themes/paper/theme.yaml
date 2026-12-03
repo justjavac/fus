@@ -1,0 +1,4 @@
+# Paper — a quiet, typography-first theme for notes and documentation.
+layout: base
+permalink: /:path/
+templateEngine: minijinja

@@ -1,0 +1,4 @@
+# Terminal — a dark, monospace theme inspired by a console session.
+layout: base
+permalink: /:path/
+templateEngine: minijinja

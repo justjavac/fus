@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="{{ page.lang | default('en') }}{% if page.lang == 'zh' %}-CN{% endif %}" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.home %}{{ site.title }} — {{ page.title }}{% else %}{{ page.title }} · {{ site.title }}{% endif %}</title>
+  <meta name="description" content="{{ page.description | default(site.description) }}">
+  <link rel="canonical" href="{{ site.url | safe }}{{ page.url | safe }}">
+  {% for item in page.translations %}<link rel="alternate" hreflang="{{ item.code }}" href="{{ site.url | safe }}{{ item.url | safe }}">
+  {% endfor %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ site.title }}">
+  <meta property="og:title" content="{{ page.title }}">
+  <meta property="og:description" content="{{ page.description | default(site.description) }}">
+  <meta property="og:url" content="{{ site.url | safe }}{{ page.url | safe }}">
+  <meta property="og:locale" content="{{ 'zh_CN' if page.lang == 'zh' else 'en_US' }}">
+  <meta name="twitter:card" content="summary">
+  <link rel="alternate" type="text/plain" href="{{ page.root | safe }}/llms.txt" title="llms.txt">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "{% if page.home %}WebSite{% elif page.doc %}TechArticle{% elif page.date %}BlogPosting{% elif page.nav == 'about' %}AboutPage{% else %}WebPage{% endif %}",
+    "name": "{{ page.title }}",
+    "description": "{{ page.description | default(site.description) }}",
+    "url": "{{ site.url | safe }}{{ page.url | safe }}",
+    "inLanguage": "{{ page.lang | default('en') }}"{% if page.home %},
+    "publisher": { "@type": "Organization", "name": "Fus", "url": "{{ site.url | safe }}" }{% endif %}{% if page.date %},
+    "datePublished": "{{ page.date }}",
+    "author": { "@type": "Person", "name": "justjavac", "url": "https://github.com/justjavac" }{% endif %}
+  }
+  </script>
+  <link rel="icon" href="{{ page.root | safe }}/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ page.root | safe }}/style.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('fus-theme');
+        var dark = saved ? saved === 'dark' : !window.matchMedia('(prefers-color-scheme: light)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{{ strings.a11y.skip }}</a>
+  {% include "header.jinja" %}
+  <main id="main" class="site-main page-{{ page.nav | default('page') }}">
+    {% if page.prose %}<article class="prose">{{ body }}</article>{% else %}{{ body }}{% endif %}
+  </main>
+  {% include "footer.jinja" %}
+  <script src="{{ page.root | safe }}/app.js" defer></script>
+</body>
+</html>

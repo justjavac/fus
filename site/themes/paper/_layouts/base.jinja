@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="{{ page.lang | default('en') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title | default('Fus') }}</title>
+  <meta name="description" content="{{ page.description | default('') }}">
+  <link rel="canonical" href="{{ site.url | default('') | safe }}{{ page.url | safe }}">
+  {% for item in page.translations %}<link rel="alternate" hreflang="{{ item.code }}" href="{{ site.url | default('') | safe }}{{ item.url | safe }}">
+  {% endfor %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ site.title | default('Fus') }}">
+  <meta property="og:title" content="{{ page.title | default(site.title | default('')) }}">
+  <meta property="og:description" content="{{ page.description | default('') }}">
+  <meta property="og:url" content="{{ site.url | default('') | safe }}{{ page.url | safe }}">
+  <meta name="twitter:card" content="summary">
+  <link rel="alternate" type="text/plain" href="{{ page.root | default('') }}/llms.txt" title="llms.txt">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "{% if page.home %}WebSite{% elif page.date %}BlogPosting{% elif page.nav == 'about' %}AboutPage{% else %}WebPage{% endif %}",
+    "name": "{{ page.title | default(site.title | default('')) }}",
+    "description": "{{ page.description | default('') }}",
+    "url": "{{ site.url | default('') | safe }}{{ page.url | safe }}",
+    "inLanguage": "{{ page.lang | default('en') }}"
+  }
+  </script>
+  <link rel="stylesheet" href="{{ page.root | default('') }}/style.css">
+</head>
+<body>
+  <div class="paper-shell">
+    <header class="paper-header">
+      <a class="paper-brand" href="{{ page.base | default('') }}/">{{ site.title | default('Fus') }}</a>
+      {% if page.langs %}
+      <nav class="paper-langs" aria-label="Language">
+        {% for item in page.langs %}<a href="{{ item.url | safe }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.name }}</a>{% endfor %}
+      </nav>
+      {% endif %}
+    </header>
+
+    <main class="paper-main">
+      {% if page.date %}<p class="paper-date">{{ page.date }}</p>{% endif %}
+      {{ body }}
+    </main>
+
+    <footer class="paper-footer">Built with Fus.</footer>
+  </div>
+</body>
+</html>
