@@ -51,7 +51,11 @@ pub async fn run_plugin(
         "<title>\{@core.html_escape(title)}</title>\n<link>\{@core.html_escape(base)}</link>\n",
       )
       for page in pages {
-        if page.paginated || page.url.has_suffix("index.html") {
+        // Feed readers want articles, not the home page or an archive listing.
+        // Those are files named `index`, whose URLs end in `/` like every other
+        // page, so the source name is the only reliable signal.
+        if page.paginated ||
+          @core.strip_ext(@core.basename(page.src)).to_lower() == "index" {
           continue
         }
         buf.write_string(

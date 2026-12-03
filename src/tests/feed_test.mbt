@@ -1,0 +1,62 @@
+// The `rss` and `robots` plugins: which pages reach a feed, and what robots
+// points at. Both only run when named in `plugins`.
+
+///|
+async test "plugins: rss keeps articles and drops the home page and archives" {
+  let root = "_build/feed-rss"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/content/blog")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nlayout: base\nplugins: [rss]\n",
+  )
+  @tests.write_file("\{root}/_layouts/base.jinja", "{{ body }}")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.write_file(
+    "\{root}/content/blog/index.md",
+    "---\ntitle: Archive\ncollectionSrc: blog\npaginate: 2\n---\narchive\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/one.md",
+    "---\ntitle: One\ndate: 2026-12-01\n---\none\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/two.md",
+    "---\ntitle: Two\ndate: 2026-11-01\n---\ntwo\n",
+  )
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  let feed = @tests.within(90, async fn() {
+    @fs.read_text("\{root}/_site/feed.xml")
+  })
+  inspect(feed.contains("<title>One</title>"), content="true")
+  inspect(feed.contains("<title>Two</title>"), content="true")
+  // The home page and the paginated archive are files named `index`; a feed
+  // carries articles, not listings.
+  inspect(feed.contains("<title>Home</title>"), content="false")
+  inspect(feed.contains("<title>Archive</title>"), content="false")
+}
+
+///|
+async test "plugins: robots.txt points at the sitemap" {
+  let root = "_build/feed-robots"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nplugins: [robots]\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  let robots = @tests.within(90, async fn() {
+    @fs.read_text("\{root}/_site/robots.txt")
+  })
+  inspect(
+    robots,
+    content="User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml\n",
+  )
+}
