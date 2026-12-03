@@ -146,6 +146,16 @@ so a test or embedder passes `["fus", "check"]`, not `["check"]`.
   is the O(1) way to read a `Char`; never loop with `s.to_array()` inside the
   loop, that re-decodes the whole string per iteration (it cost 12 s per build
   in `minify`). Prefer scanning with `find` and copying whole runs.
+- `String::replace` rewrites **only the first match**; `replace_all` is the one
+  that means "everywhere". Chained `replace` calls silently left the rest of the
+  text alone in five places (the `json` filter, heading slugs, custom date
+  patterns, numeric separators, permalink placeholders). If a helper advertises
+  a substitution, decide which one it is and test with two matches.
+- `Json` objects are shared maps. `@core.get(tree, "key")` hands back the live
+  map, so writing the whole tree into a value that already lives inside it
+  creates a cycle, and `stringify` then recurses until the process dies — that
+  is how a `globals:` block used to crash the build. Build such views from
+  copies (`@core.set` copies; direct `map.set` does not).
 - `@env.now()` returns **milliseconds**. Dividing by 1,000,000 to get "ms" made
   every build print `0 ms` until 0.1.0.
 - `@async.with_timeout` also counts **milliseconds**, while `@tests.within(n, …)`
