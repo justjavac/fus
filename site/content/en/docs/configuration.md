@@ -87,7 +87,7 @@ third-party plugin registry and does not load code at build time.
 | `sitemap` | `sitemap.xml`, using `site.url` |
 | `rss` / `feed` | `feed.xml` (RSS 2.0) |
 | `jsonfeed` | `feed.json` (JSON Feed 1.1) |
-| `robots` | `robots.txt` with the sitemap URL |
+| `robots` | `robots.txt`; the sitemap line is added when `sitemap` is enabled |
 | `llms` | `llms.txt` (plain-text index) and `llms-full.txt` (raw page bodies) |
 | `minify` | Collapse whitespace in `.html`, leaving `<pre>` intact |
 

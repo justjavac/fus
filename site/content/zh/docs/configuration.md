@@ -85,7 +85,7 @@ plugins: [sitemap, robots]
 | `sitemap` | `sitemap.xml`，使用 `site.url` |
 | `rss` / `feed` | `feed.xml`（RSS 2.0） |
 | `jsonfeed` | `feed.json`（JSON Feed 1.1） |
-| `robots` | 带 Sitemap 地址的 `robots.txt` |
+| `robots` | `robots.txt`；同时启用 `sitemap` 时才写入 Sitemap 行 |
 | `llms` | `llms.txt`（纯文本索引）与 `llms-full.txt`（原始正文） |
 | `minify` | 压缩 `.html` 空白，保留 `<pre>` 内部 |
 
