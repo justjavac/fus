@@ -228,5 +228,5 @@ Upload `_site/` to any static host. A GitHub Actions job can be as short as:
 - [Markdown and highlighting](markdown/) — renderer support and CSS classes.
 - [Multi-language sites](i18n/) — one build, many languages.
 - [SEO and GEO](seo/) — metadata, structured data and `llms.txt`.
-- [Using Fus with AI](ai/) — agent workflows and prompts.
+- [AI Native](ai/) — why Fus suits agents, and the prompts that work.
 - [Performance](performance/) — build-time and runtime numbers.

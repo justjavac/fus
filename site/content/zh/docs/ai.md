@@ -1,26 +1,26 @@
 ---
-title: 用 Fus 配合 AI
-description: 用 AI 代理建站的实操手册，以及如何让 Fus 站点被 LLM 检索工具读懂。
+title: AI 原生
+description: Fus 在设计上就是 AI 原生的：输入全是文本，命令都是确定性的，还有一个真正的停止条件；再配上交给代理的上下文与提示词。
 layout: doc
 nav: docs
 doc: ai
 ---
-# 用 Fus 配合 AI
+# AI 原生
 
-Fus 围绕纯文件与确定性命令设计，因此很适合代理：需要读的都是文本，改的都是文件，
-声称完成的每一步都能用命令验证。
+大多数工具是事后接上 AI：仪表盘里加个对话框、做个插件、开一个托管接口。Fus 走的是
+另一条路——从第一行代码起，它就按「代理能像人一样完成所有事」来设计，用的是同一批
+文件、同一套命令，不需要任何内部通道。
 
-## 为什么代理好用 Fus
+这来自三个性质：
 
 - **接口就是文本。** 内容是带 front matter 的 Markdown，数据是 YAML / JSON / TOML /
-  INI，模板是 Jinja 或 Liquid，没有后台状态。
+  INI，模板是 Jinja 或 Liquid。没有代理看不见的仪表盘状态。
 - **一个二进制，没有依赖图。** `moon install justjavac/fus/fus` 得到单个可执行文件；
-  不需要重建 `node_modules`。
-- **命令面固定。** `init`、`check`、`build`、`run`、`clean` 及参数都稳定，并写进了
-  `llms.txt`。
-- **有真正的停止条件。** `fus check` 遇到配置、布局、include 或 permalink 错误时非零
-  退出；代理通过检查前不应说「完成」。
-- **产物可审阅。** `fus build` 把普通 HTML 写进 `_site`，构建后的 diff 是有意义的。
+  不需要重建 `node_modules`，也没有要守着的守护进程。
+- **每个结论都能验证。** `fus check` 遇到配置、布局、include 或 permalink 错误时非零
+  退出；`fus build` 把普通文件写进 `_site`。代理可以自证，而不是自述。
+
+后面就是照着做的手册：该给代理什么上下文、哪些提示词有效、怎么让这个循环保持诚实。
 
 ## 给代理上下文
 
@@ -36,6 +36,9 @@ Fus 围绕纯文件与确定性命令设计，因此很适合代理：需要读�
 ```yaml
 plugins: [sitemap, robots, llms]
 ```
+
+命令面同样固定：`init`、`check`、`build`、`run`、`clean`，参数稳定，都写进了
+`llms.txt`。记住这五条命令，就掌握了整个工具。
 
 ## 提示词模板
 

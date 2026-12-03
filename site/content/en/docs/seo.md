@@ -113,4 +113,4 @@ head -20 _site/llms.txt
 
 Then open one rendered page and confirm: one canonical, one `hreflang` per
 language, a non-empty description, and a valid JSON-LD block. See
-[Using Fus with AI](../ai/) for agent workflows that keep these in place.
+[AI Native](../ai/) for the agent workflows that keep these in place.

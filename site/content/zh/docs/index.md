@@ -223,5 +223,5 @@ fus build --root my-site
 - [Markdown 与高亮](markdown/)——渲染能力与 CSS class。
 - [多语言站点](i18n/)——一次构建，多种语言。
 - [SEO 与 GEO](seo/)——元数据、结构化数据与 `llms.txt`。
-- [用 Fus 配合 AI](ai/)——代理工作流与提示词。
+- [AI 原生](ai/)——为什么 Fus 适合代理，以及哪些提示词有效。
 - [性能](performance/)——构建时与运行时实测。

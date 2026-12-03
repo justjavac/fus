@@ -41,7 +41,7 @@ config → templates → data → scan → collections → render → assets →
 这种形状有实际好处：`check` 与 `build` 共用扫描器，校验关卡不会和真实构建产生分歧；
 构建失败时上一次的产物仍在；代理读源码时看到的是一堆普通文件。
 
-## 为 AI 而设计
+## AI 原生
 
 接口就是纯文本：内容是带 front matter 的 Markdown，数据是 YAML / JSON / TOML / INI，
 CLI 的参数集合固定。没有后台状态需要对账。

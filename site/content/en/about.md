@@ -50,7 +50,7 @@ validation gate cannot drift from what the build actually does. A failed build
 leaves the previous output intact. And an agent reading the source can find the
 whole toolchain as ordinary files.
 
-## Built for AI
+## AI native
 
 Plain text is the interface: content is Markdown with front matter, data is
 YAML/JSON/TOML/INI, and the CLI has a fixed set of flags. There is no dashboard

@@ -1,28 +1,31 @@
 ---
-title: Using Fus with AI
-description: A practical playbook for building sites with AI agents and making a Fus site readable by LLM retrieval tools.
+title: AI Native
+description: Fus is AI native by construction — plain-text inputs, deterministic commands and a real stop condition — plus the prompts and retrieval setup that put an agent to work.
 layout: doc
 nav: docs
 doc: ai
 ---
-# Using Fus with AI
+# AI Native
 
-Fus was built around plain files and deterministic commands. That makes it a good
-fit for agents: everything an agent needs to read is text, everything it changes
-is a file, and everything it claims can be checked with a command.
+Most tools get AI support bolted on afterwards: a chat box in the dashboard, a
+plugin, a hosted endpoint. Fus went the other way. It was built so that an agent
+can do everything a person can do, using the same files and the same commands,
+with no private channel into the tool.
 
-## Why agents work well with Fus
+That comes from three properties:
 
 - **Text is the interface.** Content is Markdown with front matter, data is
-  YAML/JSON/TOML/INI, templates are Jinja or Liquid. No dashboard state.
+  YAML/JSON/TOML/INI, templates are Jinja or Liquid. There is no dashboard state
+  an agent cannot see.
 - **One binary, no install graph.** `moon install justjavac/fus/fus` yields a
-  single executable; there is no `node_modules` to reconstruct.
-- **Fixed command surface.** `init`, `check`, `build`, `run`, `clean` and their
-  flags are stable and documented in `llms.txt`.
-- **A real stop condition.** `fus check` exits non-zero on config, layout,
-  include or permalink errors. An agent should not say "done" before it passes.
-- **Reviewable output.** `fus build` writes ordinary HTML into `_site`, so a diff
-  after generation is meaningful.
+  single executable; there is no `node_modules` to reconstruct and no daemon to
+  keep alive.
+- **Every claim is checkable.** `fus check` exits non-zero on config, layout,
+  include or permalink errors, and `fus build` writes ordinary files into
+  `_site`. An agent can prove its own work instead of asserting it.
+
+The rest of this page is the playbook for doing exactly that: what to hand the
+agent, which prompts work, and how to keep the loop honest.
 
 ## Give the agent context
 
@@ -40,6 +43,10 @@ Point the agent at any of these, in order of preference:
 ```yaml
 plugins: [sitemap, robots, llms]
 ```
+
+The command surface is fixed too: `init`, `check`, `build`, `run` and `clean`,
+with stable flags, all listed in `llms.txt`. An agent that knows those five
+commands knows the whole tool.
 
 ## Prompt templates
 
