@@ -6,6 +6,13 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.1)
+
+- **Published on mooncakes.** `moon install justjavac/fus/fus` puts `fus` on
+  `PATH`; embedders add `justjavac/fus` and set `supported_targets = "native"`.
+- **A README per package.** Every package documents what it owns, so the
+  registry page and `moon doc` explain the boundary instead of only the facade.
+
 ## Recently done (0.1.0)
 
 - **One package per concern.** The single flat package became `core`, `formats`,

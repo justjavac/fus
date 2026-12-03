@@ -1,7 +1,7 @@
 // The MoonBit static site builder.
 name = "justjavac/fus"
 
-version = "0.1.0"
+version = "0.1.1"
 
 readme = "README.mbt.md"
 

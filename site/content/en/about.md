@@ -73,7 +73,7 @@ numbers and the reasoning are on the [performance page](../docs/performance/).
 
 ## Status
 
-Version 0.1.0. The pipeline, incremental cache, plugins, multi-language sites,
+Version 0.1.1. The pipeline, incremental cache, plugins, multi-language sites,
 SEO/GEO output and the dev server are in place; the API may still move before 1.0.
 The [roadmap](https://github.com/justjavac/fus/blob/main/docs/references/roadmap.md)
 lists what is intentionally missing.
