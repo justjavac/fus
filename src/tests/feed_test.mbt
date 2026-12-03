@@ -84,7 +84,7 @@ async test "plugins: robots.txt points at the sitemap" {
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nplugins: [robots]\n",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nplugins: [sitemap, robots]\n",
   )
   @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
   @tests.within(90, async fn() {
@@ -98,4 +98,23 @@ async test "plugins: robots.txt points at the sitemap" {
     robots,
     content="User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml\n",
   )
+}
+
+///|
+async test "plugins: robots.txt omits a sitemap it does not write" {
+  let root = "_build/feed-robots-only"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nplugins: [robots]\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  let robots = @tests.within(90, async fn() {
+    @fs.read_text("\{root}/_site/robots.txt")
+  })
+  inspect(robots, content="User-agent: *\nAllow: /\n")
 }

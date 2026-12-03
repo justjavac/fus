@@ -15,7 +15,7 @@ the same "write only if changed" check.
 | `sitemap` | `sitemap.xml` | One `<loc>` per non-paginated page; uses `site.url` and `date` |
 | `rss` or `feed` | `feed.xml` | RSS 2.0; articles only, so pages whose source file is `index.*` (home, archives) are skipped |
 | `jsonfeed` | `feed.json` | JSON Feed 1.1 with urls and summaries |
-| `robots` | `robots.txt` | `Allow: /` plus a Sitemap line using `site.url` |
+| `robots` | `robots.txt` | `Allow: /`, plus a Sitemap line using `site.url` when `sitemap` is enabled too |
 | `llms` | `llms.txt`, `llms-full.txt` | Plain-text index grouped by docs/blog/pages, plus raw markdown bodies for LLM retrieval |
 | `minify` | in-place | Strips redundant whitespace from generated `.html` |
 

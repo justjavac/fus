@@ -143,7 +143,14 @@ pub async fn run_plugin(
     }
     "robots" => {
       let base = str_field(site_data, "url", "")
-      let text = "User-agent: *\nAllow: /\nSitemap: \{base}/sitemap.xml\n"
+      // Only point at a sitemap this build actually writes; a dangling
+      // `Sitemap:` line sends crawlers to a 404.
+      let sitemap = if cfg.plugins.contains("sitemap") {
+        "Sitemap: \{base}/sitemap.xml\n"
+      } else {
+        ""
+      }
+      let text = "User-agent: *\nAllow: /\n\{sitemap}"
       @core.write_if_changed(@core.join_path(root, "robots.txt"), text)
       |> ignore
       written.push("robots.txt")
