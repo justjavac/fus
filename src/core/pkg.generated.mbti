@@ -20,6 +20,8 @@ pub fn basename(StringView) -> String
 
 pub fn char_at(StringView, Int32) -> Char
 
+pub fn collapse_dots(StringView) -> String
+
 pub async fn collect_files(String, (String) -> Bool) -> Array[String]
 
 pub fn dirname(StringView) -> String

@@ -327,7 +327,7 @@ pub async fn check_site_with(
     }
   }
   // Pages: front matter, layouts, permalinks and duplicates.
-  let prefixes = [cfg.layouts_dir, cfg.includes_dir, cfg.data_dir, cfg.dest]
+  let prefixes = @build.content_prefixes(cfg)
   let permalinks : Map[String, String] = Map([])
   let mut pages = 0
   let mut assets = 0

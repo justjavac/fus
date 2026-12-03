@@ -264,7 +264,19 @@ pub async fn load_config_with(
     "_site", ".git", ".fus-cache", "_build", "node_modules", ".DS_Store",
   ]
   let ignore = string_list(@core.get(raw, "ignore"), ignore_default)
-  ignore.push(@core.basename(dest))
+  // The output directory is ignored only where it actually sits inside the
+  // scanned tree. Matching its base name hid unrelated content folders: with
+  // `srcDir: content` and `dest: public`, `content/public/` disappeared from
+  // the site even though the output goes to `<root>/public`.
+  let source_norm = @core.collapse_dots(source)
+  let dest_norm = @core.collapse_dots(dest)
+  if source_norm == "" {
+    ignore.push(dest_norm)
+  } else if dest_norm.has_prefix("\{source_norm}/") {
+    ignore.push(
+      @core.slice(dest_norm, source_norm.length() + 1, dest_norm.length()),
+    )
+  }
   ignore.push(@core.basename(string_value(@core.get(raw, "dataDir"), "_data")))
   // The configuration file is not content, even when `srcDir` is the site root.
   ignore.push(@core.basename(path))

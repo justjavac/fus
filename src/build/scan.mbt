@@ -1,6 +1,31 @@
 // Scanning: which files are pages, what they are called and where they go.
 
 ///|
+/// Directories that must never be scanned as content, relative to the content
+/// root.
+///
+/// A configured directory that lives outside that root (the output folder of a
+/// site whose `srcDir` is a subdirectory, for instance) is dropped. It cannot
+/// match a scanned path anyway, and keeping its name would hide a content
+/// folder that happens to share it — `content/public` with `dest: public`.
+pub fn content_prefixes(cfg : @config.Config) -> Array[String] {
+  let source = @core.collapse_dots(cfg.source)
+  let result : Array[String] = []
+  for dir in [cfg.layouts_dir, cfg.includes_dir, cfg.data_dir, cfg.dest] {
+    let path = @core.collapse_dots(dir)
+    if path == "" || path == source {
+      continue
+    }
+    if source == "" {
+      result.push(path)
+    } else if path.has_prefix("\{source}/") {
+      result.push(@core.slice(path, source.length() + 1, path.length()))
+    }
+  }
+  result
+}
+
+///|
 /// Check whether a path has a configured page extension.
 pub fn is_page_file(path : StringView, cfg : @config.Config) -> Bool {
   let ext = @core.extname(path)

@@ -18,6 +18,8 @@ pub async fn build_site(BuildOptions) -> BuildResult
 
 pub async fn build_site_with(BuildOptions, @formats.FormatRegistry, @content.ContentRegistry, @engine.TemplateEnv?) -> BuildResult
 
+pub fn content_prefixes(@config.Config) -> Array[String]
+
 pub fn date_from_name(StringView) -> String
 
 pub fn default_options() -> BuildOptions

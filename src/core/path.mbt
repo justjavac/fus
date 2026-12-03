@@ -67,6 +67,21 @@ pub fn strip_ext(path : StringView) -> String {
 }
 
 ///|
+/// Drop `.` and empty segments so two paths can be compared segment by segment.
+///
+/// `..` is kept: resolving it needs a base directory this layer does not have.
+pub fn collapse_dots(path : StringView) -> String {
+  let parts : Array[String] = []
+  for part in normalize_slashes(path).split("/") {
+    if part == "" || part == "." {
+      continue
+    }
+    parts.push(part.to_owned())
+  }
+  parts.join("/")
+}
+
+///|
 /// Turn a relative source path into a canonical site URL.
 ///
 /// The final segment decides the shape: `index.html` becomes the directory

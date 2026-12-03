@@ -25,6 +25,48 @@ async test "build: page body sees front matter flat and under page" {
 }
 
 ///|
+async test "build: an output name does not hide a content folder" {
+  // `dest: public` lives at `<root>/public`; a content folder also called
+  // `public` must still be scanned. Ignoring by base name dropped it.
+  let root = "_build/build-dest-name"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/content/public")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Dest\nsrcDir: content\ndest: public\n",
+  )
+  @tests.write_file(
+    "\{root}/content/public/post.md",
+    "---\ntitle: Post\n---\npost\n",
+  )
+  let result = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(result.pages, content="1")
+  inspect(@fs.exists("\{root}/public/public/post/index.html"), content="true")
+}
+
+///|
+async test "build: an output folder inside the source is still skipped" {
+  let root = "_build/build-dest-inside"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Dest\nsrcDir: .\ndest: out\n",
+  )
+  @tests.write_file("\{root}/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  // A second build must not treat the first build's `out/index.html` as a page.
+  let second = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(second.pages, content="1")
+}
+
+///|
 async test "build: a globals block keeps the config acyclic" {
   let root = "_build/build-globals"
   @tests.reset_dir(root)

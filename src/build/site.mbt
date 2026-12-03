@@ -45,7 +45,7 @@ pub async fn build_site_with(
   let output_root = cfg.output_path()
   let theme_root = cfg.theme_path()
   @core.ensure_dir(output_root) |> ignore
-  let prefixes = [cfg.layouts_dir, cfg.includes_dir, cfg.data_dir, cfg.dest]
+  let prefixes = content_prefixes(cfg)
   let env = match engine_env {
     Some(ready) => ready
     None => @engine.TemplateEnv::with_engine(cfg.engine)
