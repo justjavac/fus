@@ -19,10 +19,10 @@
   {
     "@context": "https://schema.org",
     "@type": "{% if page.home %}WebSite{% elif page.date %}BlogPosting{% elif page.nav == 'about' %}AboutPage{% else %}WebPage{% endif %}",
-    "name": "{{ page.title | default(site.title | default('')) }}",
-    "description": "{{ page.description | default('') }}",
-    "url": "{{ site.url | default('') | safe }}{{ page.url | safe }}",
-    "inLanguage": "{{ page.lang | default('en') }}"
+    "name": {{ (page.title | default(site.title | default(''))) | json }},
+    "description": {{ (page.description | default('')) | json }},
+    "url": {{ (site.url | default('') ~ page.url) | json }},
+    "inLanguage": {{ (page.lang | default('en')) | json }}
   }
   </script>
   <link rel="stylesheet" href="{{ page.root | default('') }}/style.css">

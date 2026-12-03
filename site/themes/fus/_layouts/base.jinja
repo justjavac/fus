@@ -20,12 +20,12 @@
   {
     "@context": "https://schema.org",
     "@type": "{% if page.home %}WebSite{% elif page.doc %}TechArticle{% elif page.date %}BlogPosting{% elif page.nav == 'about' %}AboutPage{% else %}WebPage{% endif %}",
-    "name": "{{ page.title }}",
-    "description": "{{ page.description | default(site.description) }}",
-    "url": "{{ site.url | safe }}{{ page.url | safe }}",
-    "inLanguage": "{{ page.lang | default('en') }}"{% if page.home %},
-    "publisher": { "@type": "Organization", "name": "Fus", "url": "{{ site.url | safe }}" }{% endif %}{% if page.date %},
-    "datePublished": "{{ page.date }}",
+    "name": {{ page.title | json }},
+    "description": {{ (page.description | default(site.description)) | json }},
+    "url": {{ (site.url ~ page.url) | json }},
+    "inLanguage": {{ (page.lang or 'en') | json }}{% if page.home %},
+    "publisher": { "@type": "Organization", "name": "Fus", "url": {{ site.url | json }} }{% endif %}{% if page.date %},
+    "datePublished": {{ page.date | json }},
     "author": { "@type": "Person", "name": "justjavac", "url": "https://github.com/justjavac" }{% endif %}
   }
   </script>
