@@ -13,11 +13,12 @@ the same "write only if changed" check.
 | Name | Output | Notes |
 | --- | --- | --- |
 | `sitemap` | `sitemap.xml` | One `<loc>` per non-paginated page; uses `site.url` and `date` |
-| `rss` or `feed` | `feed.xml` | RSS 2.0 feed; `rss` and `feed` are aliases |
+| `rss` or `feed` | `feed.xml` | RSS 2.0; articles only, so pages whose source file is `index.*` (home, archives) are skipped |
 | `jsonfeed` | `feed.json` | JSON Feed 1.1 with urls and summaries |
 | `robots` | `robots.txt` | `Allow: /` plus a Sitemap line using `site.url` |
 | `llms` | `llms.txt`, `llms-full.txt` | Plain-text index grouped by docs/blog/pages, plus raw markdown bodies for LLM retrieval |
 | `minify` | in-place | Strips redundant whitespace from generated `.html` |
+
 ## Site metadata
 
 Feeds and sitemap read these values from the `site:` block:
@@ -45,7 +46,7 @@ or JavaScript.
 If a plugin output does not appear:
 
 1. Confirm the name is in `plugins` and spelled exactly as in the table.
-2. Confirm there is at least one non-paginated page for feeds.
+2. Confirm there is at least one page that is not an `index` file for feeds.
 3. Check the build summary; a zero-write build may have reused existing files.
 4. Run `clean` then `build` to regenerate from scratch.
 

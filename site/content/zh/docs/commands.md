@@ -26,11 +26,11 @@ doc: commands
 | --- | --- | --- | --- |
 | `--root DIR` | `.` | 全部 | 站点根目录 |
 | `--dest DIR` | 配置里的 `dest` | build, run, serve, check, clean | 覆盖输出目录 |
-| `--config FILE` | `fus.config.yaml` | 全部 | 覆盖配置文件 |
+| `--config FILE` | `fus.config.yaml` | build、run、serve、check、clean | 覆盖配置文件 |
 | `--port N` | `8000` | run, serve | HTTP 端口 |
 | `--force` | 关 | build, run, serve | 忽略增量缓存 |
 | `--drafts` | 关 | build, run, serve, check | 包含 `draft: true` 的页面 |
-| `-q`, `--quiet` | 关 | build, run, serve | 不打印构建摘要 |
+| `-q`, `--quiet` | 关 | build | 不打印构建摘要 |
 
 ## build
 
@@ -71,7 +71,7 @@ fus run --root my-site --port 8000
 
 ```bash
 fus check --root my-site
-# warning: draft page: content/blog/wip.md
+# warning: content/blog/wip.md: draft, excluded unless --drafts is passed
 # Checked 7 pages, 2 assets: 0 errors, 1 warnings
 ```
 
@@ -84,7 +84,7 @@ fus check --root my-site
 fus init my-site
 ```
 
-生成目录、配置、两个布局、一个 include、一个数据文件、四个 Markdown 页面和
+生成目录、配置、两个布局、一个 include、一个数据文件、五个 Markdown 页面和
 一份样式表。只有内容不同才重写，因此 `init` 可以重复执行。
 
 ## clean

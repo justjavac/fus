@@ -68,11 +68,25 @@ Fus adds six site-specific filters:
 | Filter | Effect |
 | --- | --- |
 | `slugify` | URL slug from any value |
-| `date("long")` | Format an ISO date; `long`, `short`, `YYYY`, `YY`, `MM`, `MMM`, `DD` |
+| `date("en")` | Format an ISO date; styles in the table below |
 | `markdown` | Render a string as Markdown and mark it safe |
-| `url` | Turn a path into a site URL |
-| `truncate(n)` | Shorten to `n` characters with an ellipsis |
+| `url` | Output path → site-absolute URL: `blog/index.html` becomes `/blog/`, `a.html` becomes `/a.html/` |
+| `truncate(n)` | Cut to `n` characters **including** the trailing `...`; default `100` |
 | `json` | JSON text, safe to embed in a script block |
+
+`date` styles:
+
+| Style | `2026-12-01` becomes |
+| --- | --- |
+| `long` (default), `zh` | `2026年12月1日` |
+| `en` | `Dec 1, 2026` |
+| `short`, `iso` | `2026-12-01` |
+| `YY` | `26` |
+| `MMM` | `Dec` |
+| `time` | `00:00:00` |
+| `rfc822` | `01 Dec 2026` |
+| `full` | `2026-12-01 00:00:00` |
+| anything else | Pattern substitution of `YYYY`, `MM`, `DD`, `HH`, `mm`, `SS` |
 
 ## Layouts
 

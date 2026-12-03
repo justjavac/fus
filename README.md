@@ -40,9 +40,11 @@ Put `_build/native/release/build/fus/fus.exe` on your `PATH`, or call that path 
 
 To use Fus as a library, import it in your package:
 
-```mbt nocheck
+```text
 // moon.pkg
-import { "justjavac/fus" @fus }
+import {
+  "justjavac/fus",
+}
 ```
 
 ## Usage

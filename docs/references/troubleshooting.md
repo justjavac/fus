@@ -34,17 +34,20 @@ Then read the build summary and the items below in order.
 ## Template values are empty
 
 - Front matter is merged into `page.*`; site metadata is under `site.*`.
-- Full configuration is under `config.*`; data files are merged into the site
-  context ([configuration.md](configuration.md)).
+- Full configuration is under `config.*`; data files are under `data.*`
+  ([configuration.md](configuration.md)).
 - `get_path` returns null for any missing segment, so a single wrong key shows
   up as an empty value rather than an error.
 - Use `{{ page | json }}` to inspect the values available on a page.
 
 ## Escaped HTML appears in the output
 
-Markdown is escaped by default. To emit trusted markup use `{{ value | safe }}`;
-the `markdown` filter also marks its own output as trusted. Only do this for
-content you control.
+Template output is escaped by default. To emit trusted markup use
+`{{ value | safe }}`; the `markdown` filter also marks its own output as
+trusted. Only do this for content you control.
+
+Markdown itself is not escaped: raw HTML in a page is copied to the output, so
+do not publish Markdown you have not read ([formats.md](formats.md)).
 
 ## Pagination is not generated
 

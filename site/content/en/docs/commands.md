@@ -27,11 +27,11 @@ argument builds the site in the current directory.
 | --- | --- | --- | --- |
 | `--root DIR` | `.` | all | Site root |
 | `--dest DIR` | config `dest` | build, run, serve, check, clean | Output directory override |
-| `--config FILE` | `fus.config.yaml` | all | Configuration file override |
+| `--config FILE` | `fus.config.yaml` | build, run, serve, check, clean | Configuration file override |
 | `--port N` | `8000` | run, serve | HTTP listen port |
 | `--force` | off | build, run, serve | Ignore the incremental cache |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
-| `-q`, `--quiet` | off | build, run, serve | Suppress the build summary |
+| `-q`, `--quiet` | off | build | Suppress the build summary |
 
 ## build
 
@@ -76,7 +76,7 @@ the content scanner skips.
 
 ```bash
 fus check --root my-site
-# warning: draft page: content/blog/wip.md
+# warning: content/blog/wip.md: draft, excluded unless --drafts is passed
 # Checked 7 pages, 2 assets: 0 errors, 1 warnings
 ```
 
@@ -91,7 +91,7 @@ fus init my-site
 ```
 
 Creates the directories, configuration, two layouts, an include, a data file,
-four Markdown pages and a stylesheet. Existing files are only rewritten when
+five Markdown pages and a stylesheet. Existing files are only rewritten when
 their content differs, so `init` is safe to re-run.
 
 ## clean

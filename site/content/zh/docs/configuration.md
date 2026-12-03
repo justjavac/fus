@@ -49,7 +49,7 @@ plugins: [sitemap, robots]
 | `templateEngine` | string | `minijinja` | 默认引擎：`minijinja` 或 `liquid` |
 | `paginate` | int | `0` | 归档页默认分页大小 |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | 视为页面的扩展名 |
-| `ignore` | array | `_site`、`.git`、`.fus-cache`、`_build`、`node_modules` | 扫描时跳过的前缀 |
+| `ignore` | array | `_site`、`.git`、`.fus-cache`、`_build`、`node_modules`、`.DS_Store` | 扫描时跳过的前缀 |
 | `plugins` | array | `[]` | 内置输出插件 |
 | `i18n` | map | — | 多语言站点的语言声明 |
 

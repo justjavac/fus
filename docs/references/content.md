@@ -67,14 +67,20 @@ The default is `/:path/`. Placeholders:
 
 | Placeholder | Value |
 | --- | --- |
-| `:path` | Source path without extension |
+| `:path` | Source path without extension (`index` becomes empty) |
 | `:title` | Slug of `title` |
-| `:slug` | Slug of the file name |
-| `:year`, `:month`, `:day` | From `date`, else from the file name |
+| `:slug` | Slug of the file name, or an explicit `slug` field |
+| `:collection` | Directory name, or an explicit `collection` field |
+| `:date` | The `date` field, else the date in the file name |
+| `:year`, `:month`, `:day` | Date parts |
 
 ```yaml
 permalink: /blog/:year/:month/:slug/
 ```
+
+Set `permalink: false` (or `none`) — globally or in front matter — to skip a
+page entirely: no output file and no collection entry. Useful for drafts kept in
+the content tree that you do not want to publish yet.
 
 A page's public URL is available as `page.url`; output paths are derived from
 it, so `/blog/hello/` becomes `_site/blog/hello/index.html`.

@@ -65,6 +65,7 @@ let result = @fus.build_site_with(
 | Need | API |
 | --- | --- |
 | Run a build | `build_site`, `build_site_with` |
+| Drive the CLI from code | `parse_command`, `parse_options`, `dispatch`, `help` |
 | Load configuration only | `load_config`, `load_config_with`, `Config::source_path`, `output_path` |
 | Validate without writing | `check_site`, `check_site_with`, `CheckReport` |
 | Render Markdown | `render_markdown` |
@@ -108,12 +109,19 @@ Liquid files need the engine to see them: register layouts and includes with
 | `config` | `Config` and loading |
 | `build` | Pipeline, collections, plugins, cache |
 | `check` | Validation |
+| `cli` | Command table: `parse_command`, `parse_options`, `dispatch` |
+| `serve` | HTTP server and file watcher |
 
 `check` reuses `build`'s scanner and permalink rules, so validation and a real
 build cannot drift apart.
 
 ## Adding a command
 
-CLI logic lives in `src/fus/command.mbt`. Add a variant to `Command`, handle it in
-`parse_command`, and return the right `Outcome` from `dispatch`. Keep heavy work
-in `build` so the CLI stays a thin wrapper.
+CLI logic lives in `src/cli/command.mbt`. Add a variant to `Command`, handle it
+in `parse_command`, and return the right `Outcome` from `dispatch`. Keep heavy
+work in `build` so the CLI stays a thin wrapper, and leave `src/fus/main.mbt`
+alone unless the return shape changes.
+
+`parse_command` takes `argv`: the program name is `argv[0]`, so
+`parse_command(["fus", "check"])` is a check and `parse_command(["fus"])` is a
+build.

@@ -1,8 +1,8 @@
 # Configuration
 
 Fus reads `fus.config.yaml` from the site root. `.yml`, `.json`, `.toml` and
-`.ini` are accepted too, in that order,
-too. `load_config` normalizes both into the same configuration object.
+`.ini` are also accepted: the first file that exists in that order wins.
+`load_config` normalizes all of them into the same configuration object.
 
 ## Override order
 

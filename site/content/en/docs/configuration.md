@@ -50,7 +50,7 @@ every common key explicitly so the table below has a reference point.
 | `templateEngine` | string | `minijinja` | Default engine: `minijinja` or `liquid` |
 | `paginate` | int | `0` | Default page size for archive pages |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | Extensions treated as pages |
-| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules` | Prefixes skipped while scanning |
+| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | Prefixes skipped while scanning |
 | `plugins` | array | `[]` | Built-in output plugins |
 | `i18n` | map | — | Languages of a multi-language site |
 

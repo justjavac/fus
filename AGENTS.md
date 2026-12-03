@@ -11,8 +11,9 @@ Fus is a static site generator for MoonBit. Three invariants shape every change:
 1. **Native only.** `src/fus` and `src/serve` declare
    `supported_targets = "native"`. There is no wasm backend and no `cmd/` tree.
    Do not reintroduce one; `serve` needs native HTTP and filesystem APIs.
-2. **One executable, many libraries.** `src/fus` owns the command table and the
-   dev server. Every other package is a library with one job and no CLI code.
+2. **One executable, many libraries.** `src/fus` holds `main` and nothing else.
+   The command table is the `cli` library, the server is the `serve` library.
+   Every other package is a library with one job.
 3. **`@fus.*` is the public API.** `src/fus.mbt` re-exports each subpackage with
    `pub using`. Embedders import `justjavac/fus` only. When you add public API,
    add it to the facade; a subpackage must never import the facade.
@@ -53,7 +54,8 @@ src/
 ├── config/            Config struct, file discovery, normalisation
 ├── build/             model/scan/collections/cache/plugins/site
 ├── check/             read-only validation (CheckReport)
-├── fus/               parse_command, dispatch, init/build/check/clean, main
+├── cli/               parse_command, dispatch, init/build/check/clean, help
+├── fus/               main only: dispatch + serve, nothing else
 ├── serve/             HTTP server + watcher
 ├── site_test.mbt      black-box tests of the facade
 └── tests/             integration tests (fixtures under _build/)
@@ -64,8 +66,19 @@ docs/                  manual for users and agents
 Dependencies point one way only:
 
 ```text
-core → formats → highlight → markdown → engine → content → i18n → config → build → check
-fus ──> build, check, config, serve
+core
+formats   -> core
+highlight -> core
+i18n      -> core
+markdown  -> core, highlight
+engine    -> core, formats, markdown
+content   -> engine, formats, markdown
+config    -> content, core, engine, formats
+build     -> config, content, core, engine, formats, i18n
+check     -> build, config, content, core, formats
+cli       -> build, check, config, core
+serve     -> build, config, core
+fus       -> cli, serve
 ```
 
 A new package goes on the correct side of that arrow and needs `moon.pkg`
@@ -76,7 +89,7 @@ import cycle to reach a helper — move the helper down instead.
 
 | Task | Files |
 | --- | --- |
-| Add or change a CLI command or flag | `src/fus/command.mbt` (`parse_command`, help text, `dispatch`), `src/fus/main.mbt` only if the return shape changes |
+| Add or change a CLI command or flag | `src/cli/command.mbt` (`parse_command`, help text, `dispatch`), `src/fus/main.mbt` only if the return shape changes |
 | Add a config key | `src/config/config.mbt` (parse + default), consumers in `src/build/`, then the config table in `site/content/en/docs/configuration.md` and `docs/references/configuration.md` |
 | Change theme resolution | `src/config/config.mbt` (`theme_directory`, config defaults), `src/build/site.mbt` (`load_templates`, `load_data`, assets), `src/check/check.mbt` |
 | Change page discovery, ignore rules or permalinks | `src/build/scan.mbt` |
@@ -95,7 +108,8 @@ import cycle to reach a helper — move the helper down instead.
 
 `dispatch` returns `Outcome { Done; Fail; Serve(String, BuildOptions, Int32) }`.
 `main` translates that into an exit code or a server; adding a command must not
-touch `main.mbt`.
+touch `main.mbt`. `parse_command` takes `argv` with the program name at index 0,
+so a test or embedder passes `["fus", "check"]`, not `["check"]`.
 
 ## Code conventions
 
@@ -163,6 +177,9 @@ touch `main.mbt`.
 - `src/tests/` — integration tests. `support.mbt` provides `reset_dir`,
   `write_file` and `within(seconds, body)`; fixtures are built under `_build/`
   and tests must never touch the repository tree.
+- `src/cli/command_test.mbt` — argument parsing. Keep it in `src/cli`: a test
+  package that imports the executable is deprecated by the toolchain, and
+  `moon check` reports a test-only import as unused.
 - Use snapshot assertions (`inspect(value, content="...")`,
   `debug_inspect`, `json_inspect`) and `moon test -u` only for intended changes.
 - Every bug fix needs a regression test; every new public API needs a docstring

@@ -4,30 +4,29 @@ What the CLI runs, how the packages fit together, and what a build produces.
 
 ## One executable, layered packages
 
-`src/fus` is the only executable. It owns the command table, scaffolds sites,
-validates input, cleans output, prints summaries and runs the dev server.
+`src/fus` is the only executable, and it holds just `main`. The command table —
+parsing, help text and `dispatch` — is a library too (`src/cli`), so embedders
+can run exactly what the binary runs. Scaffolding, validation, cleaning and the
+dev server are separate packages as well.
 
-Everything else is a library package with one job. Dependencies point in one
-direction only, so a format or engine can be added without touching the pipeline:
+Everything except `main` is a library package with one job. Dependencies point in
+one direction only, so a format or engine can be added without touching the
+pipeline:
 
 ```text
 core        Json values, text, paths, filesystem helpers
-  ↑
-formats     data formats (YAML/JSON/TOML/INI) + front matter
-  ↑
-highlight   fenced code blocks → hl-* spans
-  ↑
-markdown    Markdown → HTML
-  ↑
-engine      template engines (Jinja, Liquid) + site filters
-  ↑
-content     page formats (Markdown, HTML) + the body pipeline
-  ↑
-config      configuration loading
-  ↑
-build       pipeline, collections, pagination, cache, plugins
-  ↑
-check       read-only validation            fus ──> serve (HTTP + watcher)
+formats     → core                          YAML/JSON/TOML/INI and front matter
+highlight   → core                          fenced code blocks → hl-* spans
+i18n        → core                          translation catalogues, prefixes
+markdown    → core, highlight               Markdown → HTML, heading anchors
+engine      → core, formats, markdown       template engines + site filters
+content     → engine, formats, markdown     page formats, body pipeline
+config      → content, core, engine, formats
+build       → config, content, core, engine, formats, i18n
+check       → build, config, content, core, formats
+cli         → build, check, config, core    command table, help, dispatch
+serve       → build, config, core           HTTP server + watcher
+fus         → cli, serve                    the executable: `main` only
 ```
 
 Running from a checkout installs nothing globally: `moon run src/fus -- <command>`
@@ -51,12 +50,13 @@ fast filesystem.
 | `justjavac/fus/config` | `Config`, `load_config`, config file discovery |
 | `justjavac/fus/build` | `build_site`, scanning, collections, pagination, cache, plugins |
 | `justjavac/fus/check` | `check_site` and the `CheckReport` model |
-| `justjavac/fus/fus` | `parse_command`, `dispatch`, `init`, `build`, `check`, `clean`, help text |
+| `justjavac/fus/cli` | `parse_command`, `parse_options`, `dispatch`, `init_site`, `build_command`, `check_command`, `clean_site`, help text |
+| `justjavac/fus/fus` | The executable: `main` calls `@cli.dispatch` and hands a `Serve` outcome to `justjavac/fus/serve` |
 | `justjavac/fus/serve` | HTTP server and file watcher |
 
 `dispatch` returns an `Outcome` (`Done`, `Fail`, `Serve`); the `main` in
 `src/fus/main.mbt` turns that into an exit code or a server. Adding a command
-touches `src/fus/command.mbt` only.
+touches `src/cli/command.mbt` only.
 
 `justjavac/fus` itself holds no code. It exists so an embedder can depend on one
 package (`@fus.build_site`, `@fus.TemplateEnv`) while the source stays split by

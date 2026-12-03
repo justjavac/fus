@@ -8,11 +8,13 @@ Import as `justjavac/fus/formats`.
 ## What it provides
 
 - `parse_yaml`, `parse_json`, `parse_toml`, `parse_ini` return `Json`; malformed
-  input yields `Json::Null` instead of raising.
+  input yields an empty object instead of raising, so a bad file never aborts a
+  build on its own.
 - `parse_format(text, ext)` dispatches by extension, and `parse_ok(text, ext)`
   answers whether the text parses at all.
-- `split_front_matter(text)` returns `(front, body)` for `---` fences;
-  `has_unclosed_front_matter` lets `check` report the common mistake.
+- `split_front_matter(text)` returns `(front, body)` for the three delimiters
+  (`---` YAML, `;;;` JSON, `+++` TOML); `has_unclosed_front_matter` lets `check`
+  report the common mistake.
 - `FormatRegistry` adds formats without touching the build: `register`,
   `register_alias`, `set_fallback`, `supports`, `extensions`, `parse`.
   `FormatRegistry::builtin()` covers the four formats above.

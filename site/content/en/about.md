@@ -24,8 +24,9 @@ brought together at build time, with nothing left to assemble in the browser.
 - **Native only.** One binary, no runtime, no `node_modules`. The CLI and the dev
   server need filesystem and socket APIs, which is exactly what native targets
   provide.
-- **A library with a thin CLI.** `src/fus` owns the command table and the server.
-  Everything else is a package with one job and no CLI code.
+- **A library with a thin CLI.** The command table (`src/cli`) and the dev server
+  (`src/serve`) are libraries; `src/fus` only holds `main`. Everything else is a
+  package with one job.
 - **Data over chatter.** Libraries return values; only the CLI prints.
 - **Plain output.** HTML, CSS and copied files. Nothing to hydrate, nothing to
   upgrade next quarter.

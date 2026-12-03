@@ -35,10 +35,14 @@ layout: base
 
 ## Use as a library
 
-```mbt nocheck
+```text
 // moon.pkg
-import { "justjavac/fus" @fus }
+import {
+  "justjavac/fus",
+}
+```
 
+```mbt nocheck
 // main.mbt
 async fn main {
   let opts = @fus.make_options("my-site", None, None, false, false, true)
@@ -48,7 +52,7 @@ async fn main {
 ```
 
 Every subpackage is re-exported through `@fus`; `build_site_with` accepts custom
-format, template and highlighter registries.
+format, page-format and template-engine registries.
 
 ## Commands
 
@@ -58,7 +62,7 @@ format, template and highlighter registries.
 | `fus build` | Render the site into `_site/`. |
 | `fus check` | Validate config, content and templates without writing. |
 | `fus run` | Build, serve and rebuild on change. |
-| `fus serve` | Serve an existing build. |
+| `fus serve` | Same as `run`, for scripts that name the server. |
 | `fus clean` | Remove the output directory and cache. |
 | `fus version` | Print the version. |
 | `fus help` | Print the command list. |

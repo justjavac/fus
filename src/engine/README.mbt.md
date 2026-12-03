@@ -14,5 +14,6 @@ Import as `justjavac/fus/engine`.
   the build uses. `safe_html` marks already-rendered HTML as trusted so it is not
   escaped a second time.
 
-Jinja is the default; `.liquid` files use Liquid automatically, and both share
-the filter set in `filters.mbt`.
+Jinja is the default and `.liquid` files use Liquid automatically. The six site
+filters in `filters.mbt` (`slugify`, `date`, `markdown`, `url`, `truncate`,
+`json`) are registered on the Jinja environment only.

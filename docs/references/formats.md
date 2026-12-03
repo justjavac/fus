@@ -50,6 +50,26 @@ raw HTML in a page passes through.
 Heading anchors are added after rendering: `## Hello World` becomes
 `<h2 id="hello-world">`, and repeats get `-2`, `-3`.
 
+### Highlighted languages
+
+Fences with a known tag get `hl-*` spans from the built-in tokenizer; any other
+tag is escaped and left plain, so no fence can break a page.
+
+| Group | Tags |
+| --- | --- |
+| MoonBit | `moonbit`, `mbt` |
+| Rust | `rust`, `rs` |
+| JavaScript | `javascript`, `js`, `typescript`, `ts`, `jsx`, `tsx` |
+| Python | `python`, `py` |
+| Go | `go`, `golang` |
+| C family | `c`, `h`, `cpp`, `c++`, `cc` |
+| Shell | `bash`, `sh`, `shell`, `zsh`, `console` |
+| Data | `json`, `yaml`, `yml`, `toml`, `ini` |
+| Other | `css`, `diff` |
+| Markup | `html`, `htm`, `xml`, `svg`, `vue`, `svelte` |
+
+Colours come from the stylesheet; Fus only emits class names.
+
 ## Front matter
 
 | Delimiter | Format | Status |
@@ -84,7 +104,8 @@ used.
 | `.md` | Only the front matter block is read; the body is ignored |
 
 Nested directories become nested paths (`_data/blog/authors.yaml` is available as
-`data.blog.authors`), and the same value is exposed as a top-level variable.
+`data.blog.authors`). Data is reachable under `data.*` only; it is not mixed
+into the top-level context, so `data.site` and `site` are different things.
 
 In INI files, values are typed by shape: `true`/`false` become booleans,
 unquoted numbers become numbers, `'…'` and `"…"` stay strings.
