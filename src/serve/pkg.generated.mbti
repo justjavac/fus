@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn content_type(StringView) -> String
+
 pub fn safe_request_path(StringView) -> Bool
 
 pub async fn serve_site(@build.BuildOptions, Int32) -> Unit

@@ -24,6 +24,40 @@ pub fn safe_request_path(clean : StringView) -> Bool {
   true
 }
 
+// Media type by extension. Browsers refuse a stylesheet or module script that
+// arrives without one, and the server used to send no `Content-Type` at all.
+
+///|
+/// The `Content-Type` a static file should be served with.
+pub fn content_type(path : StringView) -> String {
+  match @core.extname(path) {
+    ".html" | ".htm" => "text/html; charset=utf-8"
+    ".css" => "text/css; charset=utf-8"
+    ".js" | ".mjs" => "text/javascript; charset=utf-8"
+    ".json" | ".map" => "application/json"
+    ".xml" => "application/xml"
+    ".txt" => "text/plain; charset=utf-8"
+    ".md" => "text/markdown; charset=utf-8"
+    ".svg" => "image/svg+xml"
+    ".png" => "image/png"
+    ".jpg" | ".jpeg" => "image/jpeg"
+    ".gif" => "image/gif"
+    ".webp" => "image/webp"
+    ".avif" => "image/avif"
+    ".ico" => "image/x-icon"
+    ".woff" => "font/woff"
+    ".woff2" => "font/woff2"
+    ".ttf" => "font/ttf"
+    ".otf" => "font/otf"
+    ".pdf" => "application/pdf"
+    ".mp4" => "video/mp4"
+    ".webm" => "video/webm"
+    ".wasm" => "application/wasm"
+    ".webmanifest" => "application/manifest+json"
+    _ => "application/octet-stream"
+  }
+}
+
 ///|
 /// Build once, watch the site root and serve the output over HTTP.
 /// 
@@ -73,9 +107,10 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
     @http.Server(address).run_forever(
       async fn(request, conn) {
         let path = request.path
-        let path_only = match path.find("?") {
-          Some(i) => @core.slice(path, 0, i)
-          None => path
+        let (path_only, query) = match path.find("?") {
+          Some(i) =>
+            (@core.slice(path, 0, i), @core.slice(path, i, path.length()))
+          None => (path, "")
         }
         let clean = if @core.has_prefix(path_only, "/") {
           @core.slice(path_only, 1, path_only.length())
@@ -100,7 +135,18 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
           conn.text.write("Not found: \{path}")
           return
         }
-        conn.send_response(200, "OK")
+        // A directory requested without its trailing slash: redirect instead of
+        // reading a directory, which used to drop the connection. The slash also
+        // keeps relative links inside the page working.
+        if @fs.kind(target) == Directory {
+          conn.send_response(301, "Moved Permanently", extra_headers={
+            "Location": "\{path_only}/\{query}",
+          })
+          return
+        }
+        conn.send_response(200, "OK", extra_headers={
+          "Content-Type": content_type(relative),
+        })
         conn.write(@fs.read_binary(target))
       },
       allow_failure=true,

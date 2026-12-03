@@ -16,3 +16,22 @@ test "serve: safe_request_path rejects traversal and encoded separators" {
   inspect(@serve.safe_request_path("/themes/"), content="false")
   inspect(@serve.safe_request_path("C:/Windows/win.ini"), content="false")
 }
+
+///|
+test "serve: content_type covers pages, assets and unknown files" {
+  inspect(@serve.content_type("index.html"), content="text/html; charset=utf-8")
+  inspect(
+    @serve.content_type("theme/style.css"),
+    content="text/css; charset=utf-8",
+  )
+  inspect(
+    @serve.content_type("app.JS"),
+    content="text/javascript; charset=utf-8",
+  )
+  inspect(@serve.content_type("logo.svg"), content="image/svg+xml")
+  inspect(@serve.content_type("font.woff2"), content="font/woff2")
+  inspect(
+    @serve.content_type("archive.bin"),
+    content="application/octet-stream",
+  )
+}
