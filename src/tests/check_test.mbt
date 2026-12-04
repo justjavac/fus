@@ -172,3 +172,71 @@ async test "check: a layout cycle and a missing include are reported" {
   inspect(messages.contains("is in a cycle"), content="true")
   inspect(messages.contains("includes missing"), content="true")
 }
+
+///|
+async test "check: a site with the built-in theme needs no layouts" {
+  let root = "_build/check-builtin-theme"
+  @tests.reset_dir(root)
+  @tests.write_file("\{root}/fus.config.yaml", "title: Bare\nsrcDir: content\n")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="0")
+  inspect(report.warnings, content="0")
+}
+
+///|
+async test "check: theme none warns about a page with no layout" {
+  let root = "_build/check-no-layout"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "title: Bare\nsrcDir: content\ntheme: none\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="0")
+  inspect(report.warnings, content="1")
+  inspect(report.issues[0].message.contains("HTML fragment"), content="true")
+}
+
+///|
+async test "check: layout none is a deliberate fragment, not a warning" {
+  let root = "_build/check-layout-none"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "title: Bare\nsrcDir: content\ntheme: none\n",
+  )
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Hi\nlayout: none\n---\nhi\n",
+  )
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="0")
+  inspect(report.warnings, content="0")
+}
+
+///|
+async test "check: an unknown theme name names the built-in ones" {
+  let root = "_build/check-unknown-theme"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "title: Bare\nsrcDir: content\ntheme: paper\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="1")
+  inspect(
+    report.issues[0].message.contains("no built-in theme has that name"),
+    content="true",
+  )
+}

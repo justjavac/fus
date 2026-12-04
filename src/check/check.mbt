@@ -217,9 +217,18 @@ pub async fn check_site_with(
       )
     }
   }
-  let theme_root = cfg.theme_path()
-  if theme_root != "" && !@fs.exists(theme_root) {
-    report_issue(issues, Error, "theme directory \{theme_root} does not exist")
+  let theme = @build.resolve_theme(cfg)
+  let theme_root = @build.theme_path(theme)
+  match theme {
+    @build.NoTheme =>
+      if cfg.theme != "" {
+        report_issue(
+          issues,
+          Error,
+          "theme directory \{cfg.theme_path()} does not exist, and no built-in theme has that name",
+        )
+      }
+    _ => ()
   }
   let source_root = cfg.source_path()
   if !@fs.exists(source_root) {
@@ -236,6 +245,14 @@ pub async fn check_site_with(
   let include_names : Map[String, Bool] = Map([])
   let layout_roots : Array[String] = []
   let include_roots : Array[String] = []
+  // The built-in theme is the lowest-priority source, exactly as in the build:
+  // a theme on disk and the site both override it.
+  if theme == @build.BuiltinTheme {
+    for entry in @build.builtin_layouts() {
+      let (file, text) = entry
+      layout_texts.set(@core.strip_ext(file), text)
+    }
+  }
   if theme_root != "" {
     layout_roots.push(@core.join_path(theme_root, cfg.layouts_dir))
     include_roots.push(@core.join_path(theme_root, cfg.includes_dir))
@@ -352,15 +369,30 @@ pub async fn check_site_with(
         )
       }
       let (front, body) = @formats.split_front_matter_with(text, formats)
-      let layout = @build.str_field(front, "layout", cfg.default_layout)
-      if layout != "" &&
-        !layout_names.contains(layout) &&
-        !layout_names.contains(@core.strip_ext(layout)) {
-        report_issue(
-          issues,
-          Error,
-          "\{rel}: layout \"\{layout}\" not found in \{cfg.layouts_dir}",
-        )
+      match
+        @build.page_shell(
+          body,
+          front,
+          cfg,
+          fn(name) {
+            layout_names.contains(name.to_owned()) ||
+            layout_names.contains(@core.strip_ext(name))
+          },
+          theme != @build.NoTheme,
+        ) {
+        @build.Missing(layout) =>
+          report_issue(
+            issues,
+            Error,
+            "\{rel}: layout \"\{layout}\" not found in \{cfg.layouts_dir}",
+          )
+        @build.NoLayout =>
+          report_issue(
+            issues,
+            Warning,
+            "\{rel}: no layout applied, so the page is written as an HTML fragment; add `layout:` or a _layouts/base.jinja",
+          )
+        _ => ()
       }
       let url = @build.page_url(cfg, front, rel)
       if url == "" {
