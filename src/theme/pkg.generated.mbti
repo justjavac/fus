@@ -28,7 +28,7 @@ pub fn render_menu(String, String, Bool) -> String
 
 pub fn render_pagination(String, Bool, String, Bool, String) -> String
 
-pub fn render_shell(String, String, String, String, String, String, String, String, String, String, String, String, String) -> String
+pub fn render_shell(ThemeMeta, String, String, String, String, String, String) -> String
 
 pub fn signature() -> String
 
@@ -37,6 +37,11 @@ pub fn slot_names() -> Array[String]
 // Errors
 
 // Types and methods
+pub(all) struct ThemeAlternate {
+  code : String
+  url : String
+}
+
 pub(all) struct ThemeBase {
   lang : String
   title : String
@@ -45,6 +50,11 @@ pub(all) struct ThemeBase {
   base : String
   root : String
   site_title : String
+  alternates : Array[ThemeAlternate]
+  og_type : String
+  og_title : String
+  og_locale : String
+  json_ld : String
   footer_note : String
   has_head : Bool
   head : @template.SafeHtml
@@ -75,6 +85,21 @@ pub(all) struct ThemeMenu {
   has_blog : Bool
 }
 pub impl @template.Render for ThemeMenu
+
+pub(all) struct ThemeMeta {
+  lang : String
+  title : String
+  description : String
+  canonical : String
+  site_title : String
+  base : String
+  root : String
+  alternates : Array[ThemeAlternate]
+  og_type : String
+  og_title : String
+  og_locale : String
+  json_ld : String
+}
 
 pub(all) struct ThemePagination {
   root : String

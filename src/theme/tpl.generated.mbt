@@ -21,6 +21,38 @@ pub impl @template.Render for ThemeBase with fn render(self) {
     @template.write_escaped(out, @template.render_value(self.canonical))
     out.write_string("\">\n")
   }
+  for alternate in self.alternates {
+    out.write_string("  <link rel=\"alternate\" hreflang=\"")
+    @template.write_escaped(out, @template.render_value(alternate.code))
+    out.write_string("\" href=\"")
+    @template.write_escaped(out, @template.render_value(alternate.url))
+    out.write_string("\">\n")
+  }
+  out.write_string("  <meta property=\"og:type\" content=\"")
+  @template.write_escaped(out, @template.render_value(self.og_type))
+  out.write_string("\">\n  <meta property=\"og:site_name\" content=\"")
+  @template.write_escaped(out, @template.render_value(self.site_title))
+  out.write_string("\">\n  <meta property=\"og:title\" content=\"")
+  @template.write_escaped(out, @template.render_value(self.og_title))
+  out.write_string("\">\n")
+  if self.description != "" {
+    out.write_string("  <meta property=\"og:description\" content=\"")
+    @template.write_escaped(out, @template.render_value(self.description))
+    out.write_string("\">\n")
+  }
+  if self.canonical != "" {
+    out.write_string("  <meta property=\"og:url\" content=\"")
+    @template.write_escaped(out, @template.render_value(self.canonical))
+    out.write_string("\">\n")
+  }
+  out.write_string("  <meta property=\"og:locale\" content=\"")
+  @template.write_escaped(out, @template.render_value(self.og_locale))
+  out.write_string("\">\n  <meta name=\"twitter:card\" content=\"summary\">\n")
+  if self.json_ld != "" {
+    out.write_string("  <script type=\"application/ld+json\">")
+    @template.write_raw(out, @template.render_value(self.json_ld))
+    out.write_string("</script>\n")
+  }
   out.write_string(
     "  <meta name=\"generator\" content=\"Fus\">\n  <link rel=\"stylesheet\" href=\"",
   )

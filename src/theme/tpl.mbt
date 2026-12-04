@@ -11,6 +11,15 @@
 // first and falls back to the compiled function here.
 
 ///|
+/// One `hreflang` link: a language code and the absolute URL of that page in it.
+///
+/// `x-default` is passed in as an ordinary entry, so the template only loops.
+pub(all) struct ThemeAlternate {
+  code : String
+  url : String
+}
+
+///|
 #tpl.path("templates/base.mtpl")
 pub(all) struct ThemeBase {
   lang : String
@@ -20,6 +29,11 @@ pub(all) struct ThemeBase {
   base : String
   root : String
   site_title : String
+  alternates : Array[ThemeAlternate]
+  og_type : String
+  og_title : String
+  og_locale : String
+  json_ld : String
   footer_note : String
   has_head : Bool
   head : @template.SafeHtml
@@ -28,6 +42,24 @@ pub(all) struct ThemeBase {
   pagination : @template.SafeHtml
   footer : @template.SafeHtml
   body : @template.SafeHtml
+}
+
+///|
+/// Everything `<head>` needs, grouped so `render_shell` does not grow to fifteen
+/// positional strings — the previous version mixed up `base` and `root` once.
+pub(all) struct ThemeMeta {
+  lang : String
+  title : String
+  description : String
+  canonical : String
+  site_title : String
+  base : String
+  root : String
+  alternates : Array[ThemeAlternate]
+  og_type : String
+  og_title : String
+  og_locale : String
+  json_ld : String
 }
 
 ///|
@@ -79,17 +111,11 @@ pub(all) struct ThemePagination {
 ///|
 /// Render the document shell around `body`.
 ///
-/// `root` is the deployment prefix (`assetBase`), `base` the language prefix:
-/// the stylesheet lives at `<root>/style.css`, while a link to the home page of
-/// the current language is `<root><base>/`.
+/// `meta.root` is the deployment prefix (`assetBase`), `meta.base` the language
+/// prefix: the stylesheet lives at `<root>/style.css`, while a link to the home
+/// page of the current language is `<root><base>/`.
 pub fn render_shell(
-  lang : String,
-  title : String,
-  description : String,
-  canonical : String,
-  site_title : String,
-  base : String,
-  root : String,
+  meta : ThemeMeta,
   footer_note : String,
   head : String,
   header : String,
@@ -99,13 +125,18 @@ pub fn render_shell(
 ) -> String {
   let has_pagination = pagination != ""
   let page = ThemeBase::{
-    lang,
-    title,
-    description,
-    canonical,
-    base,
-    root,
-    site_title,
+    lang: meta.lang,
+    title: meta.title,
+    description: meta.description,
+    canonical: meta.canonical,
+    base: meta.base,
+    root: meta.root,
+    site_title: meta.site_title,
+    alternates: meta.alternates,
+    og_type: meta.og_type,
+    og_title: meta.og_title,
+    og_locale: meta.og_locale,
+    json_ld: meta.json_ld,
     footer_note,
     has_head: head != "",
     head: @template.safe_html(head),

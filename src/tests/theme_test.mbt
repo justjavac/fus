@@ -349,3 +349,86 @@ async test "theme: a listing with one page renders no pagination" {
   })
   inspect(home.contains("class=\"pagination\""), content="false")
 }
+
+///|
+async test "theme: head carries hreflang, Open Graph and JSON-LD" {
+  // Search engines and link previews read these from the shell, so a site with
+  // only a config file and a content folder should not have to author them.
+  let root = "_build/theme-seo"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/content/en/blog")
+  @tests.ensure_dir("\{root}/content/zh/blog")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Alpha\n  description: A demo site\n  url: https://alpha.test\nsrcDir: content\ni18n:\n  default: en\n  languages: [en, zh]\n",
+  )
+  @tests.write_file(
+    "\{root}/content/en/index.md",
+    "---\ntitle: Home\n---\nhi\n",
+  )
+  @tests.write_file(
+    "\{root}/content/zh/index.md",
+    "---\ntitle: 首页\n---\nhi\n",
+  )
+  @tests.write_file(
+    "\{root}/content/en/blog/post.md",
+    "---\ntitle: A \"quoted\" <post>\ndate: 2026-12-01\nlayout: post\n---\nbody\n",
+  )
+  @tests.write_file(
+    "\{root}/content/zh/blog/post.md",
+    "---\ntitle: 文章\ndate: 2026-12-01\nlayout: post\n---\nbody\n",
+  )
+  @tests.write_file(
+    "\{root}/content/en/only.md",
+    "---\ntitle: Solo\n---\nsolo\n",
+  )
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+    |> ignore
+  })
+  let post = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/blog/post/index.html")
+  })
+  inspect(
+    post.contains(
+      "<link rel=\"alternate\" hreflang=\"zh\" href=\"https://alpha.test/zh/blog/post/\">",
+    ),
+    content="true",
+  )
+  inspect(
+    post.contains(
+      "<link rel=\"alternate\" hreflang=\"x-default\" href=\"https://alpha.test/blog/post/\">",
+    ),
+    content="true",
+  )
+  inspect(
+    post.contains("<meta property=\"og:type\" content=\"article\">"),
+    content="true",
+  )
+  inspect(
+    post.contains(
+      "<meta property=\"og:title\" content=\"A &quot;quoted&quot; &lt;post&gt;\">",
+    ),
+    content="true",
+  )
+  inspect(post.contains("\"@type\":\"BlogPosting\""), content="true")
+  inspect(post.contains("\"datePublished\":\"2026-12-01\""), content="true")
+  // The title's `<` must not be able to close the script element; a raw
+  // `<post>` would, so the escaped text is what has to be there.
+  inspect(post.contains("u003cpost"), content="true")
+  inspect(post.contains("<post>"), content="false")
+  let zh = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/zh/blog/post/index.html")
+  })
+  inspect(
+    zh.contains("<meta property=\"og:locale\" content=\"zh_CN\">"),
+    content="true",
+  )
+  inspect(zh.contains("\"inLanguage\":\"zh\""), content="true")
+  // A page that exists in one language declares no alternates rather than a
+  // lone self-link.
+  let solo = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/only/index.html")
+  })
+  inspect(solo.contains("hreflang"), content="false")
+}

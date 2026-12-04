@@ -618,6 +618,12 @@ fn attach_languages(
         ("name", @core.jstr(item.name)),
         ("url", @core.jstr(target)),
         ("active", @core.jbool(item.code == lang)),
+        // `url` falls back to the language's home page, so a switcher never
+        // 404s. An `hreflang` link is a different claim — that the two URLs are
+        // the same page — so the built-in theme needs to tell the two cases
+        // apart. `default` names the language `x-default` points at.
+        ("translated", @core.jbool(url != "")),
+        ("default", @core.jbool(item.code == cfg.default_lang)),
       ]),
     )
   }

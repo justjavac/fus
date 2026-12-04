@@ -115,23 +115,50 @@ pub fn render_builtin(
         "Home"
       }
       let url = @core.strip_trailing_slash(str_field(site, "url", ""))
-      let canonical = if url == "" {
-        ""
-      } else {
-        "\{url}\{str_field(page, "url", "")}"
-      }
+      let page_url = str_field(page, "url", "")
+      let canonical = if url == "" { "" } else { "\{url}\{page_url}" }
+      let description = str_field(page, "description", "")
+      let home = page_url == "\{base}/"
+      let dated = str_field(page, "date", "") != ""
       let html = @theme.render_shell(
-        lang,
-        title,
-        str_field(page, "description", ""),
-        canonical,
-        if site_title == "" {
-          "Home"
-        } else {
-          site_title
+        @theme.ThemeMeta::{
+          lang,
+          title,
+          description,
+          canonical,
+          site_title: if site_title == "" {
+            "Home"
+          } else {
+            site_title
+          },
+          base,
+          root,
+          alternates: theme_alternates(page, url),
+          og_type: if dated && !home {
+            "article"
+          } else {
+            "website"
+          },
+          og_title: if page_title != "" {
+            page_title
+          } else if site_title != "" {
+            site_title
+          } else {
+            "Home"
+          },
+          og_locale: og_locale(lang),
+          json_ld: structured_data(
+            page,
+            if page_title != "" {
+              page_title
+            } else {
+              title
+            },
+            description,
+            canonical,
+            lang,
+          ),
         },
-        base,
-        root,
         footer_note(page),
         slot("head"),
         slot("header"),
@@ -258,6 +285,113 @@ fn footer_note(page : Json) -> String {
     "" => ""
     description => "\{description} · "
   }
+}
+
+// `hreflang` links for a multilingual page, plus `x-default`.
+//
+// A translation entry whose URL fell back to the language's home page is not
+// the same document, so it is skipped: a wrong `hreflang` tells a search engine
+// that two different pages are translations. The current language is always
+// kept — a self-referencing `hreflang` belongs in the set.
+
+///|
+fn theme_alternates(page : Json, url : String) -> Array[@theme.ThemeAlternate] {
+  let result : Array[@theme.ThemeAlternate] = []
+  if url == "" {
+    return result
+  }
+  let mut default_url = ""
+  for item in @core.as_array(@core.get(page, "translations")) {
+    if !bool_field(item, "translated") && !bool_field(item, "active") {
+      continue
+    }
+    let href = "\{url}\{str_field(item, "url", "")}"
+    result.push(@theme.ThemeAlternate::{
+      code: str_field(item, "code", ""),
+      url: href,
+    })
+    if bool_field(item, "default") {
+      default_url = href
+    }
+  }
+  if result.length() <= 1 {
+    // A page that exists in a single language has no translation set to
+    // declare; a lone self-reference is noise.
+    return []
+  }
+  if default_url != "" {
+    result.push(@theme.ThemeAlternate::{ code: "x-default", url: default_url, })
+  }
+  result
+}
+
+// `og:locale` prefers `language_TERRITORY`. Only the codes whose default
+// territory is unambiguous are expanded; anything else keeps its plain code
+// rather than an invented one.
+
+///|
+fn og_locale(lang : StringView) -> String {
+  match lang.to_owned() {
+    "en" => "en_US"
+    "zh" | "zh-Hans" => "zh_CN"
+    "zh-Hant" => "zh_TW"
+    "ja" => "ja_JP"
+    "ko" => "ko_KR"
+    other => other
+  }
+}
+
+// A JSON-LD document for the page, or `""` when there is no absolute URL to
+// describe. `@type` follows what the page actually is: the language root is the
+// site, a dated page is a post, a paginated listing is a collection.
+
+///|
+fn structured_data(
+  page : Json,
+  name : String,
+  description : String,
+  canonical : String,
+  lang : String,
+) -> String {
+  if canonical == "" {
+    return ""
+  }
+  let kind = if str_field(page, "url", "") == "\{str_field(page, "base", "")}/" {
+    "WebSite"
+  } else if str_field(page, "date", "") != "" {
+    "BlogPosting"
+  } else if is_paginated(page) {
+    "CollectionPage"
+  } else {
+    "WebPage"
+  }
+  let entries : Array[(String, Json)] = [
+    ("@context", @core.jstr("https://schema.org")),
+    ("@type", @core.jstr(kind)),
+    ("name", @core.jstr(name)),
+  ]
+  if description != "" {
+    entries.push(("description", @core.jstr(description)))
+  }
+  entries.push(("url", @core.jstr(canonical)))
+  entries.push(("inLanguage", @core.jstr(lang)))
+  if kind == "BlogPosting" {
+    entries.push(("headline", @core.jstr(name)))
+    entries.push(("datePublished", @core.jstr(str_field(page, "date", ""))))
+  }
+  escape_script_json(@core.display(@core.jobj(entries)))
+}
+
+// Keep the JSON value intact while preventing `</script>` from closing the host
+// tag early; the escapes are decoded by whoever parses the block. Same rule as
+// the `json` filter the template engines expose.
+
+///|
+fn escape_script_json(json : String) -> String {
+  json
+  .replace_all(old="<", new="\\u003c")
+  .replace_all(old=">", new="\\u003e")
+  .replace_all(old="&", new="\\u0026")
 }
 
 // Whether the site has at least one page in the `blog` collection.

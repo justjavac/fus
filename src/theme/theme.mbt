@@ -66,7 +66,7 @@ pub fn has_slot(slot : StringView) -> Bool {
 /// a template changed without updating this string. A stale value would leave
 /// cached pages with the previous markup after an upgrade.
 pub fn signature() -> String {
-  "fus-theme/f40603bee42e5dbb"
+  "fus-theme/251bcebb86f65441"
 }
 
 ///|
