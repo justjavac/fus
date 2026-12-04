@@ -81,6 +81,9 @@ static/style.css          # 只改样式
 `description` 与 `canonical`。`pagination` 只在带 `pagination` 对象的页面上渲染；
 列表页自己画了翻页时，用 front matter 的 `paginationLinks: false` 关掉默认那份。
 
+槽位只属于内置的 `base`。自己写了一份 `base.jinja`，就在里面用
+`{% include "menu.jinja" %}` 引入片段——那时槽位不再参与。
+
 ## 主题可以包含什么
 
 ```text

@@ -97,6 +97,9 @@ emits those itself. `pagination` renders only on a page that carries a
 `pagination` object; a listing that draws its own links turns the default off with
 `paginationLinks: false` in its front matter.
 
+Slots belong to the compiled `base`. Writing your own `base.jinja` means pulling
+a fragment in with `{% include "menu.jinja" %}` — the slots do not take part then.
+
 ## What a theme can contain
 
 ```text

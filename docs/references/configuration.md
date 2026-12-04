@@ -128,7 +128,9 @@ Two rules worth knowing:
   `paginationLinks: false` in its front matter to keep the default out of the way.
 
 There is no slot for the article body: that is `post`, a layout, and a page opts
-into it with `layout: post`.
+into it with `layout: post`. Slots belong to the compiled `base` only — a site
+that writes its own `base.jinja` includes a fragment with
+`{% include "menu.jinja" %}` instead.
 
 ## Metadata notes
 

@@ -95,6 +95,9 @@ static/style.css          # 見た目だけ変更
 を持つページでだけ描画されます。一覧ページが自前でページ送りを描く場合は、front matter
 の `paginationLinks: false` で既定のものを止められます。
 
+スロットは内蔵 `base` のものです。自分で `base.jinja` を書く場合は
+`{% include "menu.jinja" %}` で断片を取り込みます。そのときスロットは関与しません。
+
 ## テーマに置けるもの
 
 ```text
