@@ -240,3 +240,36 @@ async test "check: an unknown theme name names the built-in ones" {
     content="true",
   )
 }
+
+///|
+async test "check: a generator template without its plugin is reported" {
+  // Writing `_includes/sitemap.jinja` and forgetting `plugins: [sitemap]` looks
+  // like the override is broken: the file is loaded, nothing uses it.
+  let root = "_build/check-generator-unused"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/_includes")
+  @tests.write_file("\{root}/fus.config.yaml", "title: Bare\nsrcDir: content\n")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  @tests.write_file("\{root}/_includes/sitemap.jinja", "<urlset/>")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.warnings, content="1")
+  inspect(
+    report.issues[0].message.contains("add \"sitemap\" to plugins"),
+    content="true",
+  )
+  let root2 = "_build/check-generator-used"
+  @tests.reset_dir(root2)
+  @tests.ensure_dir("\{root2}/_includes")
+  @tests.write_file(
+    "\{root2}/fus.config.yaml",
+    "title: Bare\nsrcDir: content\nplugins: [sitemap]\n",
+  )
+  @tests.write_file("\{root2}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  @tests.write_file("\{root2}/_includes/sitemap.jinja", "<urlset/>")
+  let ok = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root2, None, None, false, false, true))
+  })
+  inspect(ok.warnings, content="0")
+}

@@ -274,7 +274,7 @@ pub async fn build_site_with(
   for plugin in cfg.plugins {
     // Plugin outputs join the manifest so that disabling a plugin later removes
     // the file it used to write.
-    for rel in run_plugin(plugin, cfg, all_outputs, site_ctx) {
+    for rel in run_plugin(plugin, cfg, all_outputs, site_ctx, env) {
       new_files.set(rel, @core.jstr(@core.hash("plugin:\{rel}:\{global_hash}")))
     }
   }

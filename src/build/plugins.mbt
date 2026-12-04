@@ -3,6 +3,13 @@
 // Plugins are named in `plugins: [sitemap, rss, robots]` and run after every page
 // and asset has been written. Unknown names are ignored by the pipeline and
 // reported as warnings by `check`.
+//
+// Each plugin has a built-in default and an override: a template named after the
+// plugin (`_includes/sitemap.jinja`, `_includes/rss.liquid`, ...) replaces the
+// whole file, rendered with the same data the default was built from. The
+// override model is "one file per output", not "one fragment per item": a feed
+// has an order, a header and an escape rule, and splitting those apart produces
+// more configuration than it saves.
 
 ///|
 /// Execute one built-in output plugin.
@@ -15,128 +22,186 @@ pub async fn run_plugin(
   cfg : @config.Config,
   pages : Array[Page],
   site_data : Json,
+  env : @engine.TemplateEnv,
 ) -> Array[String] {
   let root = cfg.output_path()
   let written : Array[String] = []
   match plugin.to_owned().to_lower() {
     "sitemap" => {
       let base = str_field(site_data, "url", "")
-      let buf = StringBuilder(capacity=512)
-      buf.write_string(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
-      )
+      let entries : Array[Json] = []
       for page in pages {
         if page.paginated {
           continue
         }
-        buf.write_string(
-          "<url><loc>\{@core.html_escape("\{base}\{page.url}")}</loc>",
-        )
-        let date = str_field(page.data, "date", "")
-        if date != "" {
-          buf.write_string("<lastmod>\{date}</lastmod>")
-        }
-        buf.write_string("</url>\n")
+        entries.push(generator_page(page, base, false))
       }
-      buf.write_string("</urlset>\n")
-      @core.write_if_changed(
-        @core.join_path(root, "sitemap.xml"),
-        buf.to_string(),
-      )
+      let ctx = generator_ctx(site_data, base, entries, [])
+      let text = match plugin_override("sitemap", ctx, env) {
+        Some(rendered) => rendered
+        None => {
+          let buf = StringBuilder(capacity=512)
+          buf.write_string(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
+          )
+          for page in pages {
+            if page.paginated {
+              continue
+            }
+            buf.write_string(
+              "<url><loc>\{@core.html_escape("\{base}\{page.url}")}</loc>",
+            )
+            let date = str_field(page.data, "date", "")
+            if date != "" {
+              buf.write_string("<lastmod>\{date}</lastmod>")
+            }
+            buf.write_string("</url>\n")
+          }
+          buf.write_string("</urlset>\n")
+          buf.to_string()
+        }
+      }
+      @core.write_if_changed(@core.join_path(root, "sitemap.xml"), text)
       |> ignore
       written.push("sitemap.xml")
     }
     "rss" | "feed" => {
       let base = str_field(site_data, "url", "")
       let title = str_field(site_data, "title", cfg.root)
-      let buf = StringBuilder(capacity=512)
-      buf.write_string(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\"><channel>\n",
-      )
-      buf.write_string(
-        "<title>\{@core.html_escape(title)}</title>\n<link>\{@core.html_escape(base)}</link>\n",
-      )
+      let items : Array[Json] = []
       for page in pages {
         if is_listing(page) {
           continue
         }
-        buf.write_string(
-          "<item><title>\{@core.html_escape(str_field(page.data, "title", page.url))}</title>",
-        )
-        buf.write_string(
-          "<link>\{@core.html_escape("\{base}\{page.url}")}</link>",
-        )
-        buf.write_string(
-          "<description>\{@core.html_escape(str_field(page.data, "description", ""))}</description>",
-        )
-        buf.write_string("</item>\n")
+        items.push(generator_page(page, base, false))
       }
-      buf.write_string("</channel></rss>\n")
-      @core.write_if_changed(@core.join_path(root, "feed.xml"), buf.to_string())
-      |> ignore
+      let ctx = generator_ctx(site_data, base, items, [])
+      let text = match plugin_override("rss", ctx, env) {
+        Some(rendered) => rendered
+        None => {
+          let buf = StringBuilder(capacity=512)
+          buf.write_string(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\"><channel>\n",
+          )
+          buf.write_string(
+            "<title>\{@core.html_escape(title)}</title>\n<link>\{@core.html_escape(base)}</link>\n",
+          )
+          for page in pages {
+            if is_listing(page) {
+              continue
+            }
+            buf.write_string(
+              "<item><title>\{@core.html_escape(str_field(page.data, "title", page.url))}</title>",
+            )
+            buf.write_string(
+              "<link>\{@core.html_escape("\{base}\{page.url}")}</link>",
+            )
+            buf.write_string(
+              "<description>\{@core.html_escape(str_field(page.data, "description", ""))}</description>",
+            )
+            buf.write_string("</item>\n")
+          }
+          buf.write_string("</channel></rss>\n")
+          buf.to_string()
+        }
+      }
+      @core.write_if_changed(@core.join_path(root, "feed.xml"), text) |> ignore
       written.push("feed.xml")
     }
     "llms" => {
       // A two-file, plain-text view of the site for LLM retrieval: a short
       // index (`llms.txt`) and the raw page bodies (`llms-full.txt`).
+      //
+      // Both are plain text, while Jinja escapes for HTML, so an override marks
+      // its values safe (`{{ page.link | safe }}`).
       let base = str_field(site_data, "url", "")
       let title = str_field(site_data, "title", cfg.root)
       let description = str_field(site_data, "description", "")
-      let index = StringBuilder(capacity=1024)
-      index.write_string("# \{title}\n\n> \{description}\n\n")
-      let full = StringBuilder(capacity=4096)
-      full.write_string("# \{title}\n\n> \{description}\n\n")
-      index.write_string("## Documentation\n\n")
+      let docs : Array[Json] = []
+      let blog : Array[Json] = []
+      let other : Array[Json] = []
+      let full : Array[Json] = []
       for page in pages {
         if page.paginated || page.skip {
           continue
         }
+        let entry = generator_page(page, base, false)
         if str_field(page.data, "doc", "") != "" {
-          llms_link(index, page, base)
+          docs.push(entry)
+        } else if str_field(page.data, "nav", "") == "blog" {
+          blog.push(entry)
+        } else {
+          other.push(entry)
+        }
+        full.push(generator_page(page, base, true))
+      }
+      let ctx = generator_ctx(site_data, base, other, [
+        ("docs", @core.jarr(docs)),
+        ("blog", @core.jarr(blog)),
+        ("entries", @core.jarr(full)),
+      ])
+      let index = match plugin_override("llms", ctx, env) {
+        Some(rendered) => rendered
+        None => {
+          let index = StringBuilder(capacity=1024)
+          index.write_string("# \{title}\n\n> \{description}\n\n")
+          index.write_string("## Documentation\n\n")
+          for page in pages {
+            if page.paginated || page.skip {
+              continue
+            }
+            if str_field(page.data, "doc", "") != "" {
+              llms_link(index, page, base)
+            }
+          }
+          index.write_string("\n## Blog\n\n")
+          for page in pages {
+            if page.paginated || page.skip {
+              continue
+            }
+            if str_field(page.data, "nav", "") == "blog" &&
+              str_field(page.data, "doc", "") == "" {
+              llms_link(index, page, base)
+            }
+          }
+          index.write_string("\n## Pages\n\n")
+          for page in pages {
+            if page.paginated || page.skip {
+              continue
+            }
+            if str_field(page.data, "doc", "") == "" &&
+              str_field(page.data, "nav", "") != "blog" {
+              llms_link(index, page, base)
+            }
+          }
+          index.to_string()
         }
       }
-      index.write_string("\n## Blog\n\n")
-      for page in pages {
-        if page.paginated || page.skip {
-          continue
-        }
-        if str_field(page.data, "nav", "") == "blog" &&
-          str_field(page.data, "doc", "") == "" {
-          llms_link(index, page, base)
+      let bodies = match plugin_override("llms-full", ctx, env) {
+        Some(rendered) => rendered
+        None => {
+          let full_text = StringBuilder(capacity=4096)
+          full_text.write_string("# \{title}\n\n> \{description}\n\n")
+          for page in pages {
+            if page.paginated || page.skip {
+              continue
+            }
+            let title = str_field(page.data, "title", page.url)
+            let description = str_field(page.data, "description", "")
+            full_text.write_string(
+              "\n## \{title}\n\nURL: \{base}\{page.url}\n\n",
+            )
+            if description != "" {
+              full_text.write_string("\{description}\n\n")
+            }
+            full_text.write_string(@core.trim(page.body))
+            full_text.write_string("\n")
+          }
+          full_text.to_string()
         }
       }
-      index.write_string("\n## Pages\n\n")
-      for page in pages {
-        if page.paginated || page.skip {
-          continue
-        }
-        if str_field(page.data, "doc", "") == "" &&
-          str_field(page.data, "nav", "") != "blog" {
-          llms_link(index, page, base)
-        }
-      }
-      for page in pages {
-        if page.paginated || page.skip {
-          continue
-        }
-        let title = str_field(page.data, "title", page.url)
-        let description = str_field(page.data, "description", "")
-        full.write_string("\n## \{title}\n\nURL: \{base}\{page.url}\n\n")
-        if description != "" {
-          full.write_string("\{description}\n\n")
-        }
-        full.write_string(@core.trim(page.body))
-        full.write_string("\n")
-      }
-      @core.write_if_changed(
-        @core.join_path(root, "llms.txt"),
-        index.to_string(),
-      )
-      |> ignore
-      @core.write_if_changed(
-        @core.join_path(root, "llms-full.txt"),
-        full.to_string(),
-      )
+      @core.write_if_changed(@core.join_path(root, "llms.txt"), index) |> ignore
+      @core.write_if_changed(@core.join_path(root, "llms-full.txt"), bodies)
       |> ignore
       written.push("llms.txt")
       written.push("llms-full.txt")
@@ -146,11 +211,20 @@ pub async fn run_plugin(
       // Only point at a sitemap this build actually writes; a dangling
       // `Sitemap:` line sends crawlers to a 404.
       let sitemap = if cfg.plugins.contains("sitemap") {
-        "Sitemap: \{base}/sitemap.xml\n"
+        "\{base}/sitemap.xml"
       } else {
         ""
       }
-      let text = "User-agent: *\nAllow: /\n\{sitemap}"
+      let ctx = generator_ctx(site_data, base, [], [
+        ("sitemap", @core.jstr(sitemap)),
+      ])
+      let text = match plugin_override("robots", ctx, env) {
+        Some(rendered) => rendered
+        None => {
+          let line = if sitemap == "" { "" } else { "Sitemap: \{sitemap}\n" }
+          "User-agent: *\nAllow: /\n\{line}"
+        }
+      }
       @core.write_if_changed(@core.join_path(root, "robots.txt"), text)
       |> ignore
       written.push("robots.txt")
@@ -187,6 +261,61 @@ pub async fn run_plugin(
     _ => ()
   }
   written
+}
+
+///|
+/// Render a site's override for one generator, if it wrote one.
+///
+/// The template is looked up by the plugin's name, so `_includes/sitemap.jinja`
+/// and `_templates/robots.liquid` both work and the extension picks the engine.
+pub fn plugin_override(
+  name : StringView,
+  ctx : Json,
+  env : @engine.TemplateEnv,
+) -> String? {
+  match env.sources.get(name.to_owned()) {
+    Some(_) => Some(@engine.render_template(name, ctx, env))
+    None => None
+  }
+}
+
+// One page as a generator template sees it: relative url, absolute link, and
+// the front-matter fields generators quote. `with_body` adds the raw Markdown,
+// which only `llms-full` needs.
+
+///|
+fn generator_page(page : Page, base : String, with_body : Bool) -> Json {
+  let fields : Array[(String, Json)] = [
+    ("url", @core.jstr(page.url)),
+    ("link", @core.jstr("\{base}\{page.url}")),
+    ("title", @core.jstr(str_field(page.data, "title", page.url))),
+    ("date", @core.jstr(str_field(page.data, "date", ""))),
+    ("description", @core.jstr(str_field(page.data, "description", ""))),
+  ]
+  if with_body {
+    fields.push(("body", @core.jstr(@core.trim(page.body))))
+  }
+  @core.jobj(fields)
+}
+
+// The shared context of every generator override, plus plugin-specific keys.
+
+///|
+fn generator_ctx(
+  site_data : Json,
+  base : String,
+  pages : Array[Json],
+  extra : Array[(String, Json)],
+) -> Json {
+  let fields : Array[(String, Json)] = [
+    ("site", site_data),
+    ("base", @core.jstr(base)),
+    ("pages", @core.jarr(pages)),
+  ]
+  for entry in extra {
+    fields.push(entry)
+  }
+  @core.jobj(fields)
 }
 
 ///|

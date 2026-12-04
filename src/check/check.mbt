@@ -133,6 +133,28 @@ fn known_plugin(name : String) -> Bool {
   )
 }
 
+// Generator templates and the plugin that renders them. `llms-full` is written
+// by `llms` alongside `llms.txt`, and `feed` is the alias of `rss`.
+
+///|
+fn generator_templates() -> Array[(String, String)] {
+  [
+    ("sitemap", "sitemap"),
+    ("rss", "rss"),
+    ("robots", "robots"),
+    ("llms", "llms"),
+    ("llms-full", "llms"),
+  ]
+}
+
+// Whether `plugin` is enabled, accepting `feed` as the other name of `rss`.
+
+///|
+fn plugin_enabled(cfg : @config.Config, plugin : String) -> Bool {
+  cfg.plugins.contains(plugin) ||
+  (plugin == "rss" && cfg.plugins.contains("feed"))
+}
+
 // Return the layout that repeats when a chain loops back, or None.
 
 ///|
@@ -285,6 +307,19 @@ pub async fn check_site_with(
         include_names.set(@core.strip_ext(rel), true)
         include_names.set(rel, true)
       }
+    }
+  }
+  // A generator template only runs when its plugin does. Saying nothing here
+  // makes a forgotten `plugins:` entry look like a broken override.
+  for entry in generator_templates() {
+    let (template, plugin) = entry
+    if include_names.get(template).unwrap_or(false) &&
+      !plugin_enabled(cfg, plugin) {
+      report_issue(
+        issues,
+        Warning,
+        "template \"\{template}\" has no effect: add \"\{plugin}\" to plugins",
+      )
     }
   }
   let layout_names : Array[String] = []

@@ -46,6 +46,8 @@ pub fn page_shell(String, @json.Json, @config.Config, (StringView) -> Bool, Bool
 
 pub fn page_url(@config.Config, @json.Json, StringView) -> String
 
+pub fn plugin_override(StringView, @json.Json, @engine.TemplateEnv) -> String?
+
 pub async fn read_manifest(String) -> @json.Json
 
 pub fn render_builtin(StringView, @json.Json, String, (StringView) -> String) -> (String, String)?
@@ -54,7 +56,7 @@ pub fn resolve_permalink(@config.Config, @json.Json, String) -> String
 
 pub async fn resolve_theme(@config.Config) -> ThemeSource
 
-pub async fn run_plugin(StringView, @config.Config, Array[Page], @json.Json) -> Array[String]
+pub async fn run_plugin(StringView, @config.Config, Array[Page], @json.Json, @engine.TemplateEnv) -> Array[String]
 
 pub fn set_path(@json.Json, StringView, @json.Json) -> Unit
 
