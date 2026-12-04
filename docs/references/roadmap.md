@@ -6,6 +6,16 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.6)
+
+- **`fus new` starts on the built-in theme.** The scaffold used to write its own
+  `base.jinja`, `post.jinja` and `static/style.css`. Those files silently
+  replaced the compiled theme, so a fresh project had no canonical link, Open
+  Graph tags, JSON-LD or theme stylesheet — the very output 0.1.5 added. The
+  scaffold now sets `theme: fus` and writes one `_layouts/head.jinja`, which
+  adds a tag to a slot without taking over the document. A site that wants the
+  old shape still just writes `_layouts/base.jinja`.
+
 ## Recently done (0.1.5)
 
 - **The examples show both sides of `new`.** `examples/sample` is the site the

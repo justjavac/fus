@@ -1,0 +1,4 @@
+{# Extra <head> tags. The built-in theme already wrote canonical, Open Graph,
+   Twitter and JSON-LD; this slot comes after them. #}
+{% if data.site.author %}<meta name="author" content="{{ data.site.author }}">
+{% endif %}

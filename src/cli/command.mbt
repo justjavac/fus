@@ -264,20 +264,14 @@ pub async fn init_site(root : String) -> Unit {
   @core.ensure_dir("\{root}/_includes") |> ignore
   @core.ensure_dir("\{root}/_data") |> ignore
   @core.ensure_dir("\{root}/content") |> ignore
-  @core.ensure_dir("\{root}/static") |> ignore
   @core.write_if_changed(
     "\{root}/fus.config.yaml",
-    "site:\n  title: My Fus Site\n  description: Built with MoonBit\n  url: http://localhost:8000\n\n# Layouts, includes, data, static and the output directory use their defaults.\nsrcDir: content\n\n# Built-in output generators; Fus has no third-party plugin API.\nplugins: [sitemap, rss, robots]\n",
+    "site:\n  title: My Fus Site\n  description: Built with MoonBit\n  url: http://localhost:8000\n\n# The built-in theme renders the shell, the SEO tags and the stylesheet.\n# Replace one piece by creating `_layouts/<name>.jinja` (see head.jinja).\ntheme: fus\nsrcDir: content\n\n# Built-in output generators; Fus has no third-party plugin API.\nplugins: [sitemap, rss, robots]\n",
   )
   |> ignore
   @core.write_if_changed(
-    "\{root}/_layouts/base.jinja",
-    "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>{{ page.title | default(site.title) }}</title>\n  <meta name=\"description\" content=\"{{ page.description | default(site.description) }}\">\n  <link rel=\"stylesheet\" href=\"{{ page.root | safe }}/style.css\">\n</head>\n<body>\n  <header><a href=\"{{ page.root | safe }}/\">{{ site.title }}</a></header>\n  <main>{{ body }}</main>\n  <footer>Powered by Fus{% if data.site.author %} · {{ data.site.author }}{% endif %}</footer>\n</body>\n</html>\n",
-  )
-  |> ignore
-  @core.write_if_changed(
-    "\{root}/_layouts/post.jinja",
-    "---\nlayout: base\n---\n<article>\n  <h1>{{ page.title }}</h1>\n  <time>{{ page.date | date(\"en\") }}</time>\n  {{ body }}\n</article>\n",
+    "\{root}/_layouts/head.jinja",
+    "{# Extra <head> tags. The built-in theme already wrote canonical, Open Graph,\n   Twitter and JSON-LD; this slot comes after them. #}\n{% if data.site.author %}<meta name=\"author\" content=\"{{ data.site.author }}\">\n{% endif %}\n",
   )
   |> ignore
   @core.write_if_changed(
@@ -309,12 +303,7 @@ pub async fn init_site(root : String) -> Unit {
   |> ignore
   @core.write_if_changed(
     "\{root}/content/blog/index.md",
-    "---\ntitle: Archive\nlayout: base\npaginate: 2\ncollectionSrc: blog\n---\n# Archive\n\n{% for post in pagination.pages %}\n- [{{ post.title }}]({{ page.root }}{{ post.url }}) — {{ post.date }}\n{% endfor %}\n\n{% if pagination.prev or pagination.next %}\n<nav class=\"pagination\">\n  {% if pagination.prev %}<a rel=\"prev\" href=\"{{ page.root | safe }}{{ pagination.prev | safe }}\">Newer</a>{% endif %}\n  {% if pagination.next %}<a rel=\"next\" href=\"{{ page.root | safe }}{{ pagination.next | safe }}\">Older</a>{% endif %}\n</nav>\n{% endif %}\n",
-  )
-  |> ignore
-  @core.write_if_changed(
-    "\{root}/static/style.css",
-    "body { max-width: 720px; margin: 2rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; }\n\nnav.pagination { display: flex; gap: 1rem; margin-top: 2rem; }\n",
+    "---\ntitle: Archive\nlayout: base\npaginate: 2\ncollectionSrc: blog\n---\n# Archive\n\n{% for post in pagination.pages %}\n- [{{ post.title }}]({{ page.root }}{{ post.url }}) — {{ post.date }}\n{% endfor %}\n\nThe theme draws the prev/next links for a paginated page.\n",
   )
   |> ignore
   println("Created a sample site at \{root}")

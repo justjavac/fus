@@ -90,9 +90,12 @@ which makes it a usable CI gate.
 fus init my-site
 ```
 
-Creates the directories, configuration, two layouts, an include, a data file,
-five Markdown pages and a stylesheet. Existing files are only rewritten when
-their content differs, so `init` is safe to re-run.
+Creates the directories, configuration, one layout slot (`_layouts/head.jinja`),
+an include, a data file and five Markdown pages. The site renders through the
+built-in theme, so it starts with the document shell, a stylesheet and the SEO
+tags; the slot shows how to add to one piece without replacing the shell.
+Existing files are only rewritten when their content differs, so `init` is safe
+to re-run.
 
 ## clean
 

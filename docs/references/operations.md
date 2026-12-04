@@ -29,8 +29,9 @@ fus check --root my-site
 fus run --root my-site --port 8000
 ```
 
-`init` creates a complete example site under `my-site`: configuration, layouts,
-includes, data, Markdown pages and static CSS. `check` validates it without
+`init` creates a complete example site under `my-site`: configuration, one
+layout slot, an include, data, Markdown pages, and the built-in theme behind
+them. `check` validates it without
 writing anything and exits `1` on errors. `build` writes the finished site to
 `my-site/_site`. `run` builds first, then adds a watcher and HTTP server
 ([serve.md](serve.md)).

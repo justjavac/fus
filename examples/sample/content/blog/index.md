@@ -10,9 +10,4 @@ collectionSrc: blog
 - [{{ post.title }}]({{ page.root }}{{ post.url }}) — {{ post.date }}
 {% endfor %}
 
-{% if pagination.prev or pagination.next %}
-<nav class="pagination">
-  {% if pagination.prev %}<a rel="prev" href="{{ page.root | safe }}{{ pagination.prev | safe }}">Newer</a>{% endif %}
-  {% if pagination.next %}<a rel="next" href="{{ page.root | safe }}{{ pagination.next | safe }}">Older</a>{% endif %}
-</nav>
-{% endif %}
+The theme draws the prev/next links for a paginated page.

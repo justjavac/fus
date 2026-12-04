@@ -20,7 +20,7 @@ Inside a checkout, prefix the same arguments with `moon run src/fus --`.
 | `init [DIR]`, `new [DIR]` | Scaffold a full example site at `DIR` (default `.`) |
 | `clean` | Remove the output directory, the cache, or both |
 | `help [COMMAND]` | Show the command list, or usage for one command |
-| `version`, `-v`, `--version` | Print `fus 0.1.5` |
+| `version`, `-v`, `--version` | Print `fus 0.1.6` |
 
 ## build
 
@@ -115,9 +115,11 @@ fus new my-site       # same thing
 fus init .            # scaffold in the current directory
 ```
 
-Created files: `fus.config.yaml`, `_layouts/base.jinja`, `_layouts/post.jinja`,
-`_includes/hello.jinja`, `_data/site.yaml`, several Markdown pages under
-`content/`, and `static/style.css`.
+Created files: `fus.config.yaml`, `_layouts/head.jinja`,
+`_includes/hello.jinja`, `_data/site.yaml`, and several Markdown pages under
+`content/`. The site renders through the built-in theme, so it starts with the
+document shell, the stylesheet and the SEO tags; `head.jinja` adds to one slot
+instead of replacing the shell.
 
 ## clean
 

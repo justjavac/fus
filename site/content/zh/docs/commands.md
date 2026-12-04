@@ -84,8 +84,10 @@ fus check --root my-site
 fus init my-site
 ```
 
-生成目录、配置、两个布局、一个 include、一个数据文件、五个 Markdown 页面和
-一份样式表。只有内容不同才重写，因此 `init` 可以重复执行。
+生成目录、配置、一个布局槽位（`_layouts/head.jinja`）、一个 include、一个数据文件和
+五个 Markdown 页面。站点由内置主题渲染，因此开箱即有文档骨架、样式表与 SEO 标签；
+这个槽位演示如何只增加其中一块，而不替换整个骨架。只有内容不同才重写，因此 `init`
+可以重复执行。
 
 ## clean
 
