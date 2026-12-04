@@ -72,6 +72,7 @@ Set `FUS_DEBUG=1` to print build stage names while developing.
 | Use another config file | `build --config custom.yaml` |
 | Include drafts | `build --drafts` |
 | Switch the default template engine | `templateEngine: liquid` in the config |
+| Own the built-in theme's files | `theme eject`, then edit `themes/fus` |
 | Start over | `clean`, then `build` |
 | Keep the built site after cleaning | copy `_site/` before `clean` |
 

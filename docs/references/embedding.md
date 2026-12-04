@@ -68,6 +68,8 @@ let result = @fus.build_site_with(
 | --- | --- |
 | Run a build | `build_site`, `build_site_with` |
 | Drive the CLI from code | `parse_command`, `parse_options`, `dispatch`, `help` |
+| Write the theme as files | `eject_theme` |
+| Resolve page metadata | `seo_of`, `Seo::to_json` |
 | Load configuration only | `load_config`, `load_config_with`, `Config::source_path`, `output_path` |
 | Validate without writing | `check_site`, `check_site_with`, `CheckReport` |
 | Render Markdown | `render_markdown` |
@@ -109,7 +111,7 @@ Liquid files need the engine to see them: register layouts and includes with
 | `engine` | `TemplateEnv`, `TemplateEngine`, filters |
 | `content` | `ContentRegistry`, `render_body` |
 | `config` | `Config` and loading |
-| `build` | Pipeline, collections, plugins, cache |
+| `build` | Pipeline, collections, plugins, cache, theme resolution, `seo_of` |
 | `check` | Validation |
 | `cli` | Command table: `parse_command`, `parse_options`, `dispatch` |
 | `serve` | HTTP server and file watcher |

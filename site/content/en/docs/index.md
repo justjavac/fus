@@ -48,8 +48,9 @@ cd my-site
 fus run --port 8000
 ```
 
-`init` writes a working site: a Jinja layout, an include, a data file, Markdown
-pages with pagination and a stylesheet. `run` builds once, serves the output
+`init` writes a working site: one layout slot, an include, a data file and
+Markdown pages with pagination. The document shell, the stylesheet and the SEO
+tags come from the built-in theme. `run` builds once, serves the output
 directory and watches for changes:
 
 ```text
@@ -93,30 +94,26 @@ config as `config`. `plugins` writes `sitemap.xml`, `robots.txt`, `llms.txt` and
 `llms-full.txt` alongside your pages. See [Configuration](configuration/) for
 every key.
 
-## 4. Add a layout and an include
+## 4. Add a slot and an include
 
-`_layouts/base.jinja` wraps every page. `{{ body }}` is the rendered page;
-`page` holds front matter and derived values such as `page.url`, `page.lang`,
-`page.langs`, `page.strings` and the top-level `pagination` object.
+The built-in theme already wraps every page in its `base` layout: `<html>`, a
+`<head>` with canonical, Open Graph and JSON-LD, a header, a footer, the
+pagination links and the stylesheet. You add to it rather than replacing it —
+`_layouts/head.jinja` is the slot for extra `<head>` tags:
 
 {% raw %}
 ```jinja
-<!doctype html>
-<html lang="{{ page.lang or 'en' }}">
-<head>
-  <meta charset="utf-8">
-  <title>{{ page.title }} · {{ site.title }}</title>
-  <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-  {% include "header.jinja" %}
-  <main>{{ body }}</main>
-</body>
-</html>
+{% if data.site.author %}<meta name="author" content="{{ data.site.author }}">
+{% endif %}
+<link rel="alternate" type="application/rss+xml" href="{{ page.root | safe }}/feed.xml">
 ```
 {% endraw %}
 
-`_includes/header.jinja` can render the language switcher from `page.langs`:
+`{% raw %}{{ body }}{% endraw %}` is the rendered page, available to layouts.
+`page` holds front matter and derived values such as `page.url`, `page.lang`,
+`page.langs`, `page.strings` and `page.root`; the top-level `pagination` object
+appears on paginated pages. `_includes/header.jinja` can render the language
+switcher from `page.langs`:
 
 {% raw %}
 ```jinja
@@ -127,6 +124,11 @@ every key.
 </nav>
 ```
 {% endraw %}
+
+Writing `_layouts/base.jinja` replaces the whole shell, `<head>` included. If you
+want that much control, start from `fus theme eject` and edit the copy: it reads
+`page.seo`, so canonical, Open Graph and JSON-LD keep working. See
+[Themes](theme/).
 
 ## 5. Add data
 

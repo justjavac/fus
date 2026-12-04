@@ -24,16 +24,17 @@ The current supported surface is in [formats.md](formats.md).
   `base.jinja`, `post.jinja` and `static/style.css`. Those files silently
   replaced the compiled theme, so a fresh project had no canonical link, Open
   Graph tags, JSON-LD or theme stylesheet — the very output 0.1.5 added. The
-  scaffold now sets `theme: fus` and writes one `_layouts/head.jinja`, which
-  adds a tag to a slot without taking over the document. A site that wants the
-  old shape still just writes `_layouts/base.jinja`.
+  scaffold now uses the built-in theme and writes one `_layouts/head.jinja`,
+  which adds a tag to a slot without taking over the document. A site that wants
+  the old shape still just writes `_layouts/base.jinja`.
 
 ## Recently done (0.1.5)
 
-- **The examples show both sides of `new`.** `examples/sample` is the site the
+- **The example site lives in `examples/`.** `examples/sample` is the site the
   docs point at; `examples/fresh` is the byte-for-byte output of `fus new`, and
   CI re-scaffolds into a temporary directory and diffs it, so the two cannot
-  drift apart again.
+  drift apart. Both are scaffold output — the check is what keeps `init` and the
+  committed copy identical.
 - **Build order is lexicographic, and feeds read as timelines.** Sorting strings
   with `Array::sort()` orders by length, so `b.md` came before `aa.md` and every
   generator repeated that order. `collect_files` now compares character by

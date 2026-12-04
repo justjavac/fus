@@ -28,6 +28,13 @@ translation (plus `x-default`), Open Graph and Twitter tags, and a JSON-LD block
 all from `page.*` and `site.*`, so a site with no layouts of its own still gets
 them. Replace `base` and the whole `<head>` is yours.
 
+A replacement shell does not have to rebuild those rules. The build resolves
+them once and exposes them to layouts as `page.seo` — `title`, `description`,
+`canonical`, `og_type`, `og_title`, `og_locale`, `json_ld` and `alternates` — so
+a custom `base.jinja`, including the copy `fus theme eject` writes, prints the
+same tags. An empty string means "not available": without `site.url`, both
+`canonical` and `json_ld` are empty.
+
 Enable the file outputs in `fus.config.yaml`:
 
 ```yaml

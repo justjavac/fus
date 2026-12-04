@@ -136,6 +136,11 @@ Writes the compiled theme as files: `_layouts/base.jinja`, `_layouts/post.jinja`
 theme and the copy does not change with it. To upgrade, eject into an empty
 directory and `diff -r`.
 
+`DIR` is positional and has to follow `eject`; flags come after it. So
+`fus theme eject my-theme --root site` writes `site/my-theme`, while
+`fus theme eject --root site my-theme` sees `--root` where the target belongs,
+writes the default `site/themes/fus`, and ignores `my-theme`.
+
 An existing non-empty target is left alone; `--force` overwrites it. The copy
 renders the same HTML as the compiled theme because `base.jinja` reads
 `page.seo`, which the build fills with the canonical URL, Open Graph values and
@@ -173,7 +178,7 @@ fus help check
 | `--dest DIR` | config `dest` | build, run, serve, check, clean | Output directory override |
 | `--config FILE` | `fus.config.yaml` | build, run, serve, check, clean | Config file override; `.json` also accepted |
 | `--port N` | `8000` | run, serve | HTTP listen port |
-| `--force` | off | build, run, serve | Ignore the incremental cache |
+| `--force` | off | build, run, serve, theme eject | Ignore the incremental cache; for `theme eject`, overwrite the target |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
 | `--output` | off | clean | Remove only the output directory |
 | `--cache` | off | clean | Remove only `.fus-cache` |
@@ -187,7 +192,11 @@ command line receives an empty value, so place values after their flags.
 | Command | Exit status |
 | --- | --- |
 | `check` | `1` when an error was found, `0` otherwise |
-| everything else | `0`; build problems are printed rather than raised |
+| `theme eject` | `1` when the target already has files and `--force` is absent |
+| `clean` | `1` when `dest` resolves to the site root, `0` otherwise |
+| `build`, `run`, `serve` | `1` when the configuration file is missing, empty or unparsable, `0` otherwise; other build problems are printed rather than raised |
+| `init` | `0` |
+| unknown command | `1`, after printing the command list |
 
 When a build appears to succeed but the output looks wrong, run `check` first,
 then read [troubleshooting.md](troubleshooting.md).

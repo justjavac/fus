@@ -46,8 +46,9 @@ cd my-site
 fus run --port 8000
 ```
 
-`init` 会写出一个可运行的站点：Jinja 布局、include、数据文件、带分页的 Markdown
-页面和样式表。`run` 先构建，再托管输出目录并监听文件变化：
+`init` 会写出一个可运行的站点：一个布局槽位、一个 include、一个数据文件，以及带分页的
+Markdown 页面。文档外壳、样式表与 SEO 标签来自内置主题。`run` 先构建，再托管输出目录并
+监听文件变化：
 
 ```text
 Built 5 pages, 1 paginated, 1 assets in 2 ms (7 writes, 0 cached)
@@ -89,30 +90,23 @@ i18n:
 `plugins` 会和页面一起写出 `sitemap.xml`、`robots.txt`、`llms.txt` 与
 `llms-full.txt`。全部配置项见[配置](configuration/)。
 
-## 4. 添加布局与 include
+## 4. 添加槽位与 include
 
-`_layouts/base.jinja` 包住每个页面。`{{ body }}` 是渲染后的正文；`page` 里是 front
-matter 与派生值，例如 `page.url`、`page.lang`、`page.langs`、`page.strings`，以及顶层的
-`pagination` 对象。
+内置主题已经用 `base` 包住每个页面：`<html>`、带 canonical、Open Graph 与 JSON-LD 的
+`<head>`、页头、页脚、分页链接和样式表。你要做的是往上加，而不是整个替换——
+`_layouts/head.jinja` 就是加 `<head>` 标签的槽位：
 
 {% raw %}
 ```jinja
-<!doctype html>
-<html lang="{{ page.lang or 'en' }}">
-<head>
-  <meta charset="utf-8">
-  <title>{{ page.title }} · {{ site.title }}</title>
-  <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-  {% include "header.jinja" %}
-  <main>{{ body }}</main>
-</body>
-</html>
+{% if data.site.author %}<meta name="author" content="{{ data.site.author }}">
+{% endif %}
+<link rel="alternate" type="application/rss+xml" href="{{ page.root | safe }}/feed.xml">
 ```
 {% endraw %}
 
-`_includes/header.jinja` 可以用 `page.langs` 渲染语言切换器：
+`{% raw %}{{ body }}{% endraw %}` 是布局里可用的渲染后正文。`page` 里是 front matter 与派生值，例如
+`page.url`、`page.lang`、`page.langs`、`page.strings`、`page.root`；分页页上还有顶层的
+`pagination` 对象。`_includes/header.jinja` 可以用 `page.langs` 渲染语言切换器：
 
 {% raw %}
 ```jinja
@@ -123,6 +117,10 @@ matter 与派生值，例如 `page.url`、`page.lang`、`page.langs`、`page.str
 </nav>
 ```
 {% endraw %}
+
+写 `_layouts/base.jinja` 会替换整个外壳，包括 `<head>`。确实要这层控制时，从
+`fus theme eject` 生成的副本改起：它读 `page.seo`，canonical、Open Graph 与 JSON-LD
+仍然有效。见[主题](theme/)。
 
 ## 5. 添加数据
 

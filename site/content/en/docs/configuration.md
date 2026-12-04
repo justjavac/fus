@@ -39,7 +39,7 @@ every common key explicitly so the table below has a reference point.
 | `assetBase` | string | `""` | Prefix for static asset URLs (CSS, JS, icons), e.g. `/fus` |
 | `theme` | string | `fus` | Theme name (`themes/<name>`), path, or `none` for no theme; see [Themes](../theme/) |
 | `globals` | map | `{}` | Extra globals; `globals.config` holds the raw config |
-| `srcDir` | string | `.` | Root scanned for pages and data |
+| `srcDir` | string | `content` | Directory scanned for pages and data |
 | `dest` | string | `_site` | Output directory |
 | `layouts` | string | `_layouts` | Layout directory |
 | `includes` | string | `_includes` | Include directory |
@@ -51,7 +51,7 @@ every common key explicitly so the table below has a reference point.
 | `paginate` | int | `0` | Default page size for archive pages |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | Extensions treated as pages |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | Prefixes skipped while scanning |
-| `plugins` | array | `[]` | Built-in output plugins |
+| `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | Generators to run; `[]` turns them all off, `minify` is opt-in |
 | `i18n` | map | — | Languages of a multi-language site |
 
 ## Order of precedence
@@ -60,7 +60,10 @@ every common key explicitly so the table below has a reference point.
 2. The configuration file
 3. Command-line flags (`--dest`, `--config`, `--force`, `--drafts`, `--quiet`)
 
-A missing configuration file is not an error: the defaults are used.
+The file itself is required: `build`, `check`, `serve` and `run` stop with an
+error when it is missing, empty or unparsable. Every key inside it has a
+default, so a file with a `site:` block next to a `content/` directory is a
+complete site.
 
 ## Permalinks
 
@@ -79,17 +82,25 @@ site template with its own `permalink` front matter.
 
 ## Built-in plugins
 
-`plugins` is a whitelist of output writers compiled into the binary. Fus has no
-third-party plugin registry and does not load code at build time.
+Plugins are output writers compiled into the binary. Fus has no third-party
+plugin registry and does not load code at build time.
+
+All of them run by default except `minify`, so `plugins` narrows that set;
+`plugins: []` turns every generator off.
 
 | Name | Output |
 | --- | --- |
 | `sitemap` | `sitemap.xml`, using `site.url` |
 | `rss` / `feed` | `feed.xml` (RSS 2.0) |
 | `jsonfeed` | `feed.json` (JSON Feed 1.1) |
-| `robots` | `robots.txt`; the sitemap line is added when `sitemap` is enabled |
+| `robots` | `robots.txt`; the sitemap line is added when `sitemap` runs and `site.url` is set |
 | `llms` | `llms.txt` (plain-text index) and `llms-full.txt` (raw page bodies) |
-| `minify` | Collapse whitespace in `.html`, leaving `<pre>` intact |
+| `minify` | Collapse whitespace in `.html`, leaving `<pre>` intact; opt-in, because it rewrites every page |
+
+Two situations write nothing, and both are reported. A file the site already
+publishes under the same name wins — `static/robots.txt` is served as written
+and the `robots` plugin is skipped. And without `site.url`, `sitemap`, `rss` and
+`jsonfeed` are skipped, because they are built from absolute links.
 
 ## Language settings
 

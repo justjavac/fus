@@ -34,7 +34,7 @@ Run everything from the module root.
 | Build the CLI | `moon build --target native --release` → `_build/native/release/build/fus/fus.exe` |
 | Run a command | `moon run src/fus -- check --root examples/sample` |
 | Build the sample site | `moon run src/fus -- build --root examples/sample` (7 writes, then 0 writes / 6 cached) |
-| Eject the theme | `moon run src/fus -- theme eject --root examples/sample` → writes `themes/fus`, must render the same pages |
+| Eject the theme | `moon run src/fus -- theme eject _build/theme-check --root examples/sample` → 9 files under an ignored path (the DIR must follow `eject`, before flags); ejecting into `examples/sample/themes/` would change what that site builds |
 | Packaging sanity | `moon package --list` |
 
 `FUS_DEBUG=1` prints each build stage. A second build of an unchanged site must
@@ -53,10 +53,10 @@ src/
 ├── engine/            TemplateEnv, TemplateEngine, Jinja + Liquid, filters
 ├── content/           ContentRegistry: page format → HTML
 ├── config/            Config struct, file discovery, normalisation
-├── theme/             the built-in theme: .mtpl layouts compiled by justjavac/template
+├── theme/             built-in theme: compiled .mtpl layouts + the eject copy
 ├── build/             model/scan/collections/cache/plugins/site/theme
 ├── check/             read-only validation (CheckReport)
-├── cli/               parse_command, dispatch, init/build/check/clean, help
+├── cli/               parse_command, dispatch, init/build/check/clean/eject, help
 ├── fus/               main only: dispatch + serve, nothing else
 ├── serve/             HTTP server + watcher
 ├── site_test.mbt      black-box tests of the facade
@@ -75,11 +75,11 @@ i18n      -> core
 markdown  -> core, highlight
 engine    -> core, formats, markdown
 content   -> engine, formats, markdown
-config    -> content, core, engine, formats, theme
+config    -> content, core, engine, formats, i18n, theme
 theme     -> core, justjavac/template
 build     -> config, content, core, engine, formats, i18n, theme
-check     -> build, config, content, core, formats
-cli       -> build, check, config, core
+check     -> build, config, content, core, formats, theme
+cli       -> build, check, config, core, theme
 serve     -> build, config, core
 fus       -> cli, serve
 ```
@@ -209,7 +209,7 @@ so a test or embedder passes `["fus", "check"]`, not `["check"]`.
 | `README.mbt.md` | the MoonBit ecosystem: short overview, quick start; this is the `moon.mod` readme | English |
 | `docs/i18n/README.<lang>.md` | the same page for other languages, named by BCP 47 tag (`README.zh-CN.md`) | as named |
 | `docs/SKILL.md` | agents: index of the manual | English |
-| `docs/references/*.md` | deep chapters: commands, config, content, templates, collections, plugins, caching, serve, extending, embedding, troubleshooting, roadmap | English |
+| `docs/references/*.md` | deep chapters: overview, operations, formats, commands, configuration (including themes and slots), caching, serve, troubleshooting, content, templates, collections, i18n, plugins, extending, embedding, roadmap | English |
 | `src/*/README.mbt.md` | one short page per package: what it owns, its public surface, where it sits in the pipeline (`src/fus/README.md` for the main package) | English |
 
 `README.md` is the English page GitHub renders at the repository root.

@@ -1,6 +1,6 @@
 ---
 name: fus
-description: Build, run, check, serve, clean and debug Fus static sites from the command line. Use when creating a new site, running builds, validating a site, changing fus.config.yaml or fus.config.toml, writing Markdown/front matter and Jinja or Liquid templates, checking which template or file formats are supported, adding a data format, page format or template engine, setting up collections or pagination, enabling plugins, interpreting the incremental cache, or troubleshooting a Fus build.
+description: Build, run, check, serve, clean and debug Fus static sites from the command line. Use when creating a new site, running builds, validating a site, changing fus.config.yaml or fus.config.toml, writing Markdown/front matter and Jinja or Liquid templates, customizing, overriding or ejecting the built-in theme, checking which template or file formats are supported, adding a data format, page format or template engine, setting up collections or pagination, enabling plugins, interpreting the incremental cache, or troubleshooting a Fus build.
 ---
 
 # Fus CLI manual
@@ -45,10 +45,11 @@ Each chapter is one file in `references/`.
 | Chapter | What it holds |
 | --- | --- |
 | [Content and front matter](references/content.md) | Directories, front matter fields, permalink placeholders, drafts |
-| [Templates](references/templates.md) | Tags, expressions, filters, layouts, includes and escaping |
+| [Templates](references/templates.md) | Tags, expressions, filters, page fields, layouts, includes, escaping |
+| [Themes and slots](references/configuration.md#themes) | Built-in theme, resolution order, `base`/`post`, five slots, `theme eject` |
 | [Collections and pagination](references/collections.md) | `collections.*`, data files, `paginate` and `pagination` |
 | [Multi-language sites](references/i18n.md) | `i18n` config, language directories, `page.strings`, switchers |
-| [Plugins](references/plugins.md) | `sitemap`, `rss`, `jsonfeed`, `robots`, `llms`, `minify` |
+| [Plugins](references/plugins.md) | `sitemap`, `rss`, `jsonfeed`, `robots`, `llms` on by default; `minify` opt-in; overrides, collisions, `site.url` |
 
 ### Extending
 
@@ -101,7 +102,11 @@ Rules that hold for every task:
 | Delete output or reset the cache | [commands.md](references/commands.md#clean), [caching.md](references/caching.md) |
 | A config key or site metadata | [configuration.md](references/configuration.md) |
 | A page URL or front matter field | [content.md](references/content.md) |
-| A template tag or filter | [templates.md](references/templates.md) |
+| A template tag, filter or page field | [templates.md](references/templates.md) |
+| To change or override the built-in theme | [configuration.md](references/configuration.md#themes) |
+| To edit the whole shell or own the theme files | [commands.md](references/commands.md#theme-eject), [templates.md](references/templates.md#metadata-in-layouts) |
+| A `<head>` tag: analytics, fonts, verification | [configuration.md](references/configuration.md#shell-slots) |
+| Canonical, `hreflang` or JSON-LD in a layout | [templates.md](references/templates.md#metadata-in-layouts) |
 | Which engine or file format is supported | [formats.md](references/formats.md) |
 | A new data format, page format or template engine | [extending.md](references/extending.md) |
 | A blog index or tag pages | [collections.md](references/collections.md) |
@@ -121,5 +126,8 @@ Rules that hold for every task:
 | collection | Named, sorted list of pages derived from front matter |
 | permalink | Template for a page's public URL |
 | manifest | `.fus-cache/manifest.json`, the incremental cache index |
+| theme | Layouts, includes, data and static defaults; `fus` is compiled into the binary |
+| slot | A named fragment of the compiled `base` — `head`, `header`, `menu`, `footer`, `pagination` — that a site file can replace |
+| eject | Copy the compiled theme into `themes/<name>` as editable, manually synced files |
 | engine | Template engine: `minijinja` (Jinja2 syntax, the default) or `liquid`, chosen per file by extension |
 | registry | A public table of parsers, page formats or engines; pass it to `build_site_with` instead of editing the pipeline |

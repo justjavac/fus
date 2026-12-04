@@ -6,8 +6,7 @@ Where files go, which fields Fus reads, and how URLs are formed.
 
 | Directory | Default | Role |
 | --- | --- | --- |
-| Source root | `.` | Scanned for pages; override with `srcDir` |
-| `content/` | — | Conventional place for pages when `srcDir: content` |
+| Source root | `content` | Scanned for pages and data; override with `srcDir`, including `srcDir: .` to root the site at its own directory |
 | `_layouts/` | `_layouts` | Layout templates |
 | `_includes/` | `_includes` | Templates used by `include` |
 | `_data/` | `_data` | YAML/JSON/TOML/INI/Markdown data files |
@@ -59,8 +58,11 @@ matter is still a page; its data contains just the url and derived fields.
 | `draft` | `true` excludes the page unless `--drafts` is used |
 | `skipCollection` | `true` keeps the page out of all collections |
 | `permalink` | Overrides the site permalink for this page |
+| `paginationLinks` | `false` keeps the built-in prev/next links off a listing that draws its own |
 
-Other keys are preserved and available as `page.<key>` in templates.
+Other keys are preserved and available as `page.<key>` in templates. The build
+adds `url`, `src`, `slug`, `path`, `dir`, `lang`, `base`, `root`, `date` and the
+collection fields on top; [templates.md](templates.md#page-fields) lists them.
 
 ## Permalinks
 

@@ -28,6 +28,12 @@ Open Graph と Twitter のタグ、そして JSON-LD ブロックを出力しま
 `page.*` と `site.*` から作るので、独自レイアウトのないサイトでもそのまま入ります。
 `base` を置き換えた時点で `<head>` はすべて自分の責任です。
 
+置き換えた `base` で同じ規則を書き直す必要はありません。ビルドが一度だけ解決し、
+`page.seo` としてレイアウトに渡します——`title`、`description`、`canonical`、
+`og_type`、`og_title`、`og_locale`、`json_ld`、`alternates`。`fus theme eject` が
+書く `base.jinja` も同じタグを出力します。空文字は「利用できない」の意味で、
+`site.url` がないと `canonical` と `json_ld` は空になります。
+
 ファイル出力は `fus.config.yaml` で有効にします。
 
 ```yaml

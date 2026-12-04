@@ -28,6 +28,10 @@ extensionless include names. A single site can mix both, page by page.
 Every Jinja expression is HTML-escaped unless marked safe. `body` and `content`
 are already safe: the engine injects the wrapped page as trusted markup.
 
+Escaping also turns `/` into `&#x2f;`. That is harmless in text and wrong in a
+URL, so a path assembled in a template — `{{ page.root | safe }}/style.css`,
+`{{ post.url | safe }}` — must be marked safe.
+
 ## Tags
 
 | Tag | Example |
@@ -140,7 +144,84 @@ Liquid does not escape output; values are inserted verbatim.
 | `site.*` | everywhere | The `site:` configuration block |
 | `config.*` | everywhere | The whole configuration document |
 | `data.*` | everywhere | Parsed `_data` files |
-| `page.*` | everywhere | Current page data, `url`, `src`, `slug`, `date`, `tags` |
+| `page.*` | everywhere | Front matter merged with the derived fields below |
+| `strings.*` | everywhere | Translation catalogue, the flat form of `page.strings` |
 | `collections.*` | everywhere | Derived page lists, e.g. `collections.blog` |
 | `pagination.*` | pages with `paginate` | `page`, `size`, `total`, `total_pages`, `pages`, `prev`, `next` |
+| `page.seo` | layouts | Canonical URL, Open Graph values and JSON-LD resolved by the build |
 | `body`, `content` | layouts | The wrapped page as trusted HTML |
+
+## Page fields
+
+Front matter is merged into `page`, and the build fills in the fields below. A
+value you write wins when the field has a front-matter source — `date`, `slug`,
+`collection`, `category` — while `url`, `src`, `file`, `path`, `dir`, `lang`,
+`base` and `root` are always computed from the site layout.
+
+| Field | Example | Meaning |
+| --- | --- | --- |
+| `page.url` | `/blog/hello/` | Site-relative URL, derived from the permalink |
+| `page.src` | `blog/hello.md` | Source path relative to `srcDir` |
+| `page.file` | `hello.md` | Source file name |
+| `page.slug` | `hello` | Slug of the file name, or the `slug` field |
+| `page.path` | `blog/hello` | Source path without extension |
+| `page.dir` | `blog` | Directory holding the source |
+| `page.lang` | `zh` | Language code; empty on a single-language site |
+| `page.base` | `/zh` | Language prefix; empty for the default language |
+| `page.root` | `/repo` | `assetBase`, for stylesheets and images |
+| `page.date` | `2026-12-01` | The `date` field, else a date in the file name |
+| `page.collection` | `blog` | Collection name, defaulting to the directory |
+| `page.category` | `blog` | `category`, else `collection`, else `posts` |
+| `page.tags` | `["moonbit"]` | Tag array |
+| `page.draft` | `false` | Draft flag |
+| `page.strings` | `{nav: {home: 首页}}` | Translation catalogue for `page.lang` |
+| `page.langs`, `page.translations` | array | Translations of this page; see [i18n.md](i18n.md) |
+
+Two of them are easy to hard-code by accident:
+
+- `page.base` carries the language prefix — use it for links to other pages.
+- `page.root` carries `assetBase` — use it for `style.css` and images, so a site
+  deployed under a sub-path still resolves them.
+
+Both need `| safe`: escaping turns every `/` into `&#x2f;`, so
+`{{ page.root | safe }}/style.css` is correct and `{{ page.root }}/style.css`
+writes a path no browser resolves ([Output](#output)).
+
+## Metadata in layouts
+
+The built-in `base` writes canonical, `hreflang`, Open Graph and JSON-LD from
+`page.seo`. A layout sees the same object, so a replacement shell — including
+one written by `fus theme eject` — reuses the rules instead of reimplementing
+them:
+
+```jinja
+<title>{{ page.seo.title }}</title>
+<link rel="canonical" href="{{ page.seo.canonical | safe }}">
+{% for alternate in page.seo.alternates %}
+<link rel="alternate" hreflang="{{ alternate.code }}" href="{{ alternate.url | safe }}">
+{% endfor %}
+<script type="application/ld+json">{{ page.seo.json_ld | safe }}</script>
+```
+
+| Field | Contents |
+| --- | --- |
+| `title` | `page.title · site.title`, else the site title, else `Home` |
+| `description` | `page.description`, or empty |
+| `canonical` | `site.url` + `page.url`; empty when `site.url` is unset |
+| `site_title` | `site.title`, or `Home` |
+| `og_type` | `article` on a dated page that is not the home page, else `website` |
+| `og_title` | Page title, else the site title |
+| `og_locale` | `en_US`, `zh_CN`, `zh_TW`, `ja_JP`, `ko_KR`; other codes stay as written |
+| `json_ld` | One JSON-LD document, or empty without `site.url` |
+| `alternates` | `[{code, url}]` for real translations plus `x-default`; empty without `site.url` or with only one language |
+
+`page.seo` belongs to layouts. A page body is rendered before the shell, so
+`page.seo` is not set there — read `page.*` and `site.*` instead. Empty values
+are `""` rather than missing, so `{% if page.seo.canonical %}` is the test for
+"this site has an absolute URL". `json_ld` is a string, not an object: print it
+with `| safe` inside `<script type="application/ld+json">`, exactly once.
+
+`fus theme eject` writes a `base.jinja` that reads exactly these fields, so a
+copy renders the same `<head>` as the compiled shell. See
+[configuration.md](configuration.md#themes) for how a shell is chosen, and
+[plugins.md](plugins.md) for `sitemap`, `robots` and `llms`.

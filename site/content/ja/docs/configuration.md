@@ -39,7 +39,7 @@ plugins: [sitemap, robots]
 | `assetBase` | string | `""` | 静的アセット URL（CSS、JS、アイコン）の接頭辞。例: `/fus` |
 | `theme` | string | `fus` | テーマ名（`themes/<name>`）、パス、またはテーマなしの `none`。[テーマ](../theme/)を参照 |
 | `globals` | map | `{}` | 追加のグローバル値。`globals.config` に生の設定が入る |
-| `srcDir` | string | `.` | ページとデータを走査するルート |
+| `srcDir` | string | `content` | ページとデータを走査するディレクトリ |
 | `dest` | string | `_site` | 出力ディレクトリ |
 | `layouts` | string | `_layouts` | レイアウトのディレクトリ |
 | `includes` | string | `_includes` | include のディレクトリ |
@@ -51,7 +51,7 @@ plugins: [sitemap, robots]
 | `paginate` | int | `0` | アーカイブページの既定の件数 |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | ページとして扱う拡張子 |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | 走査時に飛ばす接頭辞 |
-| `plugins` | array | `[]` | 組み込みの出力プラグイン |
+| `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | 実行する生成器。`[]` ですべて停止、`minify` は明示的に有効化 |
 | `i18n` | map | — | 多言語サイトの言語 |
 
 ## 優先順位
@@ -60,7 +60,9 @@ plugins: [sitemap, robots]
 2. 設定ファイル
 3. コマンドラインのフラグ（`--dest`、`--config`、`--force`、`--drafts`、`--quiet`）
 
-設定ファイルがなくてもエラーにはならず、既定値が使われます。
+設定ファイル自体は必須です。存在しない、空、または解析できないときは `build`、
+`check`、`serve`、`run` がエラーで終了します。中のキーにはすべて既定値があるので、
+`site:` ブロックと `content/` ディレクトリがあれば完全なサイトになります。
 
 ## Permalink
 
@@ -79,17 +81,25 @@ plugins: [sitemap, robots]
 
 ## 組み込みプラグイン
 
-`plugins` はバイナリに組み込まれた出力ライターの許可リストです。Fus にサードパーティ
+`plugins` はバイナリに組み込まれた出力ライターの一覧です。Fus にサードパーティ
 のプラグイン登録はなく、ビルド時にコードを読み込むこともありません。
+
+`minify` 以外はすべて既定で動くので、`plugins` はその集合を狭めるために使います。
+`plugins: []` ですべての生成器を止められます。
 
 | 名前 | 出力 |
 | --- | --- |
 | `sitemap` | `sitemap.xml`。`site.url` を使う |
 | `rss` / `feed` | `feed.xml`（RSS 2.0） |
 | `jsonfeed` | `feed.json`（JSON Feed 1.1） |
-| `robots` | `robots.txt`。`sitemap` が有効なときだけ sitemap 行を足す |
+| `robots` | `robots.txt`。`sitemap` が動き、`site.url` があるときだけ sitemap 行を足す |
 | `llms` | `llms.txt`（プレーンテキストの索引）と `llms-full.txt`（生の本文） |
-| `minify` | `.html` の空白を詰める。`<pre>` の中身はそのまま |
+| `minify` | `.html` の空白を詰める。`<pre>` の中身はそのまま。すべてのページのバイトを書き換えるため明示的に有効化する |
+
+ファイルが書かれない状況が二つあり、いずれも報告されます。サイトが同じ名前のファイルを
+すでに公開している場合——`static/robots.txt` はそのまま出力され、`robots` プラグインは
+スキップされます。そして `site.url` がない場合、`sitemap`、`rss`、`jsonfeed` は絶対リンクに
+依存するためスキップされます。
 
 ## 言語の設定
 

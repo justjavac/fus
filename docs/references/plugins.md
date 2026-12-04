@@ -1,10 +1,16 @@
 # Plugins
 
-Plugins are enabled by name in the configuration; there are no external
-plugin packages.
+Plugins are the generators that write extra files from the finished page set.
+There are no external plugin packages: a name is either built in or ignored.
+
+Every generator except `minify` runs by default, so a site that configures
+nothing still publishes what a static site is expected to publish. `plugins`
+narrows that set:
 
 ```yaml
-plugins: [sitemap, rss, robots, jsonfeed, llms, minify]
+plugins: [sitemap, robots]   # only these two
+plugins: []                  # no generator at all
+plugins: [sitemap, rss, robots, jsonfeed, llms, minify]   # the default set plus minify
 ```
 
 Plugin outputs are written after pages and assets, and each file goes through
@@ -12,12 +18,38 @@ the same "write only if changed" check.
 
 | Name | Output | Notes |
 | --- | --- | --- |
-| `sitemap` | `sitemap.xml` | One `<loc>` per non-paginated page, in path order; uses `site.url` and `date` |
-| `rss` or `feed` | `feed.xml` | RSS 2.0; articles only, newest first, so pages whose source file is `index.*` (home, archives) are skipped |
-| `jsonfeed` | `feed.json` | JSON Feed 1.1 with urls and summaries, newest first |
-| `robots` | `robots.txt` | `Allow: /`, plus a Sitemap line using `site.url` when `sitemap` is enabled too |
-| `llms` | `llms.txt`, `llms-full.txt` | Plain-text index grouped by docs/blog/pages, plus raw markdown bodies for LLM retrieval |
-| `minify` | in-place | Strips redundant whitespace from generated `.html` |
+| `sitemap` | `sitemap.xml` | One `<loc>` per non-paginated page, in path order; needs `site.url` |
+| `rss` or `feed` | `feed.xml` | RSS 2.0; articles only, newest first, so pages whose source file is `index.*` (home, archives) are skipped; needs `site.url` |
+| `jsonfeed` | `feed.json` | JSON Feed 1.1 with urls and summaries, newest first; needs `site.url` |
+| `robots` | `robots.txt` | `Allow: /`, plus a Sitemap line when `sitemap` runs and `site.url` is set |
+| `llms` | `llms.txt`, `llms-full.txt` | Plain-text index grouped by docs/blog/pages, plus raw markdown bodies for LLM retrieval; site-relative links when `site.url` is absent |
+| `minify` | in-place | Strips redundant whitespace from generated `.html`; opt-in, because it rewrites every page's bytes |
+
+## When a generator writes nothing
+
+Two situations produce no file, and both are reported rather than silent.
+
+**The site already publishes that path.** Generators run last, so a file of the
+same name coming from `static/` — or from any non-page file under `srcDir` —
+wins, and the generator is skipped. A `static/robots.txt` is served as written;
+it is never replaced by the plugin's `Allow: /`. The build prints
+
+```
+plugin output skipped: the site already writes robots.txt. Rename the site file, or drop that plugin from `plugins`.
+```
+
+and `fus check` names the colliding file before anything is written.
+
+**`site.url` is missing.** `sitemap`, `rss`/`feed` and `jsonfeed` build absolute
+links, and a sitemap of relative URLs is invalid, so they are skipped. When the
+site named such a generator in `plugins`, the build and `check` both say so:
+
+```
+sitemap.xml, feed.xml not written: they need `site.url`. Set it in the configuration to publish absolute links.
+```
+
+The default set stays quiet here: a site with no public URL — a preview, an
+intranet build — is not broken for having no sitemap.
 
 ## Overriding a generator
 
@@ -58,7 +90,8 @@ turns `/` into `&#x2f;`. The plain-text files (`robots.txt`, `llms.txt`) need it
 for `&` as well. `jsonfeed` has no template — it is a JSON serializer, not a
 document.
 
-`fus check` warns when a generator template exists but its plugin is not enabled.
+`fus check` warns when a generator template exists but its plugin is not
+enabled — which now only happens when `plugins` excludes that generator.
 
 ## Site metadata
 
@@ -71,25 +104,33 @@ site:
   url: https://example.com
 ```
 
-If `url` is absent it becomes an empty string, so links are relative. Set it
-before deploying if consumers expect absolute URLs.
+If `url` is absent it becomes an empty string: the sitemap and the feeds are
+skipped (see above), `robots.txt` drops its `Sitemap:` line, and `llms.txt` uses
+site-relative links. Set it before deploying if consumers expect absolute URLs.
 
 ## Minify details
 
-`minify` runs while each page is rendered, so a page is written once instead of
-being written and then rewritten. It preserves whitespace inside `<pre>`,
-`<textarea>`, `<script>` and `<style>` blocks: code samples keep their layout and
-two JavaScript statements never get joined onto one line. It does not minify CSS
-or JavaScript.
+`minify` is the one generator that is not on by default. It runs while each page
+is rendered, so a page is written once instead of being written and then
+rewritten. It preserves whitespace inside `<pre>`, `<textarea>`, `<script>` and
+`<style>` blocks: code samples keep their layout and two JavaScript statements
+never get joined onto one line. It does not minify CSS or JavaScript. Because it
+rewrites the bytes of every page, turning it on changes the output of an
+existing site and makes rendered HTML impossible to diff against a template —
+which is why a site opts in by name.
 
 ## Missing output
 
 If a plugin output does not appear:
 
-1. Confirm the name is in `plugins` and spelled exactly as in the table.
-2. Confirm there is at least one page that is not an `index` file for feeds.
-3. Check the build summary; a zero-write build may have reused existing files.
-4. Run `clean` then `build` to regenerate from scratch.
+1. Confirm the name is spelled exactly as in the table, and that `plugins` — if
+   present — still contains it.
+2. Confirm `site.url` is set, for `sitemap`, `rss`/`feed` and `jsonfeed`.
+3. Confirm the site does not already publish that path from `static/` or
+   `srcDir`; the build prints a line when it does.
+4. Confirm there is at least one page that is not an `index` file for feeds.
+5. Check the build summary; a zero-write build may have reused existing files.
+6. Run `clean` then `build` to regenerate from scratch.
 
 See [caching.md](caching.md) for incremental behaviour and
 [troubleshooting.md](troubleshooting.md) for other build checks.

@@ -48,8 +48,9 @@ cd my-site
 fus run --port 8000
 ```
 
-`init` はそのまま動くサイトを書き出します。Jinja レイアウト、include、データファイル、
-ページネーション付きの Markdown ページ、スタイルシートです。`run` は一度ビルドし、
+`init` はそのまま動くサイトを書き出します。レイアウトのスロット 1 つ、include、
+データファイル、ページネーション付きの Markdown ページです。文書の骨格、スタイルシート、
+SEO タグは内蔵テーマが提供します。`run` は一度ビルドし、
 出力ディレクトリを配信して、変更を監視します。
 
 ```text
@@ -94,29 +95,24 @@ i18n:
 `llms-full.txt` をページと一緒に書き出します。すべてのキーは[設定](configuration/)を
 参照してください。
 
-## 4. レイアウトと include を足す
+## 4. スロットと include を足す
 
-`_layouts/base.jinja` がすべてのページを包みます。`{{ body }}` が描画済みのページ、
-`page` が front matter と `page.url`、`page.lang`、`page.langs`、`page.strings` などの
-導出値、そして最上位に `pagination` オブジェクトがあります。
+内蔵テーマはすでに `base` で各ページを包んでいます。`<html>`、canonical・Open Graph・
+JSON-LD を書いた `<head>`、ヘッダー、フッター、ページネーションのリンク、スタイルシート
+まで揃っています。置き換えるのではなく足すのが基本で、`_layouts/head.jinja` が
+`<head>` にタグを足すスロットです。
 
 {% raw %}
 ```jinja
-<!doctype html>
-<html lang="{{ page.lang or 'en' }}">
-<head>
-  <meta charset="utf-8">
-  <title>{{ page.title }} · {{ site.title }}</title>
-  <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-  {% include "header.jinja" %}
-  <main>{{ body }}</main>
-</body>
-</html>
+{% if data.site.author %}<meta name="author" content="{{ data.site.author }}">
+{% endif %}
+<link rel="alternate" type="application/rss+xml" href="{{ page.root | safe }}/feed.xml">
 ```
 {% endraw %}
 
+`{% raw %}{{ body }}{% endraw %}` はレイアウトで使える描画済みのページ、`page` は front matter と
+`page.url`、`page.lang`、`page.langs`、`page.strings`、`page.root` などの導出値です。
+ページネーションのあるページでは最上位に `pagination` オブジェクトもあります。
 `_includes/header.jinja` は `page.langs` から言語切り替えを描けます。
 
 {% raw %}
@@ -128,6 +124,10 @@ i18n:
 </nav>
 ```
 {% endraw %}
+
+`_layouts/base.jinja` を書くと `<head>` を含む外側全体を置き換えます。そこまでの制御が
+要るときは `fus theme eject` のコピーから始めてください。`page.seo` を読むので、
+canonical、Open Graph、JSON-LD はそのまま動きます。[テーマ](theme/)を参照。
 
 ## 5. データを足す
 

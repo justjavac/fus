@@ -12,7 +12,10 @@ From lowest to highest precedence:
 2. Values in the configuration file
 3. CLI flags (`--dest`, `--config`, `--force`, `--drafts`, `--quiet`)
 
-If no config file exists, defaults are used and no error is raised.
+The file itself is required: `build`, `check`, `serve` and `run` stop with an
+error when it is missing, empty or unparsable, because the defaults of a file
+that is not there are a guess rather than a convention. Every key inside it has
+a default, so `site:` plus `content/` is a complete site.
 
 ## Keys
 
@@ -22,7 +25,7 @@ If no config file exists, defaults are used and no error is raised.
 | `assetBase` | string | `""` | Prefix for static asset URLs; exposed to templates as `page.root` |
 | `theme` | string | `fus` | Theme name (`themes/<name>`), path, or `none`; supplies default layouts, data and assets. See [themes](#themes) |
 | `globals` | map | `{}` | Extra globals; `globals.config` is set to the full config |
-| `srcDir` | string | `.` | Root scanned for pages and data |
+| `srcDir` | string | `content` | Directory scanned for pages and data |
 | `dest` | string | `_site` | Output directory |
 | `layouts` | string | `_layouts` | Layout directory |
 | `includes` | string | `_includes` | Include directory |
@@ -34,7 +37,7 @@ If no config file exists, defaults are used and no error is raised.
 | `paginate` | int | `0` | Default page size for archive pages |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | Extensions treated as pages |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | Path prefixes skipped while scanning |
-| `plugins` | array | `[]` | Built-in plugins to enable |
+| `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | Generators to run; the default set minus `minify`, and `[]` turns them all off |
 | `i18n` | map | — | Languages of a multi-language site; see [i18n.md](i18n.md) |
 
 `dest`, `dataDir` and the default ignore list are extended automatically so
@@ -94,12 +97,24 @@ name a layout, and both `fus build` and `fus check` say so: a page with no shell
 is a mistake far more often than an intention. Use `layout: none` (in front
 matter or as the config default) to keep a page raw on purpose.
 
+A theme directory may also ship its own `theme.yaml` (`.yml`, `.json`, `.ini` or
+even `fus.config.yaml`) with the same keys. It is merged underneath the site's
+file, so a theme can default `layout`, `permalink` or `templateEngine` and still
+lose to anything the site states explicitly.
+
 Pages that need no layout do not get one: a body that already opens with
 `<!doctype` or `<html>` is treated as a complete document and is never wrapped.
 
 Because layouts are addressed by name, a layout file in the site wins even when
 the default comes from the binary. The structural names are `base` (the document
 shell) and `post` (an article).
+
+The compiled theme is the default, not a black box: `fus theme eject` writes a
+copy into `themes/fus` for a site that wants to edit all of it
+([commands.md](commands.md#theme-eject)). That copy renders the same HTML
+because the build resolves the metadata once and exposes it as `page.seo`
+([templates.md](templates.md#metadata-in-layouts)), so the shell does not carry
+a second, drifting implementation of canonical URLs or JSON-LD.
 
 ### Shell slots
 
@@ -122,7 +137,7 @@ Two rules worth knowing:
 
 - `head` renders nothing by default. It is purely an injection point, so adding a
   script there does not take the `description` and `canonical` links away; `base`
-  emits those itself.
+  emits those itself from `page.seo`.
 - `pagination` renders only on a page that carries a `pagination` object (a
   listing with `paginate`). If the listing draws its own links, set
   `paginationLinks: false` in its front matter to keep the default out of the way.

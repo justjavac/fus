@@ -38,7 +38,7 @@ plugins: [sitemap, robots]
 | `assetBase` | string | `""` | 靜態資源 URL（CSS、JS、圖示）的前綴，例如 `/fus` |
 | `theme` | string | `fus` | 主題名稱（`themes/<name>`）、路徑，或 `none` 表示不用主題；見[主題](../theme/) |
 | `globals` | map | `{}` | 額外的全域值；`globals.config` 存放原始設定 |
-| `srcDir` | string | `.` | 掃描頁面與資料的根目錄 |
+| `srcDir` | string | `content` | 掃描頁面與資料的目錄 |
 | `dest` | string | `_site` | 輸出目錄 |
 | `layouts` | string | `_layouts` | 版面目錄 |
 | `includes` | string | `_includes` | Include 目錄 |
@@ -50,7 +50,7 @@ plugins: [sitemap, robots]
 | `paginate` | int | `0` | 彙整頁的預設每頁筆數 |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | 視為頁面的副檔名 |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | 掃描時跳過的前綴 |
-| `plugins` | array | `[]` | 內建輸出外掛 |
+| `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | 要執行的產生器；`[]` 全部關閉，`minify` 需明確啟用 |
 | `i18n` | map | — | 多語言網站的語言 |
 
 ## 優先順序
@@ -59,7 +59,8 @@ plugins: [sitemap, robots]
 2. 設定檔
 3. 命令列參數（`--dest`、`--config`、`--force`、`--drafts`、`--quiet`）
 
-設定檔不存在不算錯誤：會直接使用預設值。
+設定檔本身是必需的：缺少、為空或無法解析時，`build`、`check`、`serve`、`run`
+都會報錯結束。檔案裡每個鍵都有預設值，所以一個 `site:` 區塊加一個 `content/` 目錄就是完整網站。
 
 ## Permalink
 
@@ -78,17 +79,20 @@ plugins: [sitemap, robots]
 
 ## 內建外掛
 
-`plugins` 是一份白名單，列出編譯進執行檔的輸出產生器。Fus 沒有第三方外掛市集，也不會
-在建置時載入程式碼。
+`plugins` 列出編譯進執行檔的輸出產生器。Fus 沒有第三方外掛市集，也不會在建置時載入程式碼。
+
+除了 `minify` 之外全部預設執行，`plugins` 用來收窄這個集合；`plugins: []` 代表全部關閉。
 
 | 名稱 | 產物 |
 | --- | --- |
 | `sitemap` | `sitemap.xml`，使用 `site.url` |
 | `rss` / `feed` | `feed.xml`（RSS 2.0） |
 | `jsonfeed` | `feed.json`（JSON Feed 1.1） |
-| `robots` | `robots.txt`；啟用 `sitemap` 時會加上 sitemap 那一行 |
+| `robots` | `robots.txt`；`sitemap` 有執行且設定了 `site.url` 時才會加上 sitemap 那一行 |
 | `llms` | `llms.txt`（純文字索引）與 `llms-full.txt`（原始頁面正文） |
-| `minify` | 壓縮 `.html` 的空白，保留 `<pre>` 內容不動 |
+| `minify` | 壓縮 `.html` 的空白，保留 `<pre>` 內容不動；需要明確啟用，因為它會改寫每個頁面的位元組 |
+
+有兩種情況不會寫出檔案，而且都會提示：站台自己已經發布同名檔案——`static/robots.txt` 會原樣輸出，`robots` 外掛被略過；以及缺少 `site.url` 時，`sitemap`、`rss`、`jsonfeed` 會被略過，因為它們依賴絕對連結。
 
 ## 語言設定
 

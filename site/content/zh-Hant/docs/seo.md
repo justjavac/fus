@@ -27,6 +27,12 @@ Fus 不在執行時期才把探索性資訊掛上網站。轉譯你頁面的同�
 標籤，以及一個 JSON-LD 區塊——資料全部來自 `page.*` 與 `site.*`，所以沒有任何版面的
 網站也能取得。一旦替換 `base`，整個 `<head>` 就由你負責。
 
+替換版面不必重寫這些規則。建置只解析一次，並以 `page.seo` 交給版面——`title`、
+`description`、`canonical`、`og_type`、`og_title`、`og_locale`、`json_ld` 與
+`alternates`——所以自訂的 `base.jinja`（包括 `fus theme eject` 產生的副本）輸出的是
+同一份標籤。空字串表示「取不到」：沒設定 `site.url` 時，`canonical` 與 `json_ld`
+都是空的。
+
 在 `fus.config.yaml` 中啟用檔案產物：
 
 ```yaml

@@ -26,6 +26,12 @@ Fus 不做运行时补丁。渲染页面的同一次构建，也会写出爬虫�
 标签，以及一个 JSON-LD 块——数据全部来自 `page.*` 与 `site.*`，所以没有任何布局的站点
 也能拿到。一旦替换 `base`，整个 `<head>` 就归你负责。
 
+替换 shell 不必重写这些规则。构建只解析一次，并以 `page.seo` 交给布局——`title`、
+`description`、`canonical`、`og_type`、`og_title`、`og_locale`、`json_ld` 与
+`alternates`——所以自定义的 `base.jinja`（包括 `fus theme eject` 生成的副本）输出的是
+同一份标签。空字符串表示「拿不到」：没设置 `site.url` 时，`canonical` 与 `json_ld`
+都是空的。
+
 在 `fus.config.yaml` 中启用文件产物：
 
 ```yaml

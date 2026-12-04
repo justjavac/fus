@@ -43,6 +43,7 @@ import { "justjavac/fus" @fus }
 
 ```bash
 fus init my-site                       # 生成示例站点
+fus theme eject --root my-site         # 可选：把内置主题落成可编辑的文件
 fus check --root my-site               # 构建前只读校验
 fus run --root my-site --port 8000     # 构建、预览并监听变更
 fus build --root my-site               # 输出到 my-site/_site/
