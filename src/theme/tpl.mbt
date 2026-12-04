@@ -18,6 +18,7 @@ pub(all) struct ThemeBase {
   description : String
   canonical : String
   base : String
+  root : String
   site_title : String
   footer_note : String
   has_head : Bool
@@ -42,6 +43,7 @@ pub(all) struct ThemePost {
 #tpl.path("templates/header.mtpl")
 pub(all) struct ThemeHeader {
   base : String
+  root : String
   site_title : String
   menu : @template.SafeHtml
 }
@@ -50,6 +52,7 @@ pub(all) struct ThemeHeader {
 #tpl.path("templates/menu.mtpl")
 pub(all) struct ThemeMenu {
   base : String
+  root : String
   has_blog : Bool
 }
 
@@ -62,6 +65,7 @@ pub(all) struct ThemeFooter {
 ///|
 #tpl.path("templates/pagination.mtpl")
 pub(all) struct ThemePagination {
+  root : String
   has_prev : Bool
   prev : String
   has_next : Bool
@@ -74,6 +78,10 @@ pub(all) struct ThemePagination {
 
 ///|
 /// Render the document shell around `body`.
+///
+/// `root` is the deployment prefix (`assetBase`), `base` the language prefix:
+/// the stylesheet lives at `<root>/style.css`, while a link to the home page of
+/// the current language is `<root><base>/`.
 pub fn render_shell(
   lang : String,
   title : String,
@@ -81,6 +89,7 @@ pub fn render_shell(
   canonical : String,
   site_title : String,
   base : String,
+  root : String,
   footer_note : String,
   head : String,
   header : String,
@@ -95,6 +104,7 @@ pub fn render_shell(
     description,
     canonical,
     base,
+    root,
     site_title,
     footer_note,
     has_head: head != "",
@@ -133,10 +143,16 @@ pub fn render_article(
 /// Render the site header, wrapping the already rendered `menu`.
 pub fn render_header(
   base : String,
+  root : String,
   site_title : String,
   menu : String,
 ) -> String {
-  let page = ThemeHeader::{ base, site_title, menu: @template.safe_html(menu), }
+  let page = ThemeHeader::{
+    base,
+    root,
+    site_title,
+    menu: @template.safe_html(menu),
+  }
   @template.Render::render(page) catch {
     _ => menu
   }
@@ -144,8 +160,8 @@ pub fn render_header(
 
 ///|
 /// Render the default navigation items.
-pub fn render_menu(base : String, has_blog : Bool) -> String {
-  let page = ThemeMenu::{ base, has_blog, }
+pub fn render_menu(base : String, root : String, has_blog : Bool) -> String {
+  let page = ThemeMenu::{ base, root, has_blog, }
   @template.Render::render(page) catch {
     _ => ""
   }
@@ -163,12 +179,13 @@ pub fn render_footer(footer_note : String) -> String {
 ///|
 /// Render the previous/next links of a paginated listing.
 pub fn render_pagination(
+  root : String,
   has_prev : Bool,
   prev : String,
   has_next : Bool,
   next : String,
 ) -> String {
-  let page = ThemePagination::{ has_prev, prev, has_next, next, }
+  let page = ThemePagination::{ root, has_prev, prev, has_next, next, }
   @template.Render::render(page) catch {
     _ => ""
   }

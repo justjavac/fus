@@ -22,13 +22,13 @@ pub fn render_article(String, String, String, String) -> String
 
 pub fn render_footer(String) -> String
 
-pub fn render_header(String, String, String) -> String
+pub fn render_header(String, String, String, String) -> String
 
-pub fn render_menu(String, Bool) -> String
+pub fn render_menu(String, String, Bool) -> String
 
-pub fn render_pagination(Bool, String, Bool, String) -> String
+pub fn render_pagination(String, Bool, String, Bool, String) -> String
 
-pub fn render_shell(String, String, String, String, String, String, String, String, String, String, String, String) -> String
+pub fn render_shell(String, String, String, String, String, String, String, String, String, String, String, String, String) -> String
 
 pub fn signature() -> String
 
@@ -43,6 +43,7 @@ pub(all) struct ThemeBase {
   description : String
   canonical : String
   base : String
+  root : String
   site_title : String
   footer_note : String
   has_head : Bool
@@ -62,6 +63,7 @@ pub impl @template.Render for ThemeFooter
 
 pub(all) struct ThemeHeader {
   base : String
+  root : String
   site_title : String
   menu : @template.SafeHtml
 }
@@ -69,11 +71,13 @@ pub impl @template.Render for ThemeHeader
 
 pub(all) struct ThemeMenu {
   base : String
+  root : String
   has_blog : Bool
 }
 pub impl @template.Render for ThemeMenu
 
 pub(all) struct ThemePagination {
+  root : String
   has_prev : Bool
   prev : String
   has_next : Bool

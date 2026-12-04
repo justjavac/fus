@@ -1,5 +1,5 @@
   <header class="site-header">
-    <a class="site-title" href="<%= base %>/"><%= site_title %></a>
+    <a class="site-title" href="<%= root %><%= base %>/"><%= site_title %></a>
     <nav class="site-nav">
 <%- menu %>
     </nav>

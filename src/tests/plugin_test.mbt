@@ -78,3 +78,49 @@ async test "plugin: the feed override picks its engine from the extension" {
   // rather than pointing at a file this build never writes.
   inspect(robots.contains("Sitemap: \n"), content="true")
 }
+
+///|
+async test "plugin: a site url ending in a slash does not double it" {
+  // `base` is documented as `site.url` without its trailing slash. It was
+  // passed through as written, so `https://example.com/` produced
+  // `https://example.com//about/` in the sitemap, the feed and the override's
+  // `base` value.
+  let root = "_build/plugin-url-slash"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Slash\n  url: https://example.com/\nsrcDir: content\nplugins: [sitemap, rss, robots, llms]\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.write_file(
+    "\{root}/content/about.md",
+    "---\ntitle: About\n---\nabout\n",
+  )
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+    |> ignore
+  })
+  let sitemap = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/sitemap.xml")
+  })
+  inspect(
+    sitemap.contains("<loc>https://example.com/about/</loc>"),
+    content="true",
+  )
+  inspect(sitemap.contains("example.com//"), content="false")
+  let feed = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/feed.xml")
+  })
+  inspect(feed.contains("example.com//"), content="false")
+  let robots = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/robots.txt")
+  })
+  inspect(
+    robots.contains("Sitemap: https://example.com/sitemap.xml"),
+    content="true",
+  )
+  let llms = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/llms.txt")
+  })
+  inspect(llms.contains("example.com//"), content="false")
+}

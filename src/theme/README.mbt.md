@@ -20,16 +20,17 @@ carries the whole look:
 | `style.css` | one column, system fonts, light and dark by `prefers-color-scheme` |
 
 `base` is split into slots so a site can replace one fragment instead of copying
-the shell. `slot_names()` lists them and `has_slot(name)` answers whether one is
-filled in, but the resolution — site file first, compiled fragment second — lives
-in the build (`theme_slot`), because it needs the template environment. `head` has
-no compiled fragment: it is the injection point, so `render_*` has no function for
-it and the build returns an empty string.
+the shell. `slot_names()` lists them and `has_slot(name)` answers whether a name
+is one of them, but the resolution — site file first, compiled fragment second —
+lives in the build (`theme_slot`), because it needs the template environment.
+`head` has no compiled fragment: it is the injection point, so `render_*` has no
+function for it and the build returns an empty string.
 
 `layout_names()` lists the layouts, `has_layout(name)` answers whether one is
 compiled, and `render_shell` / `render_article` render them from plain strings.
-`assets()` returns `(file name, contents)` pairs for the stylesheet, which the
-build writes only when a page actually landed in a compiled layout.
+`assets()` returns `(file name, contents)` pairs for the stylesheet. The build
+writes it whenever the compiled `base` can still be used — that is, when the site
+has not replaced `base` — because only that layout links it.
 
 A site overrides a layout or a slot by name: put `_layouts/base.jinja` (or
 `.liquid`, or any registered engine) in the site and it replaces the compiled

@@ -256,3 +256,96 @@ async test "theme: the cache signature tracks the compiled templates" {
   }
   inspect(@lib.theme_signature(), content="fus-theme/\{@lib.hash(joined)}")
 }
+
+///|
+async test "theme: a cached rebuild keeps the built-in stylesheet" {
+  // The stylesheet is written by the asset pass, but only the compiled `base`
+  // links it. When every page is a cache hit nothing renders, so a build that
+  // keyed the asset off "did a page use the theme" stopped claiming it — and the
+  // stale-output pass deleted a file the site still references.
+  let root = "_build/theme-builtin-cached-asset"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "title: Cached\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+    |> ignore
+  })
+  inspect(@fs.exists("\{root}/_site/style.css"), content="true")
+  let second = @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(second.writes, content="0")
+  inspect(@fs.exists("\{root}/_site/style.css"), content="true")
+}
+
+///|
+async test "theme: assetBase prefixes links, pagination and the stylesheet" {
+  // `page.root` is where the site is served. The compiled theme used to link
+  // `/style.css` and `/` regardless, breaking a project-page deployment where
+  // the site lives under `/sub`.
+  let root = "_build/theme-asset-base"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/content/blog")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Sub\nsrcDir: content\nassetBase: /sub\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/index.md",
+    "---\ntitle: Blog\npaginate: 1\ncollectionSrc: blog\n---\nlisting\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/a.md",
+    "---\ntitle: A\ndate: 2026-12-01\nlayout: post\n---\na\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/b.md",
+    "---\ntitle: B\ndate: 2026-12-02\nlayout: post\n---\nb\n",
+  )
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+    |> ignore
+  })
+  let home = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/blog/index.html")
+  })
+  inspect(home.contains("href=\"/sub/style.css\""), content="true")
+  inspect(home.contains("class=\"site-title\" href=\"/sub/\""), content="true")
+  inspect(
+    home.contains("pagination-next\" rel=\"next\" href=\"/sub/blog/page/2/\""),
+    content="true",
+  )
+}
+
+///|
+async test "theme: a listing with one page renders no pagination" {
+  // `paginate: 10` over two posts still gives the page a `pagination` object,
+  // with no previous or next link. Rendering it left an empty `<nav>`.
+  let root = "_build/theme-pagination-empty"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/content/blog")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Pager\nsrcDir: content\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/index.md",
+    "---\ntitle: Blog\npaginate: 10\ncollectionSrc: blog\n---\nlisting\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/a.md",
+    "---\ntitle: A\ndate: 2026-12-01\nlayout: post\n---\na\n",
+  )
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+    |> ignore
+  })
+  let home = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/blog/index.html")
+  })
+  inspect(home.contains("class=\"pagination\""), content="false")
+}

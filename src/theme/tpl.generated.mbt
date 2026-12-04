@@ -24,7 +24,7 @@ pub impl @template.Render for ThemeBase with fn render(self) {
   out.write_string(
     "  <meta name=\"generator\" content=\"Fus\">\n  <link rel=\"stylesheet\" href=\"",
   )
-  @template.write_escaped(out, @template.render_value(self.base))
+  @template.write_escaped(out, @template.render_value(self.root))
   out.write_string("/style.css\">\n")
   if self.has_head {
     @template.write_raw(out, @template.render_value(self.head))
@@ -71,6 +71,7 @@ pub impl @template.Render for ThemeHeader with fn render(self) {
   out.write_string(
     "  <header class=\"site-header\">\n    <a class=\"site-title\" href=\"",
   )
+  @template.write_escaped(out, @template.render_value(self.root))
   @template.write_escaped(out, @template.render_value(self.base))
   out.write_string("/\">")
   @template.write_escaped(out, @template.render_value(self.site_title))
@@ -85,10 +86,12 @@ pub impl @template.Render for ThemeHeader with fn render(self) {
 pub impl @template.Render for ThemeMenu with fn render(self) {
   let out = StringBuilder()
   out.write_string("      <a href=\"")
+  @template.write_escaped(out, @template.render_value(self.root))
   @template.write_escaped(out, @template.render_value(self.base))
   out.write_string("/\">Home</a>\n")
   if self.has_blog {
     out.write_string("      <a href=\"")
+    @template.write_escaped(out, @template.render_value(self.root))
     @template.write_escaped(out, @template.render_value(self.base))
     out.write_string("/blog/\">Blog</a>\n")
   }
@@ -115,11 +118,13 @@ pub impl @template.Render for ThemePagination with fn render(self) {
   out.write_string("  <nav class=\"pagination\">\n")
   if self.has_prev {
     out.write_string("    <a class=\"pagination-prev\" rel=\"prev\" href=\"")
+    @template.write_escaped(out, @template.render_value(self.root))
     @template.write_escaped(out, @template.render_value(self.prev))
     out.write_string("\">Previous</a>\n")
   }
   if self.has_next {
     out.write_string("    <a class=\"pagination-next\" rel=\"next\" href=\"")
+    @template.write_escaped(out, @template.render_value(self.root))
     @template.write_escaped(out, @template.render_value(self.next))
     out.write_string("\">Next</a>\n")
   }

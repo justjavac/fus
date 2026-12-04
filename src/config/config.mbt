@@ -119,8 +119,9 @@ fn theme_value(value : Json) -> String {
 
 ///|
 /// Resolve a theme value to a directory under the site root. Bare names use
-/// `themes/<name>`; paths containing a slash or starting with `.` / `/` are used
-/// as given, so a shared theme outside the site works too.
+/// `themes/<name>`; paths containing a slash or starting with `.` / `/` are
+/// taken as written and then resolved against the root, so a theme next door
+/// (`../shared/theme`) works too.
 fn theme_directory(name : StringView) -> String {
   let text = @core.trim(name)
   if text == "" {

@@ -15,7 +15,7 @@ pub(all) enum ThemeSource {
   /// `theme: none`, or a name that resolves to neither a directory nor the
   /// built-in theme.
   NoTheme
-  /// A directory inside the site (or an absolute path to a shared theme).
+  /// A directory addressed from the site root (`themes/<name>`, `./shared`).
   DiskTheme(String)
   /// The theme compiled into the binary.
   BuiltinTheme
@@ -28,7 +28,17 @@ pub(all) enum ThemeSource {
 /// `theme: fus` keeps working for a site that vendored and edited that theme.
 pub async fn resolve_theme(cfg : @config.Config) -> ThemeSource {
   let path = cfg.theme_path()
-  if path != "" && @fs.exists(path) {
+  // `exists` raises on a path the platform cannot even represent (`D:/x`
+  // joined onto a site root on Windows). That is a configuration mistake the
+  // caller reports, not a reason to abort the build.
+  let on_disk = if path == "" {
+    false
+  } else {
+    @fs.exists(path) catch {
+      _ => false
+    }
+  }
+  if on_disk {
     DiskTheme(path)
   } else if @theme.has(cfg.theme_name) {
     BuiltinTheme
@@ -90,6 +100,7 @@ pub fn render_builtin(
     value => value
   }
   let base = str_field(page, "base", "")
+  let root = str_field(page, "root", "")
   match layout {
     "base" => {
       let title = if page_title != "" {
@@ -103,7 +114,7 @@ pub fn render_builtin(
       } else {
         "Home"
       }
-      let url = str_field(site, "url", "")
+      let url = @core.strip_trailing_slash(str_field(site, "url", ""))
       let canonical = if url == "" {
         ""
       } else {
@@ -120,6 +131,7 @@ pub fn render_builtin(
           site_title
         },
         base,
+        root,
         footer_note(page),
         slot("head"),
         slot("header"),
@@ -184,11 +196,13 @@ fn compiled_slot(
 ) -> String {
   let site = @core.get(page, "site")
   let base = str_field(page, "base", "")
+  let root = str_field(page, "root", "")
   match name {
     "header" =>
       @core.trim_end(
         @theme.render_header(
           base,
+          root,
           match str_field(site, "title", "") {
             "" => "Home"
             value => value
@@ -196,14 +210,19 @@ fn compiled_slot(
           theme_slot("menu", page, env),
         ),
       )
-    "menu" => @core.trim_end(@theme.render_menu(base, has_blog(page)))
+    "menu" => @core.trim_end(@theme.render_menu(base, root, has_blog(page)))
     "footer" => @core.trim_end(@theme.render_footer(footer_note(page)))
     "pagination" => {
       let pagination = @core.get(page, "pagination")
       let prev = json_str(pagination, "prev")
       let next = json_str(pagination, "next")
+      // A listing with a single page carries a `pagination` object with no
+      // links; rendering it would leave an empty `<nav>` behind.
+      if prev == "" && next == "" {
+        return ""
+      }
       @core.trim_end(
-        @theme.render_pagination(prev != "", prev, next != "", next),
+        @theme.render_pagination(root, prev != "", prev, next != "", next),
       )
     }
     _ => ""

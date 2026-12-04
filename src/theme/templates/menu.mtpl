@@ -1,3 +1,3 @@
-      <a href="<%= base %>/">Home</a>
-<% if has_blog { %>      <a href="<%= base %>/blog/">Blog</a>
+      <a href="<%= root %><%= base %>/">Home</a>
+<% if has_blog { %>      <a href="<%= root %><%= base %>/blog/">Blog</a>
 <% } %>

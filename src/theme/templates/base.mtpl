@@ -7,7 +7,7 @@
 <% if description != "" { %>  <meta name="description" content="<%= description %>">
 <% } %><% if canonical != "" { %>  <link rel="canonical" href="<%= canonical %>">
 <% } %>  <meta name="generator" content="Fus">
-  <link rel="stylesheet" href="<%= base %>/style.css">
+  <link rel="stylesheet" href="<%= root %>/style.css">
 <% if has_head { %><%- head %>
 <% } %></head>
 <body>

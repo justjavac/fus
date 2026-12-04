@@ -28,7 +28,7 @@ pub async fn run_plugin(
   let written : Array[String] = []
   match plugin.to_owned().to_lower() {
     "sitemap" => {
-      let base = str_field(site_data, "url", "")
+      let base = site_base(site_data)
       let entries : Array[Json] = []
       for page in pages {
         if page.paginated {
@@ -66,7 +66,7 @@ pub async fn run_plugin(
       written.push("sitemap.xml")
     }
     "rss" | "feed" => {
-      let base = str_field(site_data, "url", "")
+      let base = site_base(site_data)
       let title = str_field(site_data, "title", cfg.root)
       let items : Array[Json] = []
       for page in pages {
@@ -114,7 +114,7 @@ pub async fn run_plugin(
       //
       // Both are plain text, while Jinja escapes for HTML, so an override marks
       // its values safe (`{{ page.link | safe }}`).
-      let base = str_field(site_data, "url", "")
+      let base = site_base(site_data)
       let title = str_field(site_data, "title", cfg.root)
       let description = str_field(site_data, "description", "")
       let docs : Array[Json] = []
@@ -207,7 +207,7 @@ pub async fn run_plugin(
       written.push("llms-full.txt")
     }
     "robots" => {
-      let base = str_field(site_data, "url", "")
+      let base = site_base(site_data)
       // Only point at a sitemap this build actually writes; a dangling
       // `Sitemap:` line sends crawlers to a 404.
       let sitemap = if cfg.plugins.contains("sitemap") {
@@ -230,7 +230,7 @@ pub async fn run_plugin(
       written.push("robots.txt")
     }
     "jsonfeed" => {
-      let base = str_field(site_data, "url", "")
+      let base = site_base(site_data)
       let feed = @core.jobj([
         ("version", @core.jstr("https://jsonfeed.org/version/1.1")),
         ("title", @core.jstr(str_field(site_data, "title", cfg.root))),
@@ -261,6 +261,15 @@ pub async fn run_plugin(
     _ => ()
   }
   written
+}
+
+// `site.url` without its trailing slash. Every page URL starts with one, and
+// `https://example.com/` + `/about/` would otherwise produce `//about/` in the
+// sitemap, the feeds and the generator context templates read as `base`.
+
+///|
+fn site_base(site_data : Json) -> String {
+  @core.strip_trailing_slash(str_field(site_data, "url", ""))
 }
 
 ///|

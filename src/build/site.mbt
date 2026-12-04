@@ -126,7 +126,6 @@ pub async fn build_site_with(
   // names the files.
   let shellless : Array[String] = []
   let missing_layouts : Array[String] = []
-  let builtin_used = Ref(false)
   for page in pages {
     let out_path = @core.join_path(output_root, page.dest)
     let fresh = page_hash_of(page, global_hash)
@@ -159,7 +158,7 @@ pub async fn build_site_with(
       NoLayout => shellless.push(page.src)
       _ => ()
     }
-    let output = render_page(body_html, ctx, cfg, env, theme, builtin_used, 0)
+    let output = render_page(body_html, ctx, cfg, env, theme, 0)
     let output = if shrink { minify_html(output) } else { output }
     if @core.write_if_changed(out_path, output) {
       writes += 1
@@ -208,7 +207,7 @@ pub async fn build_site_with(
         contents,
       )
       let url = "\{page.url}page/\{p + 1}/"
-      let output = render_page(body_html, ctx, cfg, env, theme, builtin_used, 0)
+      let output = render_page(body_html, ctx, cfg, env, theme, 0)
       let output = if shrink { minify_html(output) } else { output }
       let dest_rel = url_to_dest(url)
       if @core.write_if_changed(@core.join_path(output_root, dest_rel), output) {
@@ -249,9 +248,12 @@ pub async fn build_site_with(
   skipped += asset_skipped
   writes += asset_writes
   let mut asset_total = asset_count
-  // The built-in theme's stylesheet is only worth writing when a page actually
-  // landed in one of its layouts: a site that overrode `base` keeps its own CSS.
-  if theme == BuiltinTheme && builtin_used.val {
+  // The built-in stylesheet is linked by the compiled `base`, so it is worth
+  // writing only when that layout can still be used: a site that overrides
+  // `base` links its own CSS. Whether a page was rendered is not a signal —
+  // a fully cached build renders nothing and must still claim the file, or the
+  // stale-output pass deletes a stylesheet the site uses.
+  if theme == BuiltinTheme && !env.sources.contains("base") && !pages.is_empty() {
     let (count, extra_skipped, extra_writes) = write_embedded_assets(
       @theme.assets(),
       output_root,
@@ -760,7 +762,6 @@ fn render_page(
   cfg : @config.Config,
   env : @engine.TemplateEnv,
   theme : ThemeSource,
-  builtin_used : Ref[Bool],
   depth : Int32,
 ) -> String {
   if depth > 8 {
@@ -793,15 +794,7 @@ fn render_page(
         rendered
       } else {
         let parent_ctx = @core.set(scope, "layout", @core.jstr(parent))
-        render_page(
-          rendered,
-          parent_ctx,
-          cfg,
-          env,
-          theme,
-          builtin_used,
-          depth + 1,
-        )
+        render_page(rendered, parent_ctx, cfg, env, theme, depth + 1)
       }
     }
     None =>
@@ -809,22 +802,10 @@ fn render_page(
         render_builtin(layout_name, ctx, body, fn(name) {
           theme_slot(name, ctx, env)
         }) {
-        Some((rendered, "")) => {
-          builtin_used.val = true
-          rendered
-        }
+        Some((rendered, "")) => rendered
         Some((rendered, parent)) => {
-          builtin_used.val = true
           let parent_ctx = @core.set(ctx, "layout", @core.jstr(parent))
-          render_page(
-            rendered,
-            parent_ctx,
-            cfg,
-            env,
-            theme,
-            builtin_used,
-            depth + 1,
-          )
+          render_page(rendered, parent_ctx, cfg, env, theme, depth + 1)
         }
         None => body
       }
