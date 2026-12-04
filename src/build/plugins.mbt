@@ -177,88 +177,96 @@ pub async fn run_plugin(
       let base = site_base(site_data)
       let title = str_field(site_data, "title", cfg.root)
       let description = str_field(site_data, "description", "")
-      let docs : Array[Json] = []
-      let blog : Array[Json] = []
-      let other : Array[Json] = []
-      let full : Array[Json] = []
-      for page in pages {
-        if page.paginated || page.skip {
-          continue
+      // The page data is already in memory. Building a second, Json-shaped
+      // copy of every body doubles peak memory on a large site, so only do it
+      // when a template actually asks for it. The default output writes each
+      // body straight into the file with no intermediate copy.
+      let has_index_override = env.sources.contains("llms")
+      let has_full_override = env.sources.contains("llms-full")
+      let ctx = if has_index_override || has_full_override {
+        let docs : Array[Json] = []
+        let blog : Array[Json] = []
+        let other : Array[Json] = []
+        let full : Array[Json] = []
+        for page in pages {
+          if page.paginated || page.skip {
+            continue
+          }
+          let entry = generator_page(page, base, false)
+          if str_field(page.data, "doc", "") != "" {
+            docs.push(entry)
+          } else if str_field(page.data, "nav", "") == "blog" {
+            blog.push(entry)
+          } else {
+            other.push(entry)
+          }
+          if has_full_override {
+            full.push(generator_page(page, base, true))
+          }
         }
-        let entry = generator_page(page, base, false)
-        if str_field(page.data, "doc", "") != "" {
-          docs.push(entry)
-        } else if str_field(page.data, "nav", "") == "blog" {
-          blog.push(entry)
-        } else {
-          other.push(entry)
-        }
-        full.push(generator_page(page, base, true))
+        generator_ctx(site_data, base, other, [
+          ("docs", @core.jarr(docs)),
+          ("blog", @core.jarr(blog)),
+          ("entries", @core.jarr(full)),
+        ])
+      } else {
+        @core.jobj([])
       }
-      let ctx = generator_ctx(site_data, base, other, [
-        ("docs", @core.jarr(docs)),
-        ("blog", @core.jarr(blog)),
-        ("entries", @core.jarr(full)),
-      ])
-      let index = match plugin_override("llms", ctx, env) {
-        Some(rendered) => rendered
-        None => {
-          let index = StringBuilder(capacity=1024)
-          index.write_string("# \{title}\n\n> \{description}\n\n")
-          index.write_string("## Documentation\n\n")
-          for page in pages {
-            if page.paginated || page.skip {
-              continue
-            }
-            if str_field(page.data, "doc", "") != "" {
-              llms_link(index, page, base)
-            }
+      let index = if has_index_override {
+        plugin_override("llms", ctx, env).unwrap()
+      } else {
+        let index = StringBuilder(capacity=1024)
+        index.write_string("# \{title}\n\n> \{description}\n\n")
+        index.write_string("## Documentation\n\n")
+        for page in pages {
+          if page.paginated || page.skip {
+            continue
           }
-          index.write_string("\n## Blog\n\n")
-          for page in pages {
-            if page.paginated || page.skip {
-              continue
-            }
-            if str_field(page.data, "nav", "") == "blog" &&
-              str_field(page.data, "doc", "") == "" {
-              llms_link(index, page, base)
-            }
+          if str_field(page.data, "doc", "") != "" {
+            llms_link(index, page, base)
           }
-          index.write_string("\n## Pages\n\n")
-          for page in pages {
-            if page.paginated || page.skip {
-              continue
-            }
-            if str_field(page.data, "doc", "") == "" &&
-              str_field(page.data, "nav", "") != "blog" {
-              llms_link(index, page, base)
-            }
-          }
-          index.to_string()
         }
+        index.write_string("\n## Blog\n\n")
+        for page in pages {
+          if page.paginated || page.skip {
+            continue
+          }
+          if str_field(page.data, "nav", "") == "blog" &&
+            str_field(page.data, "doc", "") == "" {
+            llms_link(index, page, base)
+          }
+        }
+        index.write_string("\n## Pages\n\n")
+        for page in pages {
+          if page.paginated || page.skip {
+            continue
+          }
+          if str_field(page.data, "doc", "") == "" &&
+            str_field(page.data, "nav", "") != "blog" {
+            llms_link(index, page, base)
+          }
+        }
+        index.to_string()
       }
-      let bodies = match plugin_override("llms-full", ctx, env) {
-        Some(rendered) => rendered
-        None => {
-          let full_text = StringBuilder(capacity=4096)
-          full_text.write_string("# \{title}\n\n> \{description}\n\n")
-          for page in pages {
-            if page.paginated || page.skip {
-              continue
-            }
-            let title = str_field(page.data, "title", page.url)
-            let description = str_field(page.data, "description", "")
-            full_text.write_string(
-              "\n## \{title}\n\nURL: \{base}\{page.url}\n\n",
-            )
-            if description != "" {
-              full_text.write_string("\{description}\n\n")
-            }
-            full_text.write_string(@core.trim(page.body))
-            full_text.write_string("\n")
+      let bodies = if has_full_override {
+        plugin_override("llms-full", ctx, env).unwrap()
+      } else {
+        let full_text = StringBuilder(capacity=4096)
+        full_text.write_string("# \{title}\n\n> \{description}\n\n")
+        for page in pages {
+          if page.paginated || page.skip {
+            continue
           }
-          full_text.to_string()
+          let title = str_field(page.data, "title", page.url)
+          let description = str_field(page.data, "description", "")
+          full_text.write_string("\n## \{title}\n\nURL: \{base}\{page.url}\n\n")
+          if description != "" {
+            full_text.write_string("\{description}\n\n")
+          }
+          full_text.write_string(@core.trim(page.body))
+          full_text.write_string("\n")
         }
+        full_text.to_string()
       }
       emit(root, "llms.txt", index, reserved, report)
       emit(root, "llms-full.txt", bodies, reserved, report)
