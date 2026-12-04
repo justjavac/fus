@@ -91,7 +91,9 @@ static/style.css          # 見た目だけ変更
 ```
 
 `head` は既定で何も出力しません。純粋な挿入点なので、スクリプトを足しても `base` が出す
-`description` と `canonical` は失われません。`pagination` は `pagination` オブジェクト
+メタデータ——タイトル、description、canonical、`hreflang`、Open Graph／Twitter、
+JSON-LD——は失われません。いずれもページ自身の項目から生成されます。詳しくは
+[SEO と GEO](../seo/) を参照してください。`pagination` は `pagination` オブジェクト
 を持つページでだけ描画されます。一覧ページが自前でページ送りを描く場合は、front matter
 の `paginationLinks: false` で既定のものを止められます。
 

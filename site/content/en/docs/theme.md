@@ -92,10 +92,12 @@ static/style.css          # restyle only
 ```
 
 `head` renders nothing by default: it is a pure injection point, so adding a
-script there does not take the `description` and `canonical` links away — `base`
-emits those itself. `pagination` renders only on a page that carries a
-`pagination` object; a listing that draws its own links turns the default off with
-`paginationLinks: false` in its front matter.
+script there does not take the metadata away — `base` emits `title`, description,
+canonical, `hreflang` alternates, Open Graph/Twitter tags and a JSON-LD block
+itself, built from the page's own fields. See [SEO and GEO](../seo/).
+`pagination` renders only on a page that carries a `pagination` object; a listing
+that draws its own links turns the default off with `paginationLinks: false` in
+its front matter.
 
 Slots belong to the compiled `base`. Writing your own `base.jinja` means pulling
 a fragment in with `{% include "menu.jinja" %}` — the slots do not take part then.

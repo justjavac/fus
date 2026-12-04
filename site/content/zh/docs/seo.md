@@ -21,9 +21,10 @@ Fus 不做运行时补丁。渲染页面的同一次构建，也会写出爬虫�
 | `robots.txt` | `robots` 插件 | 抓取策略与 sitemap 位置 |
 | `llms.txt`、`llms-full.txt` | `llms` 插件 | 适合 LLM 的索引与原始正文 |
 
-前四行由主题布局输出，而不是构建管线本身：内置主题只写 `title`、`description`、
-`canonical` 与 generator meta；hreflang、Open Graph 与 JSON-LD 来自本站主题的
-`themes/fus/_layouts/base.jinja`——替换外壳时把这段一起复制过去。
+前四行由主题写进 `<head>`，不是构建管线：内置主题输出 `title`、`description`、
+`canonical`、每个真实译文一条 `hreflang`（外加 `x-default`）、Open Graph 与 Twitter
+标签，以及一个 JSON-LD 块——数据全部来自 `page.*` 与 `site.*`，所以没有任何布局的站点
+也能拿到。一旦替换 `base`，整个 `<head>` 就归你负责。
 
 在 `fus.config.yaml` 中启用文件产物：
 
@@ -88,26 +89,19 @@ date: 2026-12-01
 
 ## 结构化数据
 
-布局根据页面形态选择 schema 类型，并在 head 里输出 JSON-LD。精简版如下：
+内置主题按页面形态选类型，只写一个块：语言根页面是 `WebSite`，带 `date` 的页面是
+`BlogPosting`，分页列表是 `CollectionPage`，其余是 `WebPage`。一篇文章大致输出：
 
-{% raw %}
-```jinja
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "{% if page.home %}WebSite{% elif page.doc %}TechArticle{% elif page.date %}BlogPosting{% else %}WebPage{% endif %}",
-  "name": "{{ page.title }}",
-  "description": "{{ page.description }}",
-  "url": "{{ site.url }}{{ page.url }}",
-  "inLanguage": "{{ page.lang }}"
-}
-</script>
+```json
+{"@context":"https://schema.org","@type":"BlogPosting","name":"Introducing Fus","description":"Why a native build tool changes the workflow.","url":"https://example.com/blog/introducing-fus/","inLanguage":"en","headline":"Introducing Fus","datePublished":"2026-12-01"}
 ```
-{% endraw %}
 
-官网使用 `WebSite`、`TechArticle`、`BlogPosting`、`AboutPage` 和 `WebPage`。想要同样的
-基线，可以从 `themes/fus/_layouts/base.jinja` 拷这个块。务必保持 JSON 合法：不要尾随逗号，
-description 里不要出现未转义的引号。
+`name` 是页面标题（不是 `标题 · 站点` 的文档标题），`url` 是 canonical 地址，
+`datePublished` 只在带日期的页面上出现。`<`、`>`、`&` 会写成 `\u003c`、`\u003e`、
+`\u0026`，因此标题里即使有 `</script>` 也无法提前结束这个块；其余内容保持原样。
+
+官网替换了 `base`，额外输出 `TechArticle`、`AboutPage`、作者与发布者。那是主题代码，
+不是 Fus 的功能：换掉外壳，这块也跟着换。
 
 ## GEO：不只是被索引，还要被引用
 

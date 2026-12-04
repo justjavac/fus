@@ -22,10 +22,11 @@ your pages also writes the metadata crawlers and retrieval tools look for.
 | `robots.txt` | `robots` plugin | Crawl policy and sitemap location |
 | `llms.txt`, `llms-full.txt` | `llms` plugin | LLM-friendly index and raw bodies |
 
-The first four rows come from a theme layout, not from the pipeline itself: the
-built-in theme emits `title`, `description`, `canonical` and the generator meta,
-while the hreflang, Open Graph and JSON-LD blocks above come from this site's
-`themes/fus/_layouts/base.jinja` — copy that block when you replace the shell.
+The first four rows are written by the theme, not by the pipeline. The built-in
+theme emits `title`, `description`, `canonical`, one `hreflang` link per real
+translation (plus `x-default`), Open Graph and Twitter tags, and a JSON-LD block —
+all from `page.*` and `site.*`, so a site with no layouts of its own still gets
+them. Replace `base` and the whole `<head>` is yours.
 
 Enable the file outputs in `fus.config.yaml`:
 
@@ -93,28 +94,23 @@ date: 2026-12-01
 
 ## Structured data
 
-The layout chooses a schema type from the page shape, then emits JSON-LD in the
-head. A compact version looks like this:
+The built-in theme picks a schema type from the page shape and writes one block:
+`WebSite` for a language root, `BlogPosting` for a page with a `date`,
+`CollectionPage` for a paginated listing, `WebPage` otherwise. A post renders
+roughly this:
 
-{% raw %}
-```jinja
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "{% if page.home %}WebSite{% elif page.doc %}TechArticle{% elif page.date %}BlogPosting{% else %}WebPage{% endif %}",
-  "name": "{{ page.title }}",
-  "description": "{{ page.description }}",
-  "url": "{{ site.url }}{{ page.url }}",
-  "inLanguage": "{{ page.lang }}"
-}
-</script>
+```json
+{"@context":"https://schema.org","@type":"BlogPosting","name":"Introducing Fus","description":"Why a native build tool changes the workflow.","url":"https://example.com/blog/introducing-fus/","inLanguage":"en","headline":"Introducing Fus","datePublished":"2026-12-01"}
 ```
-{% endraw %}
 
-The official site uses `WebSite`, `TechArticle`, `BlogPosting`, `AboutPage` and
-`WebPage`. Copy the block from `themes/fus/_layouts/base.jinja` if you want the same
-baseline. Keep it valid JSON: no trailing commas, no unescaped quotes inside
-descriptions.
+`name` is the page title (not the `title · site` document title), `url` is the
+canonical URL, and `datePublished` appears only on dated pages. `<`, `>`, and `&`
+are written as `\u003c`, `\u003e`, `\u0026`, so a title
+containing `</script>` cannot end the block; nothing else is rewritten.
+
+The official site replaces `base` and adds `TechArticle`, `AboutPage`, an author
+and a publisher. That is theme code, not a Fus feature: replacing the shell
+replaces the block with it.
 
 ## GEO: being quoted, not just indexed
 

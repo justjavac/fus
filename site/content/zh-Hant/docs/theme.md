@@ -79,8 +79,9 @@ _includes/menu.liquid     # 換成自己的導覽
 static/style.css          # 只改樣式
 ```
 
-`head` 預設什麼都不輸出，是純注入點：往裡加腳本不會帶走 `base` 自己輸出的
-`description` 與 `canonical`。`pagination` 只在帶 `pagination` 物件的頁面上渲染；
+`head` 預設什麼都不輸出，是純注入點：往裡加腳本不會帶走 `base` 自己輸出的中繼資料——
+標題、description、canonical、`hreflang`、Open Graph／Twitter 與 JSON-LD，全部由頁面
+自身欄位產生。詳見 [SEO 與 GEO](../seo/)。`pagination` 只在帶 `pagination` 物件的頁面上渲染；
 列表頁自己畫了翻頁時，用 front matter 的 `paginationLinks: false` 關掉預設那份。
 
 槽位只屬於內建的 `base`。自己寫了一份 `base.jinja`，就在裡面用

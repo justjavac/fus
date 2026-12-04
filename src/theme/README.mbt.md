@@ -11,7 +11,7 @@ carries the whole look:
 
 | File | Role |
 | --- | --- |
-| `templates/base.mtpl` | `<!doctype>`, `<head>`, `<main>`; assembles the slots |
+| `templates/base.mtpl` | `<!doctype>`, `<head>`, `<main>`; assembles the slots and writes the metadata |
 | `templates/post.mtpl` | article wrapper; title, date, body. `base` wraps it |
 | `templates/header.mtpl` | site title and the nav container |
 | `templates/menu.mtpl` | nav items: Home, and Blog when a `blog` collection exists |
@@ -25,6 +25,13 @@ is one of them, but the resolution — site file first, compiled fragment second
 lives in the build (`theme_slot`), because it needs the template environment.
 `head` has no compiled fragment: it is the injection point, so `render_*` has no
 function for it and the build returns an empty string.
+
+`base` also writes the document metadata, so a site with no layouts still has a
+complete `<head>`: title, description, canonical, one `hreflang` link per real
+translation (plus an `x-default` entry), Open Graph and Twitter tags, and a
+JSON-LD block whose `@type` follows the page — language root, dated post,
+paginated listing, plain page. `ThemeMeta` groups those fields, so `render_shell`
+takes one struct and the six fragments instead of fifteen positional strings.
 
 `layout_names()` lists the layouts, `has_layout(name)` answers whether one is
 compiled, and `render_shell` / `render_article` render them from plain strings.

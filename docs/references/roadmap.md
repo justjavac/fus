@@ -6,6 +6,17 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.5)
+
+- **The built-in theme writes the search metadata.** `base` emits one `hreflang`
+  link per real translation (plus `x-default`), Open Graph and Twitter tags, and a
+  JSON-LD block whose `@type` follows the page: `WebSite` for a language root,
+  `BlogPosting` for a dated page, `CollectionPage` for a paginated listing.
+  Values come from `page.*` and `site.*`; `<`, `>` and `&` are escaped inside the
+  script so a title cannot close it. A page that exists in one language declares
+  no alternates, and a page whose translation fell back to a home page is not
+  advertised as one.
+
 ## Recently done (0.1.4)
 
 - **The built-in layouts are compiled.** `templates/*.mtpl` go through

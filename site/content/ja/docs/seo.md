@@ -22,10 +22,11 @@ Fus は発見可能性を実行時に後付けしません。ページを描画�
 | `robots.txt` | `robots` プラグイン | クロール方針と sitemap の場所 |
 | `llms.txt`、`llms-full.txt` | `llms` プラグイン | LLM 向けの索引と生の本文 |
 
-最初の 4 行はパイプラインではなくテーマのレイアウトが出力します。内蔵テーマが書くのは
-`title`、`description`、`canonical`、generator meta だけで、hreflang、Open Graph、
-JSON-LD はこのサイトの `themes/fus/_layouts/base.jinja` にあります。シェルを置き換える
-ときはこのブロックもコピーしてください。
+最初の 4 行はパイプラインではなくテーマが `<head>` に書きます。内蔵テーマは `title`、
+`description`、`canonical`、実際に翻訳がある場合の `hreflang`（`x-default` を含む）、
+Open Graph と Twitter のタグ、そして JSON-LD ブロックを出力します。値はすべて
+`page.*` と `site.*` から作るので、独自レイアウトのないサイトでもそのまま入ります。
+`base` を置き換えた時点で `<head>` はすべて自分の責任です。
 
 ファイル出力は `fus.config.yaml` で有効にします。
 
@@ -93,28 +94,23 @@ date: 2026-12-01
 
 ## 構造化データ
 
-レイアウトはページの形から schema の種類を選び、head に JSON-LD を出力します。簡略版は
-こんな形です。
+内蔵テーマはページの形から種類を選び、ブロックを 1 つだけ書きます。言語のルートは
+`WebSite`、`date` のあるページは `BlogPosting`、ページ送りの一覧は `CollectionPage`、
+それ以外は `WebPage` です。記事はおおよそ次のようになります。
 
-{% raw %}
-```jinja
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "{% if page.home %}WebSite{% elif page.doc %}TechArticle{% elif page.date %}BlogPosting{% else %}WebPage{% endif %}",
-  "name": "{{ page.title }}",
-  "description": "{{ page.description }}",
-  "url": "{{ site.url }}{{ page.url }}",
-  "inLanguage": "{{ page.lang }}"
-}
-</script>
+```json
+{"@context":"https://schema.org","@type":"BlogPosting","name":"Introducing Fus","description":"Why a native build tool changes the workflow.","url":"https://example.com/blog/introducing-fus/","inLanguage":"en","headline":"Introducing Fus","datePublished":"2026-12-01"}
 ```
-{% endraw %}
 
-公式サイトは `WebSite`、`TechArticle`、`BlogPosting`、`AboutPage`、`WebPage` を使って
-います。同じ基準が欲しければ `themes/fus/_layouts/base.jinja` のブロックをコピーして
-ください。JSON として妥当に保つこと。末尾のカンマも、説明文の中のエスケープされていない
-引用符も置かないでください。
+`name` はページのタイトル（`タイトル · サイト` の文書タイトルではありません）、`url` は
+canonical URL、`datePublished` は日付のあるページだけに入ります。`<`、`>`、`&` は
+`\u003c`、`\u003e`、`\u0026` として書かれるため、
+タイトルに `</script>` が入っていてもブロックを閉じることはできません。それ以外の値は
+そのままです。
+
+公式サイトは `base` を置き換え、`TechArticle`、`AboutPage`、著者、発行者を追加して
+います。それはテーマのコードであり Fus の機能ではありません。シェルを置き換えれば、
+このブロックも一緒に置き換わります。
 
 ## GEO: 索引されるだけでなく引用される
 

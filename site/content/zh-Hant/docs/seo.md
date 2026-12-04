@@ -22,9 +22,10 @@ Fus 不在執行時期才把探索性資訊掛上網站。轉譯你頁面的同�
 | `robots.txt` | `robots` 外掛 | 爬取政策與 sitemap 位置 |
 | `llms.txt`、`llms-full.txt` | `llms` 外掛 | 適合 LLM 的索引與原始正文 |
 
-前四列由主題版面輸出，而不是建置管線本身：內建主題只寫 `title`、`description`、
-`canonical` 與 generator meta；hreflang、Open Graph 與 JSON-LD 來自本站主題的
-`themes/fus/_layouts/base.jinja`——替換外殼時請一併複製。
+前四列由主題寫進 `<head>`，不是建置管線：內建主題輸出 `title`、`description`、
+`canonical`、每個真實譯文一則 `hreflang`（外加 `x-default`）、Open Graph 與 Twitter
+標籤，以及一個 JSON-LD 區塊——資料全部來自 `page.*` 與 `site.*`，所以沒有任何版面的
+網站也能取得。一旦替換 `base`，整個 `<head>` 就由你負責。
 
 在 `fus.config.yaml` 中啟用檔案產物：
 
@@ -89,26 +90,19 @@ date: 2026-12-01
 
 ## 結構化資料
 
-版面會依頁面形狀挑一個 schema 類型，然後在 head 輸出 JSON-LD。精簡版長這樣：
+內建主題依頁面形狀挑類型，只寫一個區塊：語言根頁面是 `WebSite`，帶 `date` 的頁面是
+`BlogPosting`，分頁清單是 `CollectionPage`，其餘是 `WebPage`。一篇文章大致輸出：
 
-{% raw %}
-```jinja
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "{% if page.home %}WebSite{% elif page.doc %}TechArticle{% elif page.date %}BlogPosting{% else %}WebPage{% endif %}",
-  "name": "{{ page.title }}",
-  "description": "{{ page.description }}",
-  "url": "{{ site.url }}{{ page.url }}",
-  "inLanguage": "{{ page.lang }}"
-}
-</script>
+```json
+{"@context":"https://schema.org","@type":"BlogPosting","name":"Introducing Fus","description":"Why a native build tool changes the workflow.","url":"https://example.com/blog/introducing-fus/","inLanguage":"en","headline":"Introducing Fus","datePublished":"2026-12-01"}
 ```
-{% endraw %}
 
-官方網站用到 `WebSite`、`TechArticle`、`BlogPosting`、`AboutPage` 與 `WebPage`。想要
-同樣的基準，就把 `themes/fus/_layouts/base.jinja` 裡的區塊複製過去。請保持 JSON 合法：
-不要多餘的逗號，說明文字裡不要有未轉義的引號。
+`name` 是頁面標題（不是 `標題 · 網站` 的文件標題），`url` 是 canonical 位址，
+`datePublished` 只出現在帶日期的頁面。`<`、`>`、`&` 會寫成 `\u003c`、`\u003e`、
+`\u0026`，所以標題裡即使有 `</script>` 也無法提前結束這個區塊；其餘內容保持原樣。
+
+官方網站替換了 `base`，額外輸出 `TechArticle`、`AboutPage`、作者與發佈者。那是主題
+程式碼，不是 Fus 的功能：換掉外殼，這個區塊也跟著換。
 
 ## GEO：被引用，而不只是被索引
 
