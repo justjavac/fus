@@ -22,6 +22,11 @@ your pages also writes the metadata crawlers and retrieval tools look for.
 | `robots.txt` | `robots` plugin | Crawl policy and sitemap location |
 | `llms.txt`, `llms-full.txt` | `llms` plugin | LLM-friendly index and raw bodies |
 
+The first four rows come from a theme layout, not from the pipeline itself: the
+built-in theme emits `title`, `description`, `canonical` and the generator meta,
+while the hreflang, Open Graph and JSON-LD blocks above come from this site's
+`themes/fus/_layouts/base.jinja` — copy that block when you replace the shell.
+
 Enable the file outputs in `fus.config.yaml`:
 
 ```yaml

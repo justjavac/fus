@@ -20,7 +20,8 @@ scanned as pages ([configuration.md](configuration.md)).
 
 Extensions: `md`, `markdown`, `html`, `htm`, `jinja`, `j2`, `liquid`. Every page
 goes through the template engine first; Markdown pages are then converted to
-HTML. `.liquid` pages use the Liquid engine, the rest use Jinja.
+HTML. The extension picks the engine — `.jinja`/`.j2` use Jinja, `.liquid` uses
+Liquid, and the remaining extensions use `templateEngine` (Jinja by default).
 
 A page with front matter:
 

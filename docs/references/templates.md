@@ -7,11 +7,14 @@ render any `.liquid` file with **Liquid**. Both engines see the same context.
 
 | File | Engine |
 | --- | --- |
-| `.jinja`, `.j2`, `.html`, `.htm`, page bodies | `minijinja` |
+| `.jinja`, `.j2` | `minijinja` |
 | `.liquid` | `liquid` |
+| page bodies with any other extension | `templateEngine` |
 
-`templateEngine: liquid` in the configuration makes Liquid the default for page
-bodies and for extensionless include names. A single site can mix both.
+The extension of the file always wins, for layouts, includes, page bodies and
+generator templates alike. `templateEngine: liquid` makes Liquid the default for
+page bodies whose extension no engine owns (`.md`, `.html`) and for
+extensionless include names. A single site can mix both, page by page.
 
 ## Output
 

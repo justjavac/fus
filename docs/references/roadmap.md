@@ -6,6 +6,39 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.4)
+
+- **The built-in layouts are compiled.** `templates/*.mtpl` go through
+  `justjavac/template` at build time, so rendering a page parses no template.
+  The output is byte-for-byte what the Jinja source produced.
+- **The shell is five slots.** `head`, `header`, `menu`, `footer` and
+  `pagination` each resolve on their own, so a site replaces one fragment
+  instead of copying `base`. The extension of the file picks the engine.
+- **Generators can be overridden.** A template named after a plugin
+  (`_includes/sitemap.jinja`, `_includes/rss.liquid`, ...) owns that output file
+  and receives `site`, `base`, `pages` and the plugin-specific keys.
+  `fus check` warns when the template exists but its plugin is not enabled.
+- **A page body uses the engine of its own file.** `.liquid` pages were parsed by
+  Jinja and failed on `{% assign %}`; `.jinja` pages broke under
+  `templateEngine: liquid`. The extension now decides, exactly as it does for
+  layouts and includes.
+- **`assetBase` reaches the built-in theme.** The stylesheet, the site title,
+  the nav and the pagination links are prefixed with `page.root`; before, a site
+  served under `/sub` linked `/style.css` and `/`.
+- **A trailing slash in `site.url` no longer doubles.** `https://example.com/`
+  produced `//about/` in the sitemap, the feeds, `llms.txt`, `robots.txt` and the
+  canonical link.
+- **A fully cached rebuild keeps `style.css`.** The stylesheet was claimed only
+  when a page actually rendered, so the second build treated it as stale output
+  and deleted it.
+- **`fus check` follows includes into includes**, reports a generator template
+  placed in `_layouts` as well as `_includes`, and turns a theme path the
+  platform cannot represent (`D:/...` on Windows) into a normal error instead of
+  an abort.
+- **Smaller fixes.** A listing with a single page no longer renders an empty
+  `<nav class="pagination">`; the SEO docs say which tags the theme emits and
+  which the pipeline does not.
+
 ## Recently done (0.1.3)
 
 - **A site that defines `globals` builds again.** `config.globals.config` held

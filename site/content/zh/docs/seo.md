@@ -21,6 +21,10 @@ Fus 不做运行时补丁。渲染页面的同一次构建，也会写出爬虫�
 | `robots.txt` | `robots` 插件 | 抓取策略与 sitemap 位置 |
 | `llms.txt`、`llms-full.txt` | `llms` 插件 | 适合 LLM 的索引与原始正文 |
 
+前四行由主题布局输出，而不是构建管线本身：内置主题只写 `title`、`description`、
+`canonical` 与 generator meta；hreflang、Open Graph 与 JSON-LD 来自本站主题的
+`themes/fus/_layouts/base.jinja`——替换外壳时把这段一起复制过去。
+
 在 `fus.config.yaml` 中启用文件产物：
 
 ```yaml

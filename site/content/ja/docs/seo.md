@@ -22,6 +22,11 @@ Fus は発見可能性を実行時に後付けしません。ページを描画�
 | `robots.txt` | `robots` プラグイン | クロール方針と sitemap の場所 |
 | `llms.txt`、`llms-full.txt` | `llms` プラグイン | LLM 向けの索引と生の本文 |
 
+最初の 4 行はパイプラインではなくテーマのレイアウトが出力します。内蔵テーマが書くのは
+`title`、`description`、`canonical`、generator meta だけで、hreflang、Open Graph、
+JSON-LD はこのサイトの `themes/fus/_layouts/base.jinja` にあります。シェルを置き換える
+ときはこのブロックもコピーしてください。
+
 ファイル出力は `fus.config.yaml` で有効にします。
 
 ```yaml

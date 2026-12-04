@@ -22,6 +22,10 @@ Fus 不在執行時期才把探索性資訊掛上網站。轉譯你頁面的同�
 | `robots.txt` | `robots` 外掛 | 爬取政策與 sitemap 位置 |
 | `llms.txt`、`llms-full.txt` | `llms` 外掛 | 適合 LLM 的索引與原始正文 |
 
+前四列由主題版面輸出，而不是建置管線本身：內建主題只寫 `title`、`description`、
+`canonical` 與 generator meta；hreflang、Open Graph 與 JSON-LD 來自本站主題的
+`themes/fus/_layouts/base.jinja`——替換外殼時請一併複製。
+
 在 `fus.config.yaml` 中啟用檔案產物：
 
 ```yaml
