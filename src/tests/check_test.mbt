@@ -273,3 +273,39 @@ async test "check: a generator template without its plugin is reported" {
   })
   inspect(ok.warnings, content="0")
 }
+
+///|
+async test "check: include syntax inside code is not a missing include" {
+  // A docs page that shows `{% include "menu.jinja" %}` is displaying syntax.
+  // Reporting it makes the warning list noise, and noise is what people learn
+  // to skip.
+  let root = "_build/check-code-include"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/_includes")
+  @tests.write_file("\{root}/_includes/real.jinja", "note")
+  @tests.write_file("\{root}/fus.config.yaml", "title: Docs\nsrcDir: content\n")
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Docs\n---\nFenced:\n\n```jinja\n{% include \"gone.jinja\" %}\n```\n\nInline: `{% include \"also-gone.jinja\" %}`.\n",
+  )
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.warnings, content="0")
+  let root2 = "_build/check-real-include"
+  @tests.reset_dir(root2)
+  @tests.ensure_dir("\{root2}/_includes")
+  @tests.write_file("\{root2}/_includes/real.jinja", "note")
+  @tests.write_file(
+    "\{root2}/fus.config.yaml",
+    "title: Docs\nsrcDir: content\n",
+  )
+  @tests.write_file(
+    "\{root2}/content/index.md",
+    "---\ntitle: Docs\n---\n{% include \"gone.jinja\" %}\n",
+  )
+  let real = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root2, None, None, false, false, true))
+  })
+  inspect(real.warnings, content="1")
+}

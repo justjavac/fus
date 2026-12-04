@@ -90,6 +90,68 @@ fn without_raw(text : String) -> String {
   out.to_string()
 }
 
+// Drop fenced code blocks. A page that documents `{% include "menu.jinja" %}`
+// is showing syntax, not rendering it, and reporting the sample as a missing
+// include is the kind of warning that teaches people to ignore warnings.
+
+///|
+fn without_fences(text : String) -> String {
+  let out = StringBuilder(capacity=text.length())
+  let mut cursor = 0
+  while true {
+    let open = match find_at(text, "```", cursor) {
+      Some(i) => i
+      None => break
+    }
+    out.write_string(@core.slice(text, cursor, open))
+    // Skip the info string (`yaml`, `jinja`, ...) to the end of its line.
+    let mut line_end = open + 3
+    while line_end < text.length() && text[line_end] != '\n' {
+      line_end = line_end + 1
+    }
+    let close = match find_at(text, "```", line_end) {
+      Some(i) => i
+      None => break
+    }
+    let mut after = close + 3
+    while after < text.length() && text[after] != '\n' {
+      after = after + 1
+    }
+    cursor = if after < text.length() { after + 1 } else { after }
+  }
+  if cursor < text.length() {
+    out.write_string(@core.slice(text, cursor, text.length()))
+  }
+  out.to_string()
+}
+
+// Drop inline code spans, so a page that writes `` `{% include "x" %}` `` in a
+// sentence is not read as a directive either.
+
+///|
+fn without_code_spans(text : String) -> String {
+  let out = StringBuilder(capacity=text.length())
+  let mut cursor = 0
+  while true {
+    let open = match find_at(text, "`", cursor) {
+      Some(i) => i
+      None => break
+    }
+    out.write_string(@core.slice(text, cursor, open))
+    let close = match find_at(text, "`", open + 1) {
+      Some(i) => i
+      None => break
+    }
+    // A space keeps `a`b` from being glued into `ab`.
+    out.write_string(" ")
+    cursor = close + 1
+  }
+  if cursor < text.length() {
+    out.write_string(@core.slice(text, cursor, text.length()))
+  }
+  out.to_string()
+}
+
 // Collect `include "name"` targets from template and page text.
 
 ///|
@@ -376,7 +438,7 @@ pub async fn check_site_with(
     }
     match layout_texts.get(name) {
       Some(text) =>
-        scan_includes(without_raw(text), fn(target) {
+        scan_includes(without_fences(without_raw(text)), fn(target) {
           if includes_ready && !include_names.contains(target) {
             report_issue(
               issues,
@@ -468,7 +530,9 @@ pub async fn check_site_with(
           "\{rel}: draft, excluded unless --drafts is passed",
         )
       }
-      scan_includes(without_raw(body), fn(target) {
+      scan_includes(without_code_spans(without_fences(without_raw(body))), fn(
+        target,
+      ) {
         if includes_ready && !include_names.contains(target) {
           report_issue(
             issues,
