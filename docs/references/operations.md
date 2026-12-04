@@ -40,7 +40,7 @@ writing anything and exits `1` on errors. `build` writes the finished site to
 Maintainers run the same commands through `moon`, without installing anything:
 
 ```bash
-moon run src/fus -- check --root example
+moon run src/fus -- check --root examples/sample
 moon build --target native --release
 # _build/native/release/build/fus/fus.exe
 ```

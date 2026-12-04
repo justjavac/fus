@@ -36,17 +36,29 @@ jobs:
       - name: Release build
         run: moon build --target native --release
 
+      # `examples/fresh` is the output of `fus new`. Rebuild the scaffold from
+      # scratch and compare before anything writes into the committed copy.
+      - name: Scaffold stays in sync with examples/fresh
+        run: |
+          BIN=_build/native/release/build/fus/fus.exe
+          tmp="$(mktemp -d)"
+          "$BIN" new "$tmp/fresh"
+          diff -r -x _site -x .fus-cache "$tmp/fresh" examples/fresh
+
       - name: Site smoke test
         run: |
           BIN=_build/native/release/build/fus/fus.exe
           "$BIN" check --root site
           "$BIN" build --root site
-          "$BIN" check --root example
-          "$BIN" build --root example
+          "$BIN" check --root examples/sample
+          "$BIN" build --root examples/sample
+          "$BIN" check --root examples/fresh
+          "$BIN" build --root examples/fresh
           test -f site/_site/index.html
           test -f site/_site/zh/index.html
           test -f site/_site/sitemap.xml
           test -f site/_site/llms.txt
+          test -f examples/fresh/_site/index.html
 
       - name: Upload binary
         uses: actions/upload-artifact@v4

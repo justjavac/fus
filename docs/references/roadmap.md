@@ -8,6 +8,10 @@ The current supported surface is in [formats.md](formats.md).
 
 ## Recently done (0.1.5)
 
+- **The examples show both sides of `new`.** `examples/sample` is the site the
+  docs point at; `examples/fresh` is the byte-for-byte output of `fus new`, and
+  CI re-scaffolds into a temporary directory and diffs it, so the two cannot
+  drift apart again.
 - **Build order is lexicographic, and feeds read as timelines.** Sorting strings
   with `Array::sort()` orders by length, so `b.md` came before `aa.md` and every
   generator repeated that order. `collect_files` now compares character by

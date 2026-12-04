@@ -32,8 +32,8 @@ Run everything from the module root.
 | Tests | `moon test --target native` |
 | Format | `moon fmt`, verify with `moon fmt --check` |
 | Build the CLI | `moon build --target native --release` → `_build/native/release/build/fus/fus.exe` |
-| Run a command | `moon run src/fus -- check --root example` |
-| Build the sample site | `moon run src/fus -- build --root example` (7 writes, then 0 writes / 6 cached) |
+| Run a command | `moon run src/fus -- check --root examples/sample` |
+| Build the sample site | `moon run src/fus -- build --root examples/sample` (7 writes, then 0 writes / 6 cached) |
 | Packaging sanity | `moon package --list` |
 
 `FUS_DEBUG=1` prints each build stage. A second build of an unchanged site must
@@ -60,7 +60,7 @@ src/
 ├── serve/             HTTP server + watcher
 ├── site_test.mbt      black-box tests of the facade
 └── tests/             integration tests (fixtures under _build/)
-example/               sample site, kept buildable
+examples/              sites kept buildable: sample/ and fresh/
 docs/                  manual for users and agents
 ```
 
@@ -227,9 +227,9 @@ keep the description aligned with what the CLI can actually do.
 1. `moon check --target native --deny-warn` — 0 errors, 0 warnings.
 2. `moon test --target native` — all tests pass.
 3. `moon fmt --check` — clean.
-4. `moon run src/fus -- check --root example` — 0 errors.
-5. `moon run src/fus -- build --root example` — builds, and a second run reports
-   `0 writes, 6 cached`.
+4. `moon run src/fus -- check --root examples/sample` — 0 errors.
+5. `moon run src/fus -- build --root examples/sample` — builds, and a second run
+   reports `0 writes, 6 cached`.
 6. Docs updated and links valid; `pkg.generated.mbti` diff reviewed.
 7. `README.md`, `README.mbt.md`, `docs/i18n/README.*.md` and `docs/` still describe
    reality — if this file or those docs drift, fix them in the same change.
