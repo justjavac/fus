@@ -96,6 +96,8 @@ pub fn to_url(StringView) -> String
 
 pub fn trim(StringView) -> String
 
+pub fn trim_end(StringView) -> String
+
 pub fn trim_quotes(StringView) -> String
 
 pub fn truthy(@json.Json) -> Bool

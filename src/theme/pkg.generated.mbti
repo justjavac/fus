@@ -12,15 +12,27 @@ pub fn has(StringView) -> Bool
 
 pub fn has_layout(StringView) -> Bool
 
+pub fn has_slot(StringView) -> Bool
+
 pub fn layout_names() -> Array[String]
 
 pub let name : String
 
 pub fn render_article(String, String, String, String) -> String
 
-pub fn render_shell(String, String, String, String, String, String, Bool, String, String) -> String
+pub fn render_footer(String) -> String
+
+pub fn render_header(String, String, String) -> String
+
+pub fn render_menu(String, Bool) -> String
+
+pub fn render_pagination(Bool, String, Bool, String) -> String
+
+pub fn render_shell(String, String, String, String, String, String, String, String, String, String, String, String) -> String
 
 pub fn signature() -> String
+
+pub fn slot_names() -> Array[String]
 
 // Errors
 
@@ -30,13 +42,44 @@ pub(all) struct ThemeBase {
   title : String
   description : String
   canonical : String
-  site_title : String
   base : String
-  has_blog : Bool
+  site_title : String
   footer_note : String
+  has_head : Bool
+  head : @template.SafeHtml
+  header : @template.SafeHtml
+  has_pagination : Bool
+  pagination : @template.SafeHtml
+  footer : @template.SafeHtml
   body : @template.SafeHtml
 }
 pub impl @template.Render for ThemeBase
+
+pub(all) struct ThemeFooter {
+  footer_note : String
+}
+pub impl @template.Render for ThemeFooter
+
+pub(all) struct ThemeHeader {
+  base : String
+  site_title : String
+  menu : @template.SafeHtml
+}
+pub impl @template.Render for ThemeHeader
+
+pub(all) struct ThemeMenu {
+  base : String
+  has_blog : Bool
+}
+pub impl @template.Render for ThemeMenu
+
+pub(all) struct ThemePagination {
+  has_prev : Bool
+  prev : String
+  has_next : Bool
+  next : String
+}
+pub impl @template.Render for ThemePagination
 
 pub(all) struct ThemePost {
   title : String

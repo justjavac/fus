@@ -1,0 +1,3 @@
+  <footer class="site-footer">
+    <p><%= footer_note %>Built with <a href="https://fus.justjavac.com/">Fus</a></p>
+  </footer>

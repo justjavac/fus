@@ -805,7 +805,10 @@ fn render_page(
       }
     }
     None =>
-      match render_builtin(layout_name, ctx, body) {
+      match
+        render_builtin(layout_name, ctx, body, fn(name) {
+          theme_slot(name, ctx, env)
+        }) {
         Some((rendered, "")) => {
           builtin_used.val = true
           rendered

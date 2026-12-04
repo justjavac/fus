@@ -151,6 +151,7 @@ pub using @build {
   builtin_layout,
   builtin_assets,
   render_builtin,
+  theme_slot,
   page_shell,
   type PageShell,
   is_document,

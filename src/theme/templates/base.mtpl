@@ -8,20 +8,14 @@
 <% } %><% if canonical != "" { %>  <link rel="canonical" href="<%= canonical %>">
 <% } %>  <meta name="generator" content="Fus">
   <link rel="stylesheet" href="<%= base %>/style.css">
-</head>
+<% if has_head { %><%- head %>
+<% } %></head>
 <body>
-  <header class="site-header">
-    <a class="site-title" href="<%= base %>/"><%= site_title %></a>
-    <nav class="site-nav">
-      <a href="<%= base %>/">Home</a>
-<% if has_blog { %>      <a href="<%= base %>/blog/">Blog</a>
-<% } %>    </nav>
-  </header>
+<%- header %>
   <main class="site-main">
 <%- body %>
-  </main>
-  <footer class="site-footer">
-    <p><%= footer_note %>Built with <a href="https://fus.justjavac.com/">Fus</a></p>
-  </footer>
+<% if has_pagination { %><%- pagination %>
+<% } %>  </main>
+<%- footer %>
 </body>
 </html>

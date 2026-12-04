@@ -19,6 +19,24 @@ pub fn trim(s : StringView) -> String {
 }
 
 ///|
+/// Trim ASCII whitespace from the end only, keeping leading indentation.
+///
+/// Theme slots are HTML fragments placed at a known indentation; a file ends
+/// with a newline the layout already provides, so only the end is trimmed.
+pub fn trim_end(s : StringView) -> String {
+  let mut end = s.length()
+  while end > 0 {
+    let c = s[end - 1]
+    if c == ' ' || c == '\n' || c == '\t' || c == '\r' {
+      end = end - 1
+    } else {
+      break
+    }
+  }
+  s[0:end].to_owned()
+}
+
+///|
 /// Return a substring using character indices, clamped to the input bounds.
 pub fn slice(s : StringView, start : Int32, end : Int32) -> String {
   s[start:end].to_owned()

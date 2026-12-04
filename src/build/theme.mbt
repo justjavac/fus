@@ -72,10 +72,15 @@ pub fn builtin_layout(layout : StringView) -> Bool {
 ///
 /// `None` means the name is not compiled and the caller should look for a file
 /// in `_layouts` instead. `base` returns `""` as its parent: it is the shell.
+///
+/// `slot` resolves one fragment of the shell (`head`, `header`, `menu`,
+/// `footer`, `pagination`): a file in the site wins, the compiled fragment is
+/// the fallback, and an empty string means "nothing here".
 pub fn render_builtin(
   layout : StringView,
   page : Json,
   body : String,
+  slot : (StringView) -> String,
 ) -> (String, String)? {
   let site = @core.get(page, "site")
   let page_title = str_field(page, "title", "")
@@ -104,17 +109,6 @@ pub fn render_builtin(
       } else {
         "\{url}\{str_field(page, "url", "")}"
       }
-      let description = str_field(site, "description", "")
-      let footer_note = if description == "" {
-        ""
-      } else {
-        "\{description} · "
-      }
-      let blog = @core.get(@core.get(page, "collections"), "blog")
-      let has_blog = match blog {
-        Json::Array(items) => !items.is_empty()
-        _ => false
-      }
       let html = @theme.render_shell(
         lang,
         title,
@@ -126,8 +120,15 @@ pub fn render_builtin(
           site_title
         },
         base,
-        has_blog,
-        footer_note,
+        footer_note(page),
+        slot("head"),
+        slot("header"),
+        slot("footer"),
+        if is_paginated(page) && pagination_links(page) {
+          slot("pagination")
+        } else {
+          ""
+        },
         body,
       )
       Some((html, ""))
@@ -153,6 +154,110 @@ pub fn render_builtin(
       )
     }
     _ => None
+  }
+}
+
+///|
+/// Resolve one shell slot, preferring the site over the compiled fragment.
+///
+/// `head` has no compiled default: it is the injection point for extra `<meta>`,
+/// fonts or analytics, and renders nothing until the site provides it.
+pub fn theme_slot(
+  name : StringView,
+  page : Json,
+  env : @engine.TemplateEnv,
+) -> String {
+  match env.sources.get(name.to_owned()) {
+    Some(_) => @core.trim_end(@engine.render_template(name, page, env))
+    None => compiled_slot(name, page, env)
+  }
+}
+
+// A compiled slot, trimmed the same way as a site one so the layout supplies
+// the newline.
+
+///|
+fn compiled_slot(
+  name : StringView,
+  page : Json,
+  env : @engine.TemplateEnv,
+) -> String {
+  let site = @core.get(page, "site")
+  let base = str_field(page, "base", "")
+  match name {
+    "header" =>
+      @core.trim_end(
+        @theme.render_header(
+          base,
+          match str_field(site, "title", "") {
+            "" => "Home"
+            value => value
+          },
+          theme_slot("menu", page, env),
+        ),
+      )
+    "menu" => @core.trim_end(@theme.render_menu(base, has_blog(page)))
+    "footer" => @core.trim_end(@theme.render_footer(footer_note(page)))
+    "pagination" => {
+      let pagination = @core.get(page, "pagination")
+      let prev = json_str(pagination, "prev")
+      let next = json_str(pagination, "next")
+      @core.trim_end(
+        @theme.render_pagination(prev != "", prev, next != "", next),
+      )
+    }
+    _ => ""
+  }
+}
+
+// Whether the page is one slice of a paginated listing.
+
+///|
+fn is_paginated(page : Json) -> Bool {
+  match @core.get(page, "pagination") {
+    Json::Object(_) => true
+    _ => false
+  }
+}
+
+// `paginationLinks: false` opts out of the default prev/next links, for a
+// listing that already renders its own.
+
+///|
+fn pagination_links(page : Json) -> Bool {
+  match @core.get(page, "paginationLinks") {
+    Json::False => false
+    _ => true
+  }
+}
+
+// The `·` suffix the footer puts before its credit line.
+
+///|
+fn footer_note(page : Json) -> String {
+  match str_field(@core.get(page, "site"), "description", "") {
+    "" => ""
+    description => "\{description} · "
+  }
+}
+
+// Whether the site has at least one page in the `blog` collection.
+
+///|
+fn has_blog(page : Json) -> Bool {
+  match @core.get(@core.get(page, "collections"), "blog") {
+    Json::Array(items) => !items.is_empty()
+    _ => false
+  }
+}
+
+// A string field that may be absent or `null` (pagination links are).
+
+///|
+fn json_str(value : Json, key : StringView) -> String {
+  match @core.get(value, key) {
+    Json::String(s) => s
+    _ => ""
   }
 }
 

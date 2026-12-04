@@ -48,7 +48,7 @@ pub fn page_url(@config.Config, @json.Json, StringView) -> String
 
 pub async fn read_manifest(String) -> @json.Json
 
-pub fn render_builtin(StringView, @json.Json, String) -> (String, String)?
+pub fn render_builtin(StringView, @json.Json, String, (StringView) -> String) -> (String, String)?
 
 pub fn resolve_permalink(@config.Config, @json.Json, String) -> String
 
@@ -67,6 +67,8 @@ pub fn str_field(@json.Json, StringView, String) -> String
 pub fn theme_path(ThemeSource) -> String
 
 pub fn theme_signature() -> String
+
+pub fn theme_slot(StringView, @json.Json, @engine.TemplateEnv) -> String
 
 pub fn url_to_dest(StringView) -> String
 

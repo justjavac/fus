@@ -43,13 +43,30 @@ pub fn has_layout(layout : StringView) -> Bool {
 }
 
 ///|
+/// Slot names the built-in theme fills in.
+///
+/// A slot is a fragment of `base` a site can replace on its own: a file called
+/// `head`, `header`, `menu`, `footer` or `pagination` in `_layouts` or
+/// `_includes` wins over the compiled default, and the rest of the shell stays.
+/// `head` has no default — it is an injection point that renders nothing.
+pub fn slot_names() -> Array[String] {
+  ["head", "header", "menu", "footer", "pagination"]
+}
+
+///|
+/// Whether `slot` is a slot the built-in theme renders.
+pub fn has_slot(slot : StringView) -> Bool {
+  slot_names().contains(slot.to_owned())
+}
+
+///|
 /// A revision of the compiled theme, folded into the build cache key.
 ///
 /// The hash of `templates/*.mtpl`; `theme_test.mbt` recomputes it and fails when
 /// a template changed without updating this string. A stale value would leave
 /// cached pages with the previous markup after an upgrade.
 pub fn signature() -> String {
-  "fus-theme/43b6709877ec9bcc"
+  "fus-theme/e013d1e3d5e9d8e5"
 }
 
 ///|
@@ -249,6 +266,19 @@ fn stylesheet() -> String {
     #|  border-top: 1px solid var(--line);
     #|  color: var(--muted);
     #|  font-size: 13px;
+    #|}
+    #|
+    #|.pagination {
+    #|  display: flex;
+    #|  gap: 16px;
+    #|  margin-top: 2.4em;
+    #|  padding-top: 1.2em;
+    #|  border-top: 1px solid var(--line);
+    #|  font-size: 15px;
+    #|}
+    #|
+    #|.pagination-next {
+    #|  margin-left: auto;
     #|}
   text
 }

@@ -1,0 +1,4 @@
+  <nav class="pagination">
+<% if has_prev { %>    <a class="pagination-prev" rel="prev" href="<%= prev %>">Previous</a>
+<% } %><% if has_next { %>    <a class="pagination-next" rel="next" href="<%= next %>">Next</a>
+<% } %>  </nav>

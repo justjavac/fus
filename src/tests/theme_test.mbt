@@ -246,7 +246,9 @@ async test "theme: the cache signature tracks the compiled templates" {
   // The templates are compiled into the binary, so the build cannot hash their
   // text: `theme_signature()` stands in for it. A `.mtpl` edit without a bump
   // would leave cached pages with the previous markup.
-  let names = ["base.mtpl", "post.mtpl"]
+  let names = [
+    "base.mtpl", "footer.mtpl", "header.mtpl", "menu.mtpl", "pagination.mtpl", "post.mtpl",
+  ]
   let mut joined = ""
   for name in names {
     let text = @fs.read_text("src/theme/templates/\{name}") catch { _ => "" }

@@ -163,7 +163,7 @@ pub async fn read_text_or(StringView, String) -> String
 
 pub fn render_body(String, StringView, @json.Json, @engine.TemplateEnv, @content.ContentRegistry) -> String
 
-pub fn render_builtin(StringView, @json.Json, String) -> (String, String)?
+pub fn render_builtin(StringView, @json.Json, String, (StringView) -> String) -> (String, String)?
 
 pub fn render_layout(StringView, @json.Json, StringView, @engine.TemplateEnv) -> String
 
@@ -212,6 +212,8 @@ pub fn strip_ext(StringView) -> String
 pub fn theme_path(@build.ThemeSource) -> String
 
 pub fn theme_signature() -> String
+
+pub fn theme_slot(StringView, @json.Json, @engine.TemplateEnv) -> String
 
 pub fn to_int(StringView) -> Int32
 
