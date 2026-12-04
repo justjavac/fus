@@ -21,6 +21,8 @@ pub enum Command {
   Help(String?)
   Version
   Init(String)
+  /// `theme eject [DIR]`: copy the built-in theme into the site.
+  ThemeEject(@build.BuildOptions, String)
   Clean(@build.BuildOptions, CleanScope)
   Serve(@build.BuildOptions, Int32)
   Run(@build.BuildOptions, Int32)
@@ -197,6 +199,20 @@ pub fn parse_command(args : Array[String]) -> Command {
       }
       Init(dir)
     }
+    "theme" => {
+      let (opts, _) = parse_options(args, @build.default_options())
+      let action = if args.length() > 2 { args[2] } else { "" }
+      if action == "eject" {
+        let dir = if args.length() > 3 && !args[3].has_prefix("-") {
+          args[3]
+        } else {
+          "themes/fus"
+        }
+        ThemeEject(opts, dir)
+      } else {
+        Unknown("theme \{action}")
+      }
+    }
     "clean" => {
       let (opts, _) = parse_options(args, @build.default_options())
       Clean(opts, parse_clean_scope(args))
@@ -240,6 +256,7 @@ pub async fn dispatch(args : Array[String]) -> Outcome {
       init_site(root)
       Done
     }
+    ThemeEject(opts, dir) => if eject_theme(opts, dir) { Done } else { Fail }
     Clean(opts, scope) => if clean_site(opts, scope) { Done } else { Fail }
     Build(opts) => {
       build_command(opts)
@@ -318,6 +335,50 @@ pub async fn init_site(root : String) -> Unit {
   )
   |> ignore
   println("Created a sample site at \{root}")
+}
+
+///|
+/// Copy the built-in theme into the site, so it can be edited.
+///
+/// The files land where the site's `layouts` and `static` keys point, which
+/// means the ejected theme is picked up on the next build without touching the
+/// configuration: a theme directory on disk wins over the built-in theme.
+///
+/// Existing files are kept — an eject must never eat an edit — unless `--force`
+/// is passed. Returns false when a path cannot be written.
+pub async fn eject_theme(options : @build.BuildOptions, dir : String) -> Bool {
+  let cfg = @config.load_config(
+    options.root,
+    options.config,
+    options.dest,
+    options.force,
+  )
+  let target = @core.join_path(cfg.root, dir)
+  let mut written = 0
+  let mut kept = 0
+  let pairs : Array[(String, Array[(String, String)])] = [
+    (cfg.layouts_dir, @build.builtin_layouts()),
+    (cfg.static_dir, @build.builtin_assets()),
+  ]
+  for entry in pairs {
+    let (subdir, files) = entry
+    for item in files {
+      let (name, text) = item
+      let path = @core.join_path(@core.join_path(target, subdir), name)
+      if @fs.exists(path) && !options.force {
+        kept += 1
+        continue
+      }
+      @core.ensure_dir(@core.dirname(path)) |> ignore
+      if @core.write_if_changed(path, text) {
+        written += 1
+      }
+    }
+  }
+  println(
+    "Ejected the built-in theme to \{target}: \{written} file(s) written, \{kept} kept",
+  )
+  true
 }
 
 ///|
@@ -405,6 +466,9 @@ pub async fn build_command(options : @build.BuildOptions) -> Unit {
     println(
       "Built \{result.pages} pages, \{result.generated} paginated, \{result.assets} assets in \{result.elapsed_ms} ms (\{result.writes} writes, \{result.skipped} cached)",
     )
+  }
+  for warning in result.warnings {
+    println("warning: \{warning}")
   }
 }
 

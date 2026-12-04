@@ -14,6 +14,8 @@ pub async fn clean_site(@build.BuildOptions, CleanScope) -> Bool
 
 pub async fn dispatch(Array[String]) -> Outcome
 
+pub async fn eject_theme(@build.BuildOptions, String) -> Bool
+
 pub fn help(topic? : String?) -> Unit
 
 pub async fn init_site(String) -> Unit
@@ -38,6 +40,7 @@ pub enum Command {
   Help(String?)
   Version
   Init(String)
+  ThemeEject(@build.BuildOptions, String)
   Clean(@build.BuildOptions, CleanScope)
   Serve(@build.BuildOptions, Int32)
   Run(@build.BuildOptions, Int32)
