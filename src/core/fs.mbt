@@ -102,6 +102,6 @@ pub async fn collect_files(
     },
     exclude~,
   )
-  result.sort()
+  result.sort_by(fn(a, b) { compare_lex(a, b) })
   result
 }

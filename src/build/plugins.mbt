@@ -75,6 +75,9 @@ pub async fn run_plugin(
         }
         items.push(generator_page(page, base, false))
       }
+      // A feed is a timeline: newest first, unlike `pages`, which keeps build
+      // order so the sitemap and overrides stay predictable.
+      sort_pages(items)
       let ctx = generator_ctx(site_data, base, items, [])
       let text = match plugin_override("rss", ctx, env) {
         Some(rendered) => rendered
@@ -86,18 +89,15 @@ pub async fn run_plugin(
           buf.write_string(
             "<title>\{@core.html_escape(title)}</title>\n<link>\{@core.html_escape(base)}</link>\n",
           )
-          for page in pages {
-            if is_listing(page) {
-              continue
-            }
+          for item in items {
             buf.write_string(
-              "<item><title>\{@core.html_escape(str_field(page.data, "title", page.url))}</title>",
+              "<item><title>\{@core.html_escape(str_field(item, "title", ""))}</title>",
             )
             buf.write_string(
-              "<link>\{@core.html_escape("\{base}\{page.url}")}</link>",
+              "<link>\{@core.html_escape(str_field(item, "link", ""))}</link>",
             )
             buf.write_string(
-              "<description>\{@core.html_escape(str_field(page.data, "description", ""))}</description>",
+              "<description>\{@core.html_escape(str_field(item, "description", ""))}</description>",
             )
             buf.write_string("</item>\n")
           }
@@ -231,6 +231,14 @@ pub async fn run_plugin(
     }
     "jsonfeed" => {
       let base = site_base(site_data)
+      let pages_ : Array[Json] = []
+      for page in pages {
+        if is_listing(page) {
+          continue
+        }
+        pages_.push(generator_page(page, base, false))
+      }
+      sort_pages(pages_)
       let feed = @core.jobj([
         ("version", @core.jstr("https://jsonfeed.org/version/1.1")),
         ("title", @core.jstr(str_field(site_data, "title", cfg.root))),
@@ -238,14 +246,12 @@ pub async fn run_plugin(
         (
           "items",
           @core.jarr(
-            pages
-            .filter(fn(p) { !is_listing(p) })
-            .map(fn(p) {
+            pages_.map(fn(item) {
               @core.jobj([
-                ("id", @core.jstr("\{base}\{p.url}")),
-                ("url", @core.jstr("\{base}\{p.url}")),
-                ("title", @core.jstr(str_field(p.data, "title", p.url))),
-                ("summary", @core.jstr(str_field(p.data, "description", ""))),
+                ("id", @core.jstr(str_field(item, "link", ""))),
+                ("url", @core.jstr(str_field(item, "link", ""))),
+                ("title", @core.jstr(str_field(item, "title", ""))),
+                ("summary", @core.jstr(str_field(item, "description", ""))),
               ])
             }),
           ),

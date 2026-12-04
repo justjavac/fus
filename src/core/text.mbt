@@ -37,6 +37,37 @@ pub fn trim_end(s : StringView) -> String {
 }
 
 ///|
+/// Compare two strings character by character.
+///
+/// `String::compare` orders the shorter string first, which is fine for
+/// equality but wrong for paths and titles: `index.md` would sort before
+/// `blog/index.md`, and `Third Post` before `Second Post`. Build order reaches
+/// the sitemap, the feeds and the cache key, so it has to be the obvious
+/// lexicographic one.
+pub fn compare_lex(a : StringView, b : StringView) -> Int32 {
+  let limit = if a.length() < b.length() { a.length() } else { b.length() }
+  let mut i = 0
+  while i < limit {
+    let ca = a[i]
+    let cb = b[i]
+    if ca < cb {
+      return -1
+    }
+    if ca > cb {
+      return 1
+    }
+    i = i + 1
+  }
+  if a.length() < b.length() {
+    -1
+  } else if a.length() > b.length() {
+    1
+  } else {
+    0
+  }
+}
+
+///|
 /// Return a substring using character indices, clamped to the input bounds.
 pub fn slice(s : StringView, start : Int32, end : Int32) -> String {
   s[start:end].to_owned()

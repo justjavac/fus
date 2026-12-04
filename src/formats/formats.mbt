@@ -202,7 +202,7 @@ pub fn FormatRegistry::extensions(self : FormatRegistry) -> Array[String] {
   for key, _ in self.parsers {
     result.push(key)
   }
-  result.sort()
+  result.sort_by(fn(a, b) { @core.compare_lex(a, b) })
   result
 }
 

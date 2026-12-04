@@ -226,3 +226,32 @@ async test "build: a page body renders with the engine of its own file" {
   inspect(strict.contains("[jinja]"), content="true")
   inspect(strict.contains("template error"), content="false")
 }
+
+///|
+async test "build: pages sort by path, not by path length" {
+  // `Array::sort()` on strings puts shorter strings first, so a site used to
+  // build `b.md` before `aa.md`, and every generator repeated that order. It
+  // reaches the sitemap, the feeds and the cache key; build order has to be the
+  // obvious one.
+  let root = "_build/build-page-order"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Order\n  url: https://ex.test\nsrcDir: content\nplugins: [sitemap]\n",
+  )
+  @tests.write_file("\{root}/content/aa.md", "---\ntitle: AA\n---\naa\n")
+  @tests.write_file("\{root}/content/b.md", "---\ntitle: B\n---\nb\n")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+    |> ignore
+  })
+  let sitemap = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/sitemap.xml")
+  })
+  let aa = sitemap.find("https://ex.test/aa/").unwrap()
+  let b = sitemap.find("https://ex.test/b/").unwrap()
+  let home = sitemap.find("https://ex.test/</loc>").unwrap()
+  inspect(aa < b, content="true")
+  inspect(b < home, content="true")
+}

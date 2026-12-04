@@ -24,6 +24,8 @@ pub fn collapse_dots(StringView) -> String
 
 pub async fn collect_files(String, (String) -> Bool) -> Array[String]
 
+pub fn compare_lex(StringView, StringView) -> Int32
+
 pub fn dirname(StringView) -> String
 
 pub fn display(@json.Json) -> String

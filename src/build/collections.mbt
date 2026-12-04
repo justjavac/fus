@@ -8,9 +8,9 @@ fn sort_pages(items : Array[Json]) -> Unit {
     let da = str_field(a, "date", "")
     let db = str_field(b, "date", "")
     if da != db {
-      db.compare(da)
+      @core.compare_lex(db, da)
     } else {
-      str_field(a, "title", "").compare(str_field(b, "title", ""))
+      @core.compare_lex(str_field(a, "title", ""), str_field(b, "title", ""))
     }
   })
 }

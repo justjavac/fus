@@ -24,6 +24,12 @@ async test "plugins: rss keeps articles and drops the home page and archives" {
     "\{root}/content/blog/two.md",
     "---\ntitle: Two\ndate: 2026-11-01\n---\ntwo\n",
   )
+  // Alphabetically first, chronologically last: the feed follows the date, not
+  // the build order it receives.
+  @tests.write_file(
+    "\{root}/content/blog/alpha.md",
+    "---\ntitle: Alpha\ndate: 2026-10-01\n---\nalpha\n",
+  )
   @tests.within(90, async fn() {
     @lib.build_site(@lib.make_options(root, None, None, false, false, true))
   })
@@ -33,6 +39,11 @@ async test "plugins: rss keeps articles and drops the home page and archives" {
   })
   inspect(feed.contains("<title>One</title>"), content="true")
   inspect(feed.contains("<title>Two</title>"), content="true")
+  let one = feed.find("<title>One</title>").unwrap()
+  let two = feed.find("<title>Two</title>").unwrap()
+  let alpha = feed.find("<title>Alpha</title>").unwrap()
+  inspect(one < two, content="true")
+  inspect(two < alpha, content="true")
   // The home page and the paginated archive are files named `index`; a feed
   // carries articles, not listings.
   inspect(feed.contains("<title>Home</title>"), content="false")

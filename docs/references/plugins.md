@@ -12,9 +12,9 @@ the same "write only if changed" check.
 
 | Name | Output | Notes |
 | --- | --- | --- |
-| `sitemap` | `sitemap.xml` | One `<loc>` per non-paginated page; uses `site.url` and `date` |
-| `rss` or `feed` | `feed.xml` | RSS 2.0; articles only, so pages whose source file is `index.*` (home, archives) are skipped |
-| `jsonfeed` | `feed.json` | JSON Feed 1.1 with urls and summaries |
+| `sitemap` | `sitemap.xml` | One `<loc>` per non-paginated page, in path order; uses `site.url` and `date` |
+| `rss` or `feed` | `feed.xml` | RSS 2.0; articles only, newest first, so pages whose source file is `index.*` (home, archives) are skipped |
+| `jsonfeed` | `feed.json` | JSON Feed 1.1 with urls and summaries, newest first |
 | `robots` | `robots.txt` | `Allow: /`, plus a Sitemap line using `site.url` when `sitemap` is enabled too |
 | `llms` | `llms.txt`, `llms-full.txt` | Plain-text index grouped by docs/blog/pages, plus raw markdown bodies for LLM retrieval |
 | `minify` | in-place | Strips redundant whitespace from generated `.html` |
@@ -37,7 +37,7 @@ The template receives one object:
 | --- | --- | --- |
 | `site` | object | the whole `site:` block, including `title`, `description`, `url` |
 | `base` | string | `site.url`, without a trailing slash |
-| `pages` | array | the pages this generator writes, in build order |
+| `pages` | array | the pages this generator writes, in build order (by path); an `rss` override receives them newest first |
 | `sitemap` | string | `robots` only: absolute sitemap URL, empty when `sitemap` is off |
 | `docs`, `blog`, `entries` | array | `llms` only: pages grouped, and entries with `body` |
 
