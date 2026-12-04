@@ -3,6 +3,7 @@ import {
   "justjavac/fus/check",
   "justjavac/fus/config",
   "justjavac/fus/core",
+  "justjavac/fus/formats",
   "justjavac/fus/theme",
   "moonbitlang/core/async/fs",
 }

@@ -285,7 +285,11 @@ pub async fn load_config_with(
     theme_config(theme_path, formats)
   }
   let raw = @core.merge(theme_raw, site_raw)
-  let source = string_value(@core.get(raw, "srcDir"), ".")
+  // `content` is the default because every other directory in a site —
+  // `_layouts`, `_includes`, `_data`, `static`, `themes` — is a sibling of it.
+  // Rooting the scan at `.` made `content/index.md` publish to `/content/`,
+  // which looked like a bug to anyone who assumed the usual layout.
+  let source = string_value(@core.get(raw, "srcDir"), "content")
   let dest = match dest_override {
     Some(d) => d
     None => string_value(@core.get(raw, "dest"), "_site")

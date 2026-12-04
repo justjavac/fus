@@ -62,7 +62,7 @@ pub fn help(topic~ : String? = None) -> Unit {
 fn command_help(name : String) -> String {
   match name {
     "build" =>
-      "fus build [--root DIR] [--dest DIR] [--config FILE] [--force] [--drafts] [-q]\n\nScans content, renders pages, copies assets and writes only changed files.\nThis is the default command when none is given."
+      "fus build [--root DIR] [--dest DIR] [--config FILE] [--force] [--drafts] [-q]\n\nScans content, renders pages, copies assets and writes only changed files.\nA configuration file at the root is required; `fus init` writes one.\nThis is the default command when none is given."
     "run" =>
       "fus run [--root DIR] [--port N] [--force] [--drafts] [-q]\n\nBuilds once, then serves the output and rebuilds whenever a file under the\nsite root changes."
     "serve" =>
@@ -260,13 +260,26 @@ pub async fn dispatch(args : Array[String]) -> Outcome {
     }
     ThemeEject(opts, dir) => if eject_theme(opts, dir) { Done } else { Fail }
     Clean(opts, scope) => if clean_site(opts, scope) { Done } else { Fail }
-    Build(opts) => {
-      build_command(opts)
-      Done
-    }
+    Build(opts) =>
+      if require_config(opts) {
+        build_command(opts)
+        Done
+      } else {
+        Fail
+      }
     Check(opts) => if check_command(opts) { Done } else { Fail }
-    Serve(opts, port) => Serve("serve", opts, port)
-    Run(opts, port) => Serve("run", opts, port)
+    Serve(opts, port) =>
+      if require_config(opts) {
+        Serve("serve", opts, port)
+      } else {
+        Fail
+      }
+    Run(opts, port) =>
+      if require_config(opts) {
+        Serve("run", opts, port)
+      } else {
+        Fail
+      }
     Unknown(other) => {
       println("Unknown command: \{other}")
       help()
@@ -431,6 +444,29 @@ fn canonical_path(path : String) -> String? {
     parts.push(part.to_owned())
   }
   Some(parts.join("/"))
+}
+
+///|
+/// Whether the site has a configuration file with something in it.
+///
+/// A site is defined by its config: `srcDir`, `theme`, `site.url` and the
+/// permalink all have defaults, but the file itself does not. Falling back to
+/// the defaults of a file that is not there produced a build that wrote zero
+/// pages and still exited `0`, which reads as success to CI.
+async fn require_config(options : @build.BuildOptions) -> Bool {
+  let path = @config.resolve_config_path(options.root, options.config)
+  let text = @core.trim(@core.read_text_or(path, ""))
+  if text == "" {
+    println("error: no configuration at \{path}; run `fus init` to create one")
+    return false
+  }
+  // A config that cannot be parsed used to fall back to the defaults, so a typo
+  // quietly changed nothing: the build succeeded against settings nobody wrote.
+  if !@formats.parse_ok(text, @formats.format_of_path(path)) {
+    println("error: cannot parse \{path}; check indentation and quoting")
+    return false
+  }
+  true
 }
 
 ///|

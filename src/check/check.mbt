@@ -268,8 +268,8 @@ pub async fn check_site_with(
   if @core.trim(config_text) == "" {
     report_issue(
       issues,
-      Warning,
-      "no configuration at \{config_path}; defaults are used",
+      Error,
+      "no configuration at \{config_path}; create one with `fus init` or pass --config",
     )
   } else {
     let parsed = formats.parse(
