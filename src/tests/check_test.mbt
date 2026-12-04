@@ -74,7 +74,7 @@ async test "check: unknown plugins and drafts are warnings, not errors" {
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Warn\nsrcDir: content\nplugins: [sitemap, fancy]\n",
+    "site:\n  title: Warn\n  url: https://example.com\nsrcDir: content\nplugins: [sitemap, fancy]\n",
   )
   @tests.write_file(
     "\{root}/content/draft.md",
@@ -242,13 +242,17 @@ async test "check: an unknown theme name names the built-in ones" {
 }
 
 ///|
-async test "check: a generator template without its plugin is reported" {
-  // Writing `_includes/sitemap.jinja` and forgetting `plugins: [sitemap]` looks
-  // like the override is broken: the file is loaded, nothing uses it.
+async test "check: a generator template whose plugin is turned off is reported" {
+  // Generators run by default, so an override only goes unused when the site
+  // narrows `plugins`. That looks like a broken override: the file is loaded,
+  // nothing uses it.
   let root = "_build/check-generator-unused"
   @tests.reset_dir(root)
   @tests.ensure_dir("\{root}/_includes")
-  @tests.write_file("\{root}/fus.config.yaml", "title: Bare\nsrcDir: content\n")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "title: Bare\nurl: https://example.com\nsrcDir: content\nplugins: [rss]\n",
+  )
   @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
   @tests.write_file("\{root}/_includes/sitemap.jinja", "<urlset/>")
   let report = @tests.within(60, async fn() {
@@ -259,12 +263,13 @@ async test "check: a generator template without its plugin is reported" {
     report.issues[0].message.contains("add \"sitemap\" to plugins"),
     content="true",
   )
+  // No `plugins` key: the override runs, and there is nothing to report.
   let root2 = "_build/check-generator-used"
   @tests.reset_dir(root2)
   @tests.ensure_dir("\{root2}/_includes")
   @tests.write_file(
     "\{root2}/fus.config.yaml",
-    "title: Bare\nsrcDir: content\nplugins: [sitemap]\n",
+    "title: Bare\nsrcDir: content\n",
   )
   @tests.write_file("\{root2}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
   @tests.write_file("\{root2}/_includes/sitemap.jinja", "<urlset/>")
@@ -279,7 +284,7 @@ async test "check: a generator template without its plugin is reported" {
   @tests.ensure_dir("\{root3}/_layouts")
   @tests.write_file(
     "\{root3}/fus.config.yaml",
-    "title: Bare\nsrcDir: content\n",
+    "title: Bare\nurl: https://example.com\nsrcDir: content\nplugins: [rss]\n",
   )
   @tests.write_file("\{root3}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
   @tests.write_file("\{root3}/_layouts/sitemap.jinja", "<urlset/>")
@@ -353,4 +358,97 @@ async test "check: an include that includes a missing file is reported" {
     ),
     content="true",
   )
+}
+
+///|
+async test "check: a missing configuration file is an error" {
+  // A site is defined by its config. Falling back to defaults built zero pages
+  // and exited `0`, which CI read as success, so the absence is now fatal.
+  let root = "_build/check-no-config"
+  @tests.reset_dir(root)
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="1")
+  inspect(
+    report.issues[0].message.contains("no configuration at"),
+    content="true",
+  )
+}
+
+///|
+async test "check: an empty configuration file is an error too" {
+  let root = "_build/check-empty-config"
+  @tests.reset_dir(root)
+  @tests.write_file("\{root}/fus.config.yaml", "\n")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="1")
+}
+
+///|
+async test "check: an unparsable configuration file is an error" {
+  let root = "_build/check-broken-config"
+  @tests.reset_dir(root)
+  @tests.write_file("\{root}/fus.config.yaml", "site:\n\ttitle: Bad\n")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="1")
+  inspect(report.issues[0].message.contains("cannot parse"), content="true")
+}
+
+///|
+async test "check: a file that collides with a plugin output is reported" {
+  // The build keeps `static/robots.txt` and skips the plugin, so the generator
+  // the site thinks it has is not the one writing the file.
+  let root = "_build/check-plugin-conflict"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/static")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Mine\n  url: https://example.com\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
+  @tests.write_file("\{root}/static/robots.txt", "User-agent: *\nDisallow: /\n")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.warnings, content="1")
+  let found = report.issues.any(fn(issue) {
+    issue.message.contains("robots.txt") && issue.message.contains("robots")
+  })
+  inspect(found, content="true")
+}
+
+///|
+async test "check: named generators that need site.url are reported" {
+  let root = "_build/check-plugin-url"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Local\nsrcDir: content\nplugins: [sitemap, rss]\n",
+  )
+  @tests.write_file("\{root}/content/post.md", "---\ntitle: Post\n---\npost\n")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.warnings, content="1")
+  inspect(report.issues[0].message.contains("site.url"), content="true")
+  // The default set runs on sites without a public URL; saying so would be noise.
+  let root2 = "_build/check-plugin-url-default"
+  @tests.reset_dir(root2)
+  @tests.write_file(
+    "\{root2}/fus.config.yaml",
+    "site:\n  title: Local\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root2}/content/post.md", "---\ntitle: Post\n---\npost\n")
+  let quiet = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root2, None, None, false, false, true))
+  })
+  inspect(quiet.warnings, content="0")
 }

@@ -36,6 +36,10 @@ pub struct Config {
   default_layout : String
   paginate_size : Int32
   plugins : Array[String]
+  /// Whether the site wrote a `plugins` key. The default set runs everywhere,
+  /// but a skip caused by a missing `site.url` is only worth a warning when the
+  /// site asked for that generator by name.
+  plugins_set : Bool
   default_lang : String
   languages : Array[Lang]
   base_path : String
@@ -76,6 +80,17 @@ fn string_value(value : Json, fallback : String) -> String {
     Json::Null => fallback
     _ => @core.display(value)
   }
+}
+
+// The generators a site gets without asking: every file a static site is
+// expected to publish. `minify` is deliberately not one of them — it rewrites
+// the bytes of every page, so turning it on silently changes the output of
+// every existing site and makes rendered HTML impossible to diff against a
+// template. A site that wants it names it.
+
+///|
+fn default_plugins() -> Array[String] {
+  ["sitemap", "rss", "robots", "jsonfeed", "llms"]
 }
 
 // Normalize a deployment prefix: no trailing slash, leading slash, or empty.
@@ -405,7 +420,11 @@ pub async fn load_config_with(
     permalink: string_value(@core.get(raw, "permalink"), "/:path/"),
     default_layout: string_value(@core.get(raw, "layout"), ""),
     paginate_size: @core.as_int(@core.get(raw, "paginate")),
-    plugins: string_list(@core.get(raw, "plugins"), []),
+    plugins: string_list(@core.get(raw, "plugins"), default_plugins()),
+    plugins_set: match @core.get(raw, "plugins") {
+      Json::Null => false
+      _ => true
+    },
     default_lang,
     languages,
     base_path,

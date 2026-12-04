@@ -124,3 +124,124 @@ async test "plugin: a site url ending in a slash does not double it" {
   })
   inspect(llms.contains("example.com//"), content="false")
 }
+
+///|
+async test "plugins: every generator runs without a plugins key" {
+  // A site that configures nothing still publishes what a static site is
+  // expected to publish. `minify` is the exception: it rewrites page bytes, so
+  // it stays opt-in.
+  let root = "_build/plugin-defaults"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Defaults\n  url: https://example.com\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.write_file(
+    "\{root}/content/post.md",
+    "---\ntitle: Post\ndate: 2026-12-01\n---\npost\n",
+  )
+  let result = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+  })
+  for
+    name in [
+      "sitemap.xml", "feed.xml", "feed.json", "robots.txt", "llms.txt", "llms-full.txt",
+    ] {
+    inspect(@fs.exists("\{root}/_site/\{name}"), content="true")
+  }
+  inspect(result.warnings.length(), content="0")
+  // The page keeps its whitespace: no default transform touched it.
+  let html = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/post/index.html")
+  })
+  inspect(html.contains("<p>post</p>\n"), content="true")
+}
+
+///|
+async test "plugins: an empty list turns every generator off" {
+  let root = "_build/plugin-none"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: None\n  url: https://example.com\nsrcDir: content\nplugins: []\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+  })
+  |> ignore
+  for
+    name in [
+      "sitemap.xml", "feed.xml", "feed.json", "robots.txt", "llms.txt", "llms-full.txt",
+    ] {
+    inspect(@fs.exists("\{root}/_site/\{name}"), content="false")
+  }
+}
+
+///|
+async test "plugins: a file the site publishes itself is never overwritten" {
+  // Plugins run after assets, so a `static/robots.txt` used to lose to the
+  // `robots` plugin. The site's own file wins now, and the build says the
+  // generator was skipped instead of silently replacing it.
+  let root = "_build/plugin-conflict"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/static")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Mine\n  url: https://example.com\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.write_file("\{root}/static/robots.txt", "User-agent: *\nDisallow: /\n")
+  let result = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+  })
+  let robots = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/robots.txt")
+  })
+  inspect(robots.contains("Disallow: /"), content="true")
+  inspect(robots.contains("Allow: /"), content="false")
+  let warned = result.warnings.any(fn(w) { w.contains("robots.txt") })
+  inspect(warned, content="true")
+}
+
+///|
+async test "plugins: generators that need site.url are skipped, and said so" {
+  // Naming a generator and getting nothing back is indistinguishable from a
+  // broken one, so an explicit `plugins` list gets a warning. The default set
+  // stays quiet: a site with no public URL is not broken.
+  let root = "_build/plugin-no-url"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Local\nsrcDir: content\nplugins: [sitemap, rss]\n",
+  )
+  @tests.write_file("\{root}/content/post.md", "---\ntitle: Post\n---\npost\n")
+  let explicit = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+  })
+  inspect(@fs.exists("\{root}/_site/sitemap.xml"), content="false")
+  inspect(@fs.exists("\{root}/_site/feed.xml"), content="false")
+  let warned = explicit.warnings.any(fn(w) { w.contains("site.url") })
+  inspect(warned, content="true")
+  let root2 = "_build/plugin-no-url-default"
+  @tests.reset_dir(root2)
+  @tests.write_file(
+    "\{root2}/fus.config.yaml",
+    "site:\n  title: Local\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root2}/content/post.md", "---\ntitle: Post\n---\npost\n")
+  let implicit = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root2, None, None, true, false, true))
+  })
+  inspect(@fs.exists("\{root2}/_site/sitemap.xml"), content="false")
+  // `robots.txt` and the llms files need no absolute URL, so they still ship.
+  inspect(@fs.exists("\{root2}/_site/robots.txt"), content="true")
+  inspect(@fs.exists("\{root2}/_site/llms.txt"), content="true")
+  // Without a sitemap to point at, robots.txt must not advertise one.
+  let robots = @tests.within(60, async fn() {
+    @fs.read_text("\{root2}/_site/robots.txt")
+  })
+  inspect(robots.contains("Sitemap:"), content="false")
+  inspect(implicit.warnings.length(), content="0")
+}

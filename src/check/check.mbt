@@ -301,6 +301,25 @@ pub async fn check_site_with(
       )
     }
   }
+  // Sitemaps and feeds are built from absolute links, so they are skipped when
+  // `site.url` is empty. Only warn when the site named such a generator itself:
+  // the default set runs everywhere, and a site with no public URL — a preview,
+  // an intranet build — is not broken for having no sitemap.
+  if cfg.plugins_set && @build.str_field(cfg.site_data, "url", "") == "" {
+    let needs : Array[String] = []
+    for name in ["sitemap", "rss", "jsonfeed"] {
+      if plugin_enabled(cfg, name) {
+        needs.push(name)
+      }
+    }
+    if needs.length() > 0 {
+      report_issue(
+        issues,
+        Warning,
+        "plugins \{needs.join(", ")} need `site.url`; they are skipped until it is set",
+      )
+    }
+  }
   let theme = @build.resolve_theme(cfg)
   let theme_root = @build.theme_path(theme)
   match theme {
@@ -321,6 +340,44 @@ pub async fn check_site_with(
       Error,
       "content directory \{source_root} does not exist",
     )
+  }
+  // A plugin owns a fixed path, and the build keeps the site's copy when both
+  // write it. That is the right resolution, but a configured generator that
+  // produces nothing looks broken, so name the colliding file here. Assets come
+  // from `static/` (theme first, then site) and from any non-page file under the
+  // content root, exactly like the build.
+  let site_files : Map[String, String] = Map([])
+  let asset_roots : Array[String] = []
+  if theme_root != "" {
+    asset_roots.push(@core.join_path(theme_root, cfg.static_dir))
+  }
+  asset_roots.push(@core.join_path(cfg.root, cfg.static_dir))
+  for root in asset_roots {
+    if @fs.exists(root) {
+      for rel in @core.collect_files(root, fn(_) { false }) {
+        site_files.set(rel, @core.join_path(root, rel))
+      }
+    }
+  }
+  if @fs.exists(source_root) {
+    for rel in @core.collect_files(source_root, fn(_) { false }) {
+      if !@build.is_page_file(rel, cfg) {
+        site_files.set(rel, @core.join_path(source_root, rel))
+      }
+    }
+  }
+  for plugin in cfg.plugins {
+    for rel in @build.plugin_outputs(plugin) {
+      match site_files.get(rel) {
+        Some(src) =>
+          report_issue(
+            issues,
+            Warning,
+            "\{src} already publishes \{rel}; the \"\{plugin}\" plugin is skipped",
+          )
+        None => ()
+      }
+    }
   }
   // Layouts and includes: theme files are defaults, site files override them.
   let layout_root = @core.join_path(cfg.root, cfg.layouts_dir)

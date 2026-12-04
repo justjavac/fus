@@ -3,10 +3,7 @@ site:
   description: Built with MoonBit
   url: http://localhost:8000
 
-# The built-in theme renders the shell, the SEO tags and the stylesheet.
-# Replace one piece by creating `_layouts/<name>.jinja` (see head.jinja).
-theme: fus
-srcDir: content
-
-# Built-in output generators; Fus has no third-party plugin API.
+# Convention over configuration: pages in content/, layouts in _layouts/,
+# includes in _includes/, data in _data/, assets in static/, and the built-in
+# `fus` theme. Add a key only to point somewhere else.
 plugins: [sitemap, rss, robots]

@@ -273,11 +273,28 @@ pub async fn build_site_with(
   for p in generated {
     all_outputs.push(p)
   }
+  // Every path this build already writes. Plugins are last, so without this set
+  // a `static/robots.txt` would be silently replaced by the `robots` plugin:
+  // same name, later writer, and the site's own file loses.
+  let reserved : Map[String, Bool] = Map([])
+  for key in new_files.keys() {
+    reserved.set(key, true)
+  }
+  let blocked_plugins : Array[String] = []
+  let deferred_plugins : Array[String] = []
   for plugin in cfg.plugins {
     // Plugin outputs join the manifest so that disabling a plugin later removes
     // the file it used to write.
-    for rel in run_plugin(plugin, cfg, all_outputs, site_ctx, env) {
+    let report = run_plugin(plugin, cfg, all_outputs, site_ctx, env, reserved)
+    for rel in report.written {
       new_files.set(rel, @core.jstr(@core.hash("plugin:\{rel}:\{global_hash}")))
+      reserved.set(rel, true)
+    }
+    for rel in report.blocked {
+      blocked_plugins.push(rel)
+    }
+    for rel in report.deferred {
+      deferred_plugins.push(rel)
     }
   }
   debug_step("removing stale outputs")
@@ -307,6 +324,16 @@ pub async fn build_site_with(
   if !missing_layouts.is_empty() {
     warnings.push(
       "\{missing_layouts.length()} page(s) name a layout that does not exist; those pages were written without it.",
+    )
+  }
+  if !blocked_plugins.is_empty() {
+    warnings.push(
+      "plugin output skipped: the site already writes \{blocked_plugins.join(", ")}. Rename the site file, or drop that plugin from `plugins`.",
+    )
+  }
+  if !deferred_plugins.is_empty() && cfg.plugins_set {
+    warnings.push(
+      "\{deferred_plugins.join(", ")} not written: they need `site.url`. Set it in the configuration to publish absolute links.",
     )
   }
   BuildResult::{

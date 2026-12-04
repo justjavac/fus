@@ -1,8 +1,9 @@
 // Output plugins: extra files generated from the finished page set.
 //
-// Plugins are named in `plugins: [sitemap, rss, robots]` and run after every page
-// and asset has been written. Unknown names are ignored by the pipeline and
-// reported as warnings by `check`.
+// Every generator runs unless `plugins` narrows the set. They run after every
+// page and asset has been written, which is why they can be overruled: a file
+// the site already publishes under the same name wins, and the plugin reports
+// itself as blocked instead of overwriting it.
 //
 // Each plugin has a built-in default and an override: a template named after the
 // plugin (`_includes/sitemap.jinja`, `_includes/rss.liquid`, ...) replaces the
@@ -12,23 +13,79 @@
 // more configuration than it saves.
 
 ///|
+/// What one plugin did to the output directory.
+///
+/// `blocked` and `deferred` are the two ways a configured generator produces
+/// nothing: the site already publishes that path, or the generator needs
+/// `site.url` and the config has none. Both are reported by the build, because a
+/// plugin that silently writes nothing is indistinguishable from a broken one.
+pub struct PluginReport {
+  written : Array[String]
+  blocked : Array[String]
+  deferred : Array[String]
+}
+
+///|
+/// The output-relative paths a plugin owns.
+///
+/// Used by `check` to warn when a site file or an enabled plugin claims the same
+/// path, without running the build.
+pub fn plugin_outputs(name : StringView) -> Array[String] {
+  match name.to_lower() {
+    "sitemap" => ["sitemap.xml"]
+    "rss" | "feed" => ["feed.xml"]
+    "jsonfeed" => ["feed.json"]
+    "robots" => ["robots.txt"]
+    "llms" => ["llms.txt", "llms-full.txt"]
+    _ => []
+  }
+}
+
+// Write one plugin file unless the site already claims that path.
+
+///|
+async fn emit(
+  root : String,
+  rel : String,
+  text : String,
+  reserved : Map[String, Bool],
+  report : PluginReport,
+) -> Unit {
+  if reserved.contains(rel) {
+    report.blocked.push(rel)
+    return
+  }
+  @core.write_if_changed(@core.join_path(root, rel), text) |> ignore
+  report.written.push(rel)
+}
+
+///|
 /// Execute one built-in output plugin.
 ///
-/// Returns the output-relative files it wrote, so the caller can record them in
-/// the manifest and delete them again when the plugin is removed from the
-/// configuration. Unknown names write nothing.
+/// `reserved` holds every path this build already writes — pages, assets, the
+/// theme stylesheet, and the outputs of the plugins that ran before this one.
+/// A plugin never overwrites one of them. The report tells the caller what was
+/// written, so it can be recorded in the manifest and deleted again when the
+/// plugin stops running. Unknown names write nothing.
 pub async fn run_plugin(
   plugin : StringView,
   cfg : @config.Config,
   pages : Array[Page],
   site_data : Json,
   env : @engine.TemplateEnv,
-) -> Array[String] {
+  reserved : Map[String, Bool],
+) -> PluginReport {
   let root = cfg.output_path()
-  let written : Array[String] = []
+  let report = PluginReport::{ written: [], blocked: [], deferred: [], }
   match plugin.to_owned().to_lower() {
     "sitemap" => {
       let base = site_base(site_data)
+      if base == "" {
+        // Without `site.url` every `<loc>` would be a path, and a sitemap of
+        // relative URLs is invalid XML for every crawler.
+        report.deferred.push("sitemap.xml")
+        return report
+      }
       let entries : Array[Json] = []
       for page in pages {
         if page.paginated {
@@ -61,12 +118,16 @@ pub async fn run_plugin(
           buf.to_string()
         }
       }
-      @core.write_if_changed(@core.join_path(root, "sitemap.xml"), text)
-      |> ignore
-      written.push("sitemap.xml")
+      emit(root, "sitemap.xml", text, reserved, report)
     }
     "rss" | "feed" => {
       let base = site_base(site_data)
+      if base == "" {
+        // The channel link and every item link would be empty; a feed without
+        // absolute URLs is not a feed.
+        report.deferred.push("feed.xml")
+        return report
+      }
       let title = str_field(site_data, "title", cfg.root)
       let items : Array[Json] = []
       for page in pages {
@@ -105,8 +166,7 @@ pub async fn run_plugin(
           buf.to_string()
         }
       }
-      @core.write_if_changed(@core.join_path(root, "feed.xml"), text) |> ignore
-      written.push("feed.xml")
+      emit(root, "feed.xml", text, reserved, report)
     }
     "llms" => {
       // A two-file, plain-text view of the site for LLM retrieval: a short
@@ -200,17 +260,15 @@ pub async fn run_plugin(
           full_text.to_string()
         }
       }
-      @core.write_if_changed(@core.join_path(root, "llms.txt"), index) |> ignore
-      @core.write_if_changed(@core.join_path(root, "llms-full.txt"), bodies)
-      |> ignore
-      written.push("llms.txt")
-      written.push("llms-full.txt")
+      emit(root, "llms.txt", index, reserved, report)
+      emit(root, "llms-full.txt", bodies, reserved, report)
     }
     "robots" => {
       let base = site_base(site_data)
       // Only point at a sitemap this build actually writes; a dangling
-      // `Sitemap:` line sends crawlers to a 404.
-      let sitemap = if cfg.plugins.contains("sitemap") {
+      // `Sitemap:` line sends crawlers to a 404 — and without `site.url` the
+      // sitemap is skipped, so there is nothing to point at.
+      let sitemap = if cfg.plugins.contains("sitemap") && base != "" {
         "\{base}/sitemap.xml"
       } else {
         ""
@@ -225,12 +283,14 @@ pub async fn run_plugin(
           "User-agent: *\nAllow: /\n\{line}"
         }
       }
-      @core.write_if_changed(@core.join_path(root, "robots.txt"), text)
-      |> ignore
-      written.push("robots.txt")
+      emit(root, "robots.txt", text, reserved, report)
     }
     "jsonfeed" => {
       let base = site_base(site_data)
+      if base == "" {
+        report.deferred.push("feed.json")
+        return report
+      }
       let pages_ : Array[Json] = []
       for page in pages {
         if is_listing(page) {
@@ -257,16 +317,11 @@ pub async fn run_plugin(
           ),
         ),
       ])
-      @core.write_if_changed(
-        @core.join_path(root, "feed.json"),
-        feed.stringify(indent=2),
-      )
-      |> ignore
-      written.push("feed.json")
+      emit(root, "feed.json", feed.stringify(indent=2), reserved, report)
     }
     _ => ()
   }
-  written
+  report
 }
 
 // `site.url` without its trailing slash. Every page URL starts with one, and

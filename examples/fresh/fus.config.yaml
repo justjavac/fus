@@ -1,12 +1,12 @@
+# Every key here is documented at https://fus.justjavac.com/docs/configuration/
 site:
   title: My Fus Site
   description: Built with MoonBit
   url: http://localhost:8000
 
-# The built-in theme renders the shell, the SEO tags and the stylesheet.
-# Replace one piece by creating `_layouts/<name>.jinja` (see head.jinja).
-theme: fus
-srcDir: content
-
-# Built-in output generators; Fus has no third-party plugin API.
-plugins: [sitemap, rss, robots]
+# Convention over configuration: pages in content/, layouts in _layouts/,
+# includes in _includes/, data in _data/, assets in static/, and the built-in
+# `fus` theme. Add a key only to point somewhere else.
+#
+# The output generators — sitemap, rss, robots, jsonfeed, llms — run by default.
+# Name them in `plugins` only to narrow that set, or to add `minify`.

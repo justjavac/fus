@@ -298,7 +298,7 @@ pub async fn init_site(root : String) -> Unit {
   @core.ensure_dir("\{root}/content") |> ignore
   @core.write_if_changed(
     "\{root}/fus.config.yaml",
-    "site:\n  title: My Fus Site\n  description: Built with MoonBit\n  url: http://localhost:8000\n\n# The built-in theme renders the shell, the SEO tags and the stylesheet.\n# Replace one piece by creating `_layouts/<name>.jinja` (see head.jinja).\ntheme: fus\nsrcDir: content\n\n# Built-in output generators; Fus has no third-party plugin API.\nplugins: [sitemap, rss, robots]\n",
+    "# Every key here is documented at https://fus.justjavac.com/docs/configuration/\nsite:\n  title: My Fus Site\n  description: Built with MoonBit\n  url: http://localhost:8000\n\n# Convention over configuration: pages in content/, layouts in _layouts/,\n# includes in _includes/, data in _data/, assets in static/, and the built-in\n# `fus` theme. Add a key only to point somewhere else.\n#\n# The output generators — sitemap, rss, robots, jsonfeed, llms — run by default.\n# Name them in `plugins` only to narrow that set, or to add `minify`.\n",
   )
   |> ignore
   @core.write_if_changed(
