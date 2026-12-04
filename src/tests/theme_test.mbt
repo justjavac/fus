@@ -137,6 +137,30 @@ async test "theme: a config and a content folder get the built-in theme" {
 }
 
 ///|
+async test "theme: a page inheriting the site title is not suffixed twice" {
+  // A page without front matter inherits `site.title` through the context
+  // merge. The shell must not turn that into "SiteTitle · SiteTitle".
+  let root = "_build/theme-title-inherit"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: SiteTitle\n  url: https://example.com\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/about.md", "# No front matter\n\nBody.\n")
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+    |> ignore
+  })
+  let html = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/about/index.html")
+  })
+  inspect(html.contains("<title>SiteTitle</title>"), content="true")
+  inspect(html.contains("SiteTitle · SiteTitle"), content="false")
+  // The structured-data name uses the same value and stays unsuffixed too.
+  inspect(html.contains("\"name\":\"SiteTitle\""), content="true")
+}
+
+///|
 async test "theme: the site keeps its own layout over the built-in one" {
   let root = "_build/theme-builtin-override"
   @tests.reset_dir(root)

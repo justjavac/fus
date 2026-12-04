@@ -276,3 +276,39 @@ async test "build: pages sort by path, not by path length" {
   inspect(aa < b, content="true")
   inspect(b < home, content="true")
 }
+
+///|
+async test "build: a config without a content directory is a hard error" {
+  // `check` reports it, but the CLI has to refuse the build too: writing zero
+  // pages and exiting 0 reads as success to CI.
+  let root = "_build/build-no-content"
+  @fs.remove(root, recursive=true, allow_missing=true) |> ignore
+  @lib.ensure_dir(root) |> ignore
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Guard\n  url: https://example.com\n",
+  )
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="1")
+  inspect(
+    report.issues[0].message.contains("content directory"),
+    content="true",
+  )
+
+  @tests.within(60, async fn() {
+    @lib.dispatch(["fus", "build", "--root", root, "-q"]) |> ignore
+  })
+  // A refused build leaves no output at all, not even plugin files.
+  inspect(@fs.exists("\{root}/_site/index.html"), content="false")
+  inspect(@fs.exists("\{root}/_site/robots.txt"), content="false")
+
+  // With the directory present the same command builds normally.
+  @tests.ensure_dir("\{root}/content") |> ignore
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.within(60, async fn() {
+    @lib.dispatch(["fus", "build", "--root", root, "-q"]) |> ignore
+  })
+  inspect(@fs.exists("\{root}/_site/index.html"), content="true")
+}

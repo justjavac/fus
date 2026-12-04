@@ -447,12 +447,13 @@ fn canonical_path(path : String) -> String? {
 }
 
 ///|
-/// Whether the site has a configuration file with something in it.
+/// Whether the site has everything a build needs: a parseable config and a
+/// content directory.
 ///
-/// A site is defined by its config: `srcDir`, `theme`, `site.url` and the
-/// permalink all have defaults, but the file itself does not. Falling back to
-/// the defaults of a file that is not there produced a build that wrote zero
-/// pages and still exited `0`, which reads as success to CI.
+/// Both are hard requirements. A missing config used to fall back to defaults,
+/// and a missing `srcDir` still produced a zero-page build that exited `0` —
+/// both read as success to CI while writing nothing useful. `check` reports the
+/// same conditions through `Config::source_error`.
 async fn require_config(options : @build.BuildOptions) -> Bool {
   let path = @config.resolve_config_path(options.root, options.config)
   let text = @core.trim(@core.read_text_or(path, ""))
@@ -465,6 +466,19 @@ async fn require_config(options : @build.BuildOptions) -> Bool {
   if !@formats.parse_ok(text, @formats.format_of_path(path)) {
     println("error: cannot parse \{path}; check indentation and quoting")
     return false
+  }
+  let cfg = @config.load_config(
+    options.root,
+    options.config,
+    options.dest,
+    options.force,
+  )
+  match cfg.source_error() {
+    Some(message) => {
+      println("error: \{message}")
+      return false
+    }
+    None => ()
   }
   true
 }

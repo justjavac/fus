@@ -112,8 +112,11 @@ pub fn seo_of(page : Json) -> Seo {
   let description = str_field(page, "description", "")
   let home = page_url == "\{base}/"
   let dated = str_field(page, "date", "") != ""
+  // A page without front matter inherits `site.title` through the context
+  // merge. Appending the site title again would render "Name · Name", so the
+  // suffix is only added when the two actually differ.
   let title = if page_title != "" {
-    if site_title != "" {
+    if site_title != "" && page_title != site_title {
       "\{page_title} · \{site_title}"
     } else {
       page_title

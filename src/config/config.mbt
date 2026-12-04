@@ -443,6 +443,21 @@ pub fn Config::source_path(self : Config) -> String {
 }
 
 ///|
+/// Why this site cannot be built, or `None` when it can.
+///
+/// Shared by `check` and the CLI: a config with no content directory produces
+/// a zero-page build, which exits `0` and reads as success to CI. Both entry
+/// points report the same message instead.
+pub async fn Config::source_error(self : Config) -> String? {
+  let path = self.source_path()
+  if @fs.exists(path) {
+    None
+  } else {
+    Some("content directory \{path} does not exist")
+  }
+}
+
+///|
 /// Absolute or root-relative path to the generated site directory.
 pub fn Config::output_path(self : Config) -> String {
   @core.join_path(self.root, self.dest)

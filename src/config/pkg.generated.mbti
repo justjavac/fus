@@ -51,6 +51,7 @@ pub fn Config::is_multilingual(Self) -> Bool
 pub fn Config::lang_name(Self, StringView) -> String
 pub fn Config::lang_prefix(Self, StringView) -> String
 pub fn Config::output_path(Self) -> String
+pub async fn Config::source_error(Self) -> String?
 pub fn Config::source_path(Self) -> String
 pub fn Config::theme_path(Self) -> String
 

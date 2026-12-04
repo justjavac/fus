@@ -334,12 +334,9 @@ pub async fn check_site_with(
     _ => ()
   }
   let source_root = cfg.source_path()
-  if !@fs.exists(source_root) {
-    report_issue(
-      issues,
-      Error,
-      "content directory \{source_root} does not exist",
-    )
+  match cfg.source_error() {
+    Some(message) => report_issue(issues, Error, message)
+    None => ()
   }
   // A plugin owns a fixed path, and the build keeps the site's copy when both
   // write it. That is the right resolution, but a configured generator that
