@@ -47,17 +47,27 @@ name a layout, and both `fus build` and `fus check` say so: a page with no
 on purpose. A body that already opens with `<!doctype` or `<html>` is never
 wrapped, so templates that emit a whole document are safe either way.
 
-## Edit the built-in theme
+## Override the built-in theme
 
-```bash
-fus theme eject                  # -> themes/fus/
-fus theme eject themes/mine      # or anywhere else
+The built-in layouts are compiled into the binary (`justjavac/template`, so
+rendering parses no template), but they are not a black box: layouts are
+addressed by name, and a file of the same name in the site replaces one.
+
+```text
+# replace the shell, keep the compiled `post` for articles
+_layouts/base.jinja
+
+# replace only the stylesheet
+static/style.css
 ```
 
-The files land where `layouts` and `static` point, and being on disk they take
-over on the next build. Nothing in the configuration changes. Existing files are
-kept unless you pass `--force`, so ejecting again after editing does not undo
-your work.
+`_layouts/base.liquid` works too: the extension picks the engine, the name picks
+what it replaces. A name that matches nothing is a new layout and leaves the
+built-in ones alone.
+
+To change the structure itself, copy a layout and edit it. There are only two —
+`base` and `post` — and every element carries a fixed class, so restyling rarely
+needs an HTML change.
 
 ## What a theme can contain
 

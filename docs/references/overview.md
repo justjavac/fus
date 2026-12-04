@@ -22,7 +22,7 @@ markdown    → core, highlight               Markdown → HTML, heading anchors
 engine      → core, formats, markdown       template engines + site filters
 content     → engine, formats, markdown     page formats, body pipeline
 config      → content, core, engine, formats
-theme       → core                          the theme compiled into the binary
+theme       → core, template                the theme compiled into the binary
 build       → config, content, core, engine, formats, i18n, theme
 check       → build, config, content, core, formats
 cli         → build, check, config, core    command table, help, dispatch
@@ -49,10 +49,10 @@ fast filesystem.
 | `justjavac/fus/content` | `ContentRegistry` (page formats) and `render_body` |
 | `justjavac/fus/i18n` | translation catalogues, language prefixes, display names |
 | `justjavac/fus/config` | `Config`, `load_config`, config file discovery |
-| `justjavac/fus/theme` | the built-in theme: `base`/`post` layouts and the stylesheet, as strings |
+| `justjavac/fus/theme` | the built-in theme: `.mtpl` layouts compiled by `justjavac/template`, plus the stylesheet |
 | `justjavac/fus/build` | `build_site`, scanning, collections, pagination, cache, plugins, theme resolution (`resolve_theme`, `page_shell`) |
 | `justjavac/fus/check` | `check_site` and the `CheckReport` model |
-| `justjavac/fus/cli` | `parse_command`, `parse_options`, `dispatch`, `init_site`, `eject_theme`, `build_command`, `check_command`, `clean_site`, help text |
+| `justjavac/fus/cli` | `parse_command`, `parse_options`, `dispatch`, `init_site`, `build_command`, `check_command`, `clean_site`, help text |
 | `justjavac/fus/fus` | The executable: `main` calls `@cli.dispatch` and hands a `Serve` outcome to `justjavac/fus/serve` |
 | `justjavac/fus/serve` | HTTP server and file watcher |
 

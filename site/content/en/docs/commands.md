@@ -18,7 +18,6 @@ argument builds the site in the current directory.
 | `check` | Validate config, layouts, includes, permalinks and drafts without writing output |
 | `init [DIR]` | Scaffold a complete example site |
 | `clean` | Remove the output directory and the incremental cache |
-| `theme eject [DIR]` | Copy the built-in theme into `DIR` (default `themes/fus`) |
 | `help [CMD]` | Command list, or the usage of one command |
 | `version` | Print the version line |
 
@@ -94,25 +93,6 @@ fus init my-site
 Creates the directories, configuration, two layouts, an include, a data file,
 five Markdown pages and a stylesheet. Existing files are only rewritten when
 their content differs, so `init` is safe to re-run.
-
-## theme eject
-
-```bash
-fus theme eject                  # -> themes/fus/
-fus theme eject themes/mine
-fus theme eject --force          # overwrite files you already changed
-```
-
-```text
-themes/fus/
-├── _layouts/base.jinja
-├── _layouts/post.jinja
-└── static/style.css
-```
-
-The files land where the `layouts` and `static` keys point. A theme directory on
-disk outranks the built-in theme, so the next build uses the copy without any
-config change. Existing files are kept unless `--force` is given.
 
 ## clean
 

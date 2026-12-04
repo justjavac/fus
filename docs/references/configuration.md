@@ -79,14 +79,15 @@ A theme supplies layouts, includes, data defaults and static assets. Resolution
 order for a name, lowest priority first:
 
 1. **The built-in theme** (`theme: fus`, and the default when `theme` is absent).
-   It ships inside the binary: a `base` layout for the document shell, a `post`
-   layout for articles and one stylesheet. A site that has nothing but
-   `fus.config.yaml` and `content/` therefore still renders a real page.
+   Its layouts are compiled into the binary — a `base` for the document shell, a
+   `post` for articles — plus one stylesheet. A site that has nothing but
+   `fus.config.yaml` and `content/` therefore still renders a real page, and
+   rendering costs no template parsing.
 2. **`themes/<name>` on disk**, when it exists. A directory always wins over the
-   built-in theme of the same name, which is how you edit one: run
-   `fus theme eject` and the copy takes over.
+   built-in theme of the same name.
 3. **The site's own `_layouts`, `_includes` and `static`.** These override the
-   chosen theme file by file.
+   chosen theme file by file, so `_layouts/base.jinja` replaces just the shell
+   and `static/style.css` just the stylesheet.
 
 `theme: none` turns the theme off. Pages then render as fragments unless they
 name a layout, and both `fus build` and `fus check` say so: a page with no shell
@@ -96,13 +97,10 @@ matter or as the config default) to keep a page raw on purpose.
 Pages that need no layout do not get one: a body that already opens with
 `<!doctype` or `<html>` is treated as a complete document and is never wrapped.
 
-```bash
-fus theme eject                 # copy the built-in theme to themes/fus
-fus theme eject themes/mine     # or anywhere else
-```
-
-Ejecting never overwrites: existing files are kept unless `--force` is passed, so
-re-running it after editing is safe.
+Because layouts are addressed by name, a layout file in the site wins even when
+the default comes from the binary. The structural names are `base` and `post`;
+later releases add `head`, `header`, `menu`, `footer` and `pagination`, which can
+be overridden one at a time and rendered by any registered engine.
 
 ## Metadata notes
 

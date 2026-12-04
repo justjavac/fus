@@ -18,7 +18,6 @@ doc: commands
 | `check` | 設定、レイアウト、include、permalink、下書きを検証する。出力は書かない |
 | `init [DIR]` | 動くサンプルサイトの雛形を作る |
 | `clean` | 出力ディレクトリと増分キャッシュを削除する |
-| `theme eject [DIR]` | 内蔵テーマを `DIR`（既定は `themes/fus`）に書き出す |
 | `help [CMD]` | コマンド一覧、または 1 つのコマンドの使い方 |
 | `version` | バージョンを表示する |
 
@@ -94,25 +93,6 @@ fus init my-site
 ディレクトリ、設定、レイアウト 2 つ、include、データファイル、Markdown ページ 5 つ、
 スタイルシートを作ります。既存のファイルは内容が違うときだけ書き換えるので、`init` は
 何度実行しても安全です。
-
-## theme eject
-
-```bash
-fus theme eject                  # -> themes/fus/
-fus theme eject themes/mine
-fus theme eject --force          # 編集済みのファイルも上書きする
-```
-
-```text
-themes/fus/
-├── _layouts/base.jinja
-├── _layouts/post.jinja
-└── static/style.css
-```
-
-ファイルは `layouts` と `static` の指す場所に置かれます。ディスク上のテーマは内蔵テーマより
-優先されるので、設定を変えなくても次のビルドからこのコピーが使われます。既にあるファイルは
-`--force` を付けない限り残ります。
 
 ## clean
 

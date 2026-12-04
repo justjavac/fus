@@ -38,15 +38,24 @@ theme: ../shared/themes/blog
 提示——没有 `<html>` 包裹多半是失误。确实想要裸片段时写 `layout: none`；正文本身以
 `<!doctype` 或 `<html>` 开头的页面不会被再包一层，自己输出整份 HTML 的模板不受影响。
 
-## 改造内置主题
+## 覆盖内置主题
 
-```bash
-fus theme eject                  # themes/fus/
-fus theme eject themes/mine      # 或者别的目录
+内置主题的布局是编译进二进制的（`justjavac/template`，渲染时不解析模板），但没有因此变
+成黑盒：布局按名字寻址，站点放一个同名文件就顶掉它。
+
+```text
+# 只换外壳，文章布局继续用二进制里的 post
+_layouts/base.jinja
+
+# 只换样式表
+static/style.css
 ```
 
-导出的文件落在 `layouts` 与 `static` 指向的位置；因为到了磁盘上，下次构建就会接管，配置
-不用改。已存在的文件会保留（除非加 `--force`），改过之后再执行也不会覆盖你的修改。
+`_layouts/base.liquid` 也可以——扩展名决定用哪个引擎，名字决定它顶替谁。名字对不上就是
+新布局，不会影响内置的那两个。
+
+要连结构一起改，就复制内置布局再改：它只有 base 与 post 两个文件，正文结构全部是固定
+的 class，改样式通常不用动 HTML。
 
 ## 主题可以包含什么
 

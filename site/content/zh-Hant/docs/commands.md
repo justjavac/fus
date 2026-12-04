@@ -17,7 +17,6 @@ doc: commands
 | `check` | 驗證設定、版面、include、permalink 與草稿，但不寫出檔案 |
 | `init [DIR]` | 產生一個完整的範例網站 |
 | `clean` | 刪除輸出目錄與增量快取 |
-| `theme eject [DIR]` | 把內建主題匯出到 `DIR`（預設 `themes/fus`） |
 | `help [CMD]` | 列出指令，或顯示單一指令的用法 |
 | `version` | 印出版本號 |
 
@@ -88,24 +87,6 @@ fus init my-site
 
 建立目錄、設定檔、兩個版面、一個 include、一個資料檔、五個 Markdown 頁面與一份樣式表。
 既有檔案只在內容不同時才會被覆寫，所以 `init` 可以安全地重複執行。
-
-## theme eject
-
-```bash
-fus theme eject                  # themes/fus/
-fus theme eject themes/mine
-fus theme eject --force          # 覆寫你已經改過的檔案
-```
-
-```text
-themes/fus/
-├── _layouts/base.jinja
-├── _layouts/post.jinja
-└── static/style.css
-```
-
-檔案落在 `layouts` 與 `static` 指向的位置。磁碟上的主題目錄優先於內建主題，所以下次建置
-就會用這份副本，不必改設定。已存在的檔案預設保留，加 `--force` 才會覆寫。
 
 ## clean
 
