@@ -38,8 +38,10 @@ pub struct TemplateEnv {
   engines : Array[TemplateEngine]
   default_engine : EngineKind
   sources : Map[String, String]
+  kinds : Map[String, String]
 }
 pub fn TemplateEnv::add(Self, StringView, StringView) -> Unit
+pub fn TemplateEnv::add_with(Self, StringView, StringView, StringView) -> Unit
 pub fn TemplateEnv::engine_names(Self) -> Array[String]
 pub fn TemplateEnv::new() -> Self
 pub fn TemplateEnv::register(Self, TemplateEngine) -> Unit

@@ -57,10 +57,16 @@ pub fn TemplateEngine::custom(
 
 ///|
 /// A template environment: the registered engines plus every template source.
+///
+/// `kinds` remembers which engine each name belongs to, taken from the file it
+/// was loaded from. Without it, `layout: base` had to guess: the name carries no
+/// extension, so a `_layouts/base.liquid` was handed to the default engine and
+/// came out as `<!-- template error -->`.
 pub struct TemplateEnv {
   engines : Array[TemplateEngine]
   default_engine : EngineKind
   sources : Map[String, String]
+  kinds : Map[String, String]
 }
 
 ///|
@@ -79,6 +85,7 @@ pub fn TemplateEnv::with_engine(kind : EngineKind) -> TemplateEnv {
     engines: [],
     default_engine: kind,
     sources: Map([]),
+    kinds: Map([]),
   }
   env.register(jinja_engine())
   env.register(liquid_engine())
@@ -98,14 +105,34 @@ pub fn TemplateEnv::register(
 /// Register a template under one name (`base`, `post`, `hello`).
 ///
 /// Invalid syntax is swallowed: a typo in one layout reports at render time
-/// instead of hiding every other page.
+/// instead of hiding every other page. The name carries no engine; use
+/// `add_with` when the file it came from has an extension.
 pub fn TemplateEnv::add(
   self : TemplateEnv,
   name : StringView,
   source : StringView,
 ) -> Unit {
+  self.add_with(name, source, "")
+}
+
+///|
+/// Register a template and remember the engine its file extension selects.
+///
+/// `ext` is the bare extension (`jinja`, `liquid`, `j2`); `""` leaves the name
+/// on the default engine. Every engine still receives the source, because
+/// `include` resolves inside the engine that is rendering — but the name itself
+/// now resolves to the engine of the file it came from.
+pub fn TemplateEnv::add_with(
+  self : TemplateEnv,
+  name : StringView,
+  source : StringView,
+  ext : StringView,
+) -> Unit {
   let key = name.to_owned()
   self.sources.set(key, source.to_owned())
+  if ext != "" {
+    self.kinds.set(key, ext.to_owned())
+  }
   for engine in self.engines {
     (engine.add_template)(key, source.to_owned())
   }
@@ -126,7 +153,10 @@ pub fn TemplateEnv::engine_names(self : TemplateEnv) -> Array[String] {
 
 ///|
 fn engine_of(env : TemplateEnv, name : StringView) -> TemplateEngine {
-  let ext = @formats.format_of_path(name)
+  let ext = match env.kinds.get(name.to_owned()) {
+    Some(kind) => kind
+    None => @formats.format_of_path(name)
+  }
   if ext != "" {
     for engine in env.engines {
       if engine.exts.contains(ext) {

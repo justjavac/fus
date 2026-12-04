@@ -162,3 +162,31 @@ async test "build: a static folder named like a content folder is copied once" {
   inspect(@fs.exists("\{root}/_site/a.txt"), content="true")
   inspect(@fs.exists("\{root}/_site/media/a.txt"), content="false")
 }
+
+///|
+async test "build: a layout renders with the engine of its own file" {
+  // `layout: base` names a layout, not a file. A `base.liquid` used to be handed
+  // to the default engine, came out as `<!-- template error -->`, and nothing
+  // said why. The extension stored at registration now decides.
+  let root = "_build/build-layout-engine"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/_layouts")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Engine\nsrcDir: content\nlayout: base\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nbody\n")
+  @tests.write_file(
+    "\{root}/_layouts/base.liquid",
+    "<html><body>{% assign who = \"liquid\" %}<p>{{ who }}</p>{{ body }}</body></html>",
+  )
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+    |> ignore
+  })
+  let html = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/index.html")
+  })
+  inspect(html.contains("<p>liquid</p>"), content="true")
+  inspect(html.contains("template error"), content="false")
+}

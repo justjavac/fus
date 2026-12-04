@@ -348,6 +348,7 @@ async fn load_templates(
   roots.push(layout_root)
   roots.push(include_root)
   let found : Map[String, String] = Map([])
+  let kinds : Map[String, String] = Map([])
   for root in roots {
     for rel in @core.collect_files(root, fn(_) { false }) {
       if !is_page_file(rel, cfg) {
@@ -355,12 +356,24 @@ async fn load_templates(
       }
       let text = @core.read_text_or(@core.join_path(root, rel), "")
       sources.write_string(text)
+      let dotted = @core.extname(rel)
+      let ext = if dotted.has_prefix(".") {
+        @core.slice(dotted, 1, dotted.length())
+      } else {
+        dotted
+      }
       found.set(@core.strip_ext(rel), text)
       found.set(rel, text)
+      kinds.set(@core.strip_ext(rel), ext)
+      kinds.set(rel, ext)
     }
   }
   for name, text in found {
-    env.add(name, text)
+    let ext = match kinds.get(name) {
+      Some(kind) => kind
+      None => ""
+    }
+    env.add_with(name, text, ext)
   }
 }
 
