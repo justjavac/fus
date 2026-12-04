@@ -59,7 +59,7 @@ CLI 的参数集合固定。没有后台状态需要对账。
 
 ## 状态
 
-版本 0.1.5。流水线、增量缓存、插件、多语言站点、SEO/GEO 产物与开发服务器都已就位；
+版本 0.1.6。流水线、增量缓存、插件、多语言站点、SEO/GEO 产物与开发服务器都已就位；
 1.0 之前 API 仍可能调整。刻意缺失的部分列在
 [路线图](https://github.com/justjavac/fus/blob/main/docs/references/roadmap.md) 里。
 
