@@ -1,18 +1,50 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "justjavac/fus/theme"
 
+import {
+  "justjavac/template",
+}
+
 // Values
 pub fn assets() -> Array[(String, String)]
 
 pub fn has(StringView) -> Bool
 
-pub fn layouts() -> Array[(String, String)]
+pub fn has_layout(StringView) -> Bool
+
+pub fn layout_names() -> Array[String]
 
 pub let name : String
+
+pub fn render_article(String, String, String, String) -> String
+
+pub fn render_shell(String, String, String, String, String, String, Bool, String, String) -> String
+
+pub fn signature() -> String
 
 // Errors
 
 // Types and methods
+pub(all) struct ThemeBase {
+  lang : String
+  title : String
+  description : String
+  canonical : String
+  site_title : String
+  base : String
+  has_blog : Bool
+  footer_note : String
+  body : @template.SafeHtml
+}
+pub impl @template.Render for ThemeBase
+
+pub(all) struct ThemePost {
+  title : String
+  date : String
+  date_text : String
+  body : @template.SafeHtml
+}
+pub impl @template.Render for ThemePost
 
 // Type aliases
 

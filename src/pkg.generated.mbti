@@ -37,7 +37,7 @@ pub async fn build_site_with(@build.BuildOptions, @formats.FormatRegistry, @cont
 
 pub fn builtin_assets() -> Array[(String, String)]
 
-pub fn builtin_layouts() -> Array[(String, String)]
+pub fn builtin_layout(StringView) -> Bool
 
 pub fn catalog(@json.Json, StringView, StringView) -> @json.Json
 
@@ -62,8 +62,6 @@ pub async fn dispatch(Array[String]) -> @cli.Outcome
 pub fn display(@json.Json) -> String
 
 pub fn display_name(StringView) -> String
-
-pub async fn eject_theme(@build.BuildOptions, String) -> Bool
 
 pub fn engine_kind(StringView) -> @engine.EngineKind
 
@@ -165,6 +163,8 @@ pub async fn read_text_or(StringView, String) -> String
 
 pub fn render_body(String, StringView, @json.Json, @engine.TemplateEnv, @content.ContentRegistry) -> String
 
+pub fn render_builtin(StringView, @json.Json, String) -> (String, String)?
+
 pub fn render_layout(StringView, @json.Json, StringView, @engine.TemplateEnv) -> String
 
 pub fn render_markdown(StringView) -> String
@@ -210,6 +210,8 @@ pub fn str_field(@json.Json, StringView, String) -> String
 pub fn strip_ext(StringView) -> String
 
 pub fn theme_path(@build.ThemeSource) -> String
+
+pub fn theme_signature() -> String
 
 pub fn to_int(StringView) -> Int32
 

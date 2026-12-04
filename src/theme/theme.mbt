@@ -4,9 +4,9 @@
 // theme: layouts, a stylesheet and the shell around every page. It is the answer
 // to "where does the HTML document come from" for a site that never wrote one.
 //
-// The files are strings rather than embedded resources so that `fus theme eject`
-// writes exactly what the build used, and so this package has no filesystem
-// dependency at all.
+// The layouts are compiled from `templates/*.mtpl` by `justjavac/template`
+// (see `tpl.mbt`), so rendering a page costs no template parsing. The stylesheet
+// stays a string: it is an asset, not a template.
 
 ///|
 /// The name a site uses to select this theme.
@@ -24,14 +24,32 @@ pub fn has(value : StringView) -> Bool {
   @core.trim(value).to_lower() == name
 }
 
-// One `(file name, contents)` pair per layout, in the order they are written.
+// Names of the compiled layouts, in the order the build tries them.
 
 ///|
-/// Layout files of the built-in theme.
+/// Layout names the built-in theme provides.
 ///
-/// `base` is the document shell; `post` is an article wrapper that extends it.
-pub fn layouts() -> Array[(String, String)] {
-  [("base.jinja", base_layout()), ("post.jinja", post_layout())]
+/// `base` is the document shell; `post` is an article wrapper that `base`
+/// then wraps. Names carry no extension: a site overrides them with any engine
+/// (`_layouts/base.liquid` replaces the compiled `base`).
+pub fn layout_names() -> Array[String] {
+  ["base", "post"]
+}
+
+///|
+/// Whether `layout` is one of the compiled layouts.
+pub fn has_layout(layout : StringView) -> Bool {
+  layout_names().contains(layout.to_owned())
+}
+
+///|
+/// A revision of the compiled theme, folded into the build cache key.
+///
+/// The hash of `templates/*.mtpl`; `theme_test.mbt` recomputes it and fails when
+/// a template changed without updating this string. A stale value would leave
+/// cached pages with the previous markup after an upgrade.
+pub fn signature() -> String {
+  "fus-theme/43b6709877ec9bcc"
 }
 
 ///|
@@ -41,57 +59,6 @@ pub fn layouts() -> Array[(String, String)] {
 /// at `<base>/style.css`.
 pub fn assets() -> Array[(String, String)] {
   [("style.css", stylesheet())]
-}
-
-// The document shell every page lands in.
-
-///|
-fn base_layout() -> String {
-  let text =
-    #|<!doctype html>
-    #|<html lang="{{ page.lang or 'en' }}">
-    #|<head>
-    #|  <meta charset="utf-8">
-    #|  <meta name="viewport" content="width=device-width, initial-scale=1">
-    #|  <title>{% if page.title %}{{ page.title }}{% if site.title %} · {{ site.title }}{% endif %}{% elif site.title %}{{ site.title }}{% else %}Home{% endif %}</title>
-    #|  {% if page.description %}<meta name="description" content="{{ page.description }}">{% endif %}
-    #|  {% if site.url %}<link rel="canonical" href="{{ site.url | safe }}{{ page.url | safe }}">{% endif %}
-    #|  <meta name="generator" content="Fus">
-    #|  <link rel="stylesheet" href="{{ page.base | safe }}/style.css">
-    #|</head>
-    #|<body>
-    #|  <header class="site-header">
-    #|    <a class="site-title" href="{{ page.base | safe }}/">{% if site.title %}{{ site.title }}{% else %}Home{% endif %}</a>
-    #|    <nav class="site-nav">
-    #|      <a href="{{ page.base | safe }}/">Home</a>
-    #|      {% if collections.blog %}<a href="{{ page.base | safe }}/blog/">Blog</a>{% endif %}
-    #|    </nav>
-    #|  </header>
-    #|  <main class="site-main">
-    #|{{ body }}
-    #|  </main>
-    #|  <footer class="site-footer">
-    #|    <p>{% if site.description %}{{ site.description }} · {% endif %}Built with <a href="https://fus.justjavac.com/">Fus</a></p>
-    #|  </footer>
-    #|</body>
-    #|</html>
-  text
-}
-
-// Article wrapper for `collections.blog` entries.
-
-///|
-fn post_layout() -> String {
-  let text =
-    #|---
-    #|layout: base
-    #|---
-    #|<article class="post">
-    #|  <h1>{{ page.title }}</h1>
-    #|  {% if page.date %}<p class="post-meta"><time datetime="{{ page.date }}">{{ page.date | date("en") }}</time></p>{% endif %}
-    #|{{ body }}
-    #|</article>
-  text
 }
 
 // The whole look of the theme: readable defaults, one column, no JavaScript.

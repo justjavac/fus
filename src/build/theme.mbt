@@ -47,15 +47,113 @@ pub fn theme_path(source : ThemeSource) -> String {
 }
 
 ///|
-/// Layouts of the built-in theme, as `(file name, contents)`.
-pub fn builtin_layouts() -> Array[(String, String)] {
-  @theme.layouts()
-}
-
-///|
 /// Static assets of the built-in theme, as `(file name, contents)`.
 pub fn builtin_assets() -> Array[(String, String)] {
   @theme.assets()
+}
+
+///|
+/// Revision of the compiled theme, for the build cache key.
+pub fn theme_signature() -> String {
+  @theme.signature()
+}
+
+///|
+/// Whether the built-in theme provides `layout`, compiled.
+///
+/// The build and `check` both answer "does this layout exist" through one
+/// function, so a name the build can render is never reported as missing.
+pub fn builtin_layout(layout : StringView) -> Bool {
+  @theme.has_layout(layout)
+}
+
+///|
+/// Render a compiled layout, returning its HTML and the layout that wraps it.
+///
+/// `None` means the name is not compiled and the caller should look for a file
+/// in `_layouts` instead. `base` returns `""` as its parent: it is the shell.
+pub fn render_builtin(
+  layout : StringView,
+  page : Json,
+  body : String,
+) -> (String, String)? {
+  let site = @core.get(page, "site")
+  let page_title = str_field(page, "title", "")
+  let site_title = str_field(site, "title", "")
+  let lang = match str_field(page, "lang", "") {
+    "" => "en"
+    value => value
+  }
+  let base = str_field(page, "base", "")
+  match layout {
+    "base" => {
+      let title = if page_title != "" {
+        if site_title != "" {
+          "\{page_title} · \{site_title}"
+        } else {
+          page_title
+        }
+      } else if site_title != "" {
+        site_title
+      } else {
+        "Home"
+      }
+      let url = str_field(site, "url", "")
+      let canonical = if url == "" {
+        ""
+      } else {
+        "\{url}\{str_field(page, "url", "")}"
+      }
+      let description = str_field(site, "description", "")
+      let footer_note = if description == "" {
+        ""
+      } else {
+        "\{description} · "
+      }
+      let blog = @core.get(@core.get(page, "collections"), "blog")
+      let has_blog = match blog {
+        Json::Array(items) => !items.is_empty()
+        _ => false
+      }
+      let html = @theme.render_shell(
+        lang,
+        title,
+        str_field(page, "description", ""),
+        canonical,
+        if site_title == "" {
+          "Home"
+        } else {
+          site_title
+        },
+        base,
+        has_blog,
+        footer_note,
+        body,
+      )
+      Some((html, ""))
+    }
+    "post" => {
+      let date = str_field(page, "date", "")
+      // The built-in theme is English-only, like its other fixed strings.
+      let date_text = if date == "" {
+        ""
+      } else {
+        @core.format_date(date, "en")
+      }
+      Some(
+        (
+          @theme.render_article(
+            str_field(page, "title", ""),
+            date,
+            date_text,
+            body,
+          ),
+          "base",
+        ),
+      )
+    }
+    _ => None
+  }
 }
 
 ///|

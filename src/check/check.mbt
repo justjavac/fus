@@ -246,11 +246,14 @@ pub async fn check_site_with(
   let layout_roots : Array[String] = []
   let include_roots : Array[String] = []
   // The built-in theme is the lowest-priority source, exactly as in the build:
-  // a theme on disk and the site both override it.
+  // a theme on disk and the site both override it. Its layouts are compiled, so
+  // they contribute a name and a known parent instead of a text to parse; an
+  // empty text marks the compiled placeholder.
+  let compiled_parents : Map[String, String] = Map([])
   if theme == @build.BuiltinTheme {
-    for entry in @build.builtin_layouts() {
-      let (file, text) = entry
-      layout_texts.set(@core.strip_ext(file), text)
+    for name in @theme.layout_names() {
+      compiled_parents.set(name, if name == "post" { "base" } else { "" })
+      layout_texts.set(name, "")
     }
   }
   if theme_root != "" {
@@ -288,8 +291,15 @@ pub async fn check_site_with(
   let layout_parents : Map[String, String] = Map([])
   for name, text in layout_texts {
     layout_names.push(name)
-    let (meta, _) = @formats.split_front_matter_with(text, formats)
-    let parent = @build.str_field(meta, "layout", "")
+    let parent = if text == "" {
+      match compiled_parents.get(name) {
+        Some(p) => p
+        None => ""
+      }
+    } else {
+      let (meta, _) = @formats.split_front_matter_with(text, formats)
+      @build.str_field(meta, "layout", "")
+    }
     if parent != "" {
       layout_parents.set(name, parent)
     }

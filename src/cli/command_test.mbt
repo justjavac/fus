@@ -7,7 +7,6 @@ fn command_name(command : @cli.Command) -> String {
     @cli.Help(_) => "help"
     @cli.Version => "version"
     @cli.Init(_) => "init"
-    @cli.ThemeEject(_, _) => "theme eject"
     @cli.Clean(_, _) => "clean"
     @cli.Serve(_, _) => "serve"
     @cli.Run(_, _) => "run"
@@ -188,14 +187,3 @@ test "cli: init takes its directory from --root as well as a positional" {
 }
 
 ///|
-test "cli: theme eject takes an optional directory" {
-  match @cli.parse_command(["fus", "theme", "eject"]) {
-    @cli.ThemeEject(_, dir) => inspect(dir, content="themes/fus")
-    _ => inspect("not theme eject", content="theme eject")
-  }
-  match @cli.parse_command(["fus", "theme", "eject", "themes/mine"]) {
-    @cli.ThemeEject(_, dir) => inspect(dir, content="themes/mine")
-    _ => inspect("not theme eject", content="theme eject")
-  }
-  inspect(command_name(@cli.parse_command(["fus", "theme"])), content="unknown")
-}

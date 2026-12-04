@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %></title>
+<% if description != "" { %>  <meta name="description" content="<%= description %>">
+<% } %><% if canonical != "" { %>  <link rel="canonical" href="<%= canonical %>">
+<% } %>  <meta name="generator" content="Fus">
+  <link rel="stylesheet" href="<%= base %>/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-title" href="<%= base %>/"><%= site_title %></a>
+    <nav class="site-nav">
+      <a href="<%= base %>/">Home</a>
+<% if has_blog { %>      <a href="<%= base %>/blog/">Blog</a>
+<% } %>    </nav>
+  </header>
+  <main class="site-main">
+<%- body %>
+  </main>
+  <footer class="site-footer">
+    <p><%= footer_note %>Built with <a href="https://fus.justjavac.com/">Fus</a></p>
+  </footer>
+</body>
+</html>

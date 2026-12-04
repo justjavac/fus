@@ -1,5 +1,6 @@
 import {
   "justjavac/fus/core",
+  "justjavac/template",
 }
 
 supported_targets = "native"

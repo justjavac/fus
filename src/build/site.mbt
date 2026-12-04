@@ -63,15 +63,15 @@ pub async fn build_site_with(
   // editing theme.yaml invalidates the cache just like editing fus.config.yaml.
   global_sources.write_string(cfg.raw.stringify())
   // Layouts compiled into the binary are part of the cache key too: changing the
-  // built-in theme has to invalidate pages that were rendered with it.
+  // built-in theme has to invalidate pages that were rendered with it. The
+  // templates themselves are not strings any more, so the package carries a
+  // revision instead — `theme_test.mbt` fails when it was not bumped after an
+  // edit to a `.mtpl`.
   if theme == BuiltinTheme {
-    for entry in @theme.layouts() {
-      let (_, text) = entry
-      global_sources.write_string(text)
-    }
+    global_sources.write_string(theme_signature())
   }
   debug_step("loading layouts")
-  let origins = load_templates(cfg, env, global_sources, theme_root, theme)
+  load_templates(cfg, env, global_sources, theme_root)
   debug_step("loading data")
   let data = load_data(cfg, global_sources, formats, theme_root)
   let site_ctx = @core.merge(cfg.globals, cfg.site_data)
@@ -152,16 +152,14 @@ pub async fn build_site_with(
         body_html,
         ctx,
         cfg,
-        fn(name) { env.sources.contains(name.to_owned()) },
+        fn(name) { layout_exists(name, env, theme) },
         themed,
       ) {
       Missing(_) => missing_layouts.push(page.src)
       NoLayout => shellless.push(page.src)
       _ => ()
     }
-    let output = render_page(
-      body_html, ctx, cfg, env, theme, origins, builtin_used, 0,
-    )
+    let output = render_page(body_html, ctx, cfg, env, theme, builtin_used, 0)
     let output = if shrink { minify_html(output) } else { output }
     if @core.write_if_changed(out_path, output) {
       writes += 1
@@ -210,9 +208,7 @@ pub async fn build_site_with(
         contents,
       )
       let url = "\{page.url}page/\{p + 1}/"
-      let output = render_page(
-        body_html, ctx, cfg, env, theme, origins, builtin_used, 0,
-      )
+      let output = render_page(body_html, ctx, cfg, env, theme, builtin_used, 0)
       let output = if shrink { minify_html(output) } else { output }
       let dest_rel = url_to_dest(url)
       if @core.write_if_changed(@core.join_path(output_root, dest_rel), output) {
@@ -326,13 +322,14 @@ pub async fn build_site_with(
 
 // Load layouts and includes into the template environment. Both the bare name
 // (`post`) and the file name (`post.jinja`) are registered, so both `layout:
-// post` and `include "note.jinja"` resolve. The built-in theme loads first, then
-// a theme on disk, then the site; a later file with the same name replaces an
-// earlier one. Sources are collected before registration so an override never
-// leaves the overridden version inside the engine.
+// post` and `include "note.jinja"` resolve. A theme on disk loads first, then
+// the site; a later file with the same name replaces an earlier one. Sources
+// are collected before registration so an override never leaves the overridden
+// version inside the engine.
 //
-// Returns where each registered name came from (`builtin`, `theme` or `site`),
-// which is how the build knows whether its stylesheet is needed.
+// The built-in theme is compiled (`@theme`), not registered here: it has no
+// source to parse and needs no override path. A compiled layout is rendered by
+// `render_page` only when no file of that name was registered here.
 
 ///|
 async fn load_templates(
@@ -340,8 +337,7 @@ async fn load_templates(
   env : @engine.TemplateEnv,
   sources : StringBuilder,
   theme_root : String,
-  theme : ThemeSource,
-) -> Map[String, String] {
+) -> Unit {
   let layout_root = @core.join_path(cfg.root, cfg.layouts_dir)
   let include_root = @core.join_path(cfg.root, cfg.includes_dir)
   let roots : Array[String] = []
@@ -352,23 +348,7 @@ async fn load_templates(
   roots.push(layout_root)
   roots.push(include_root)
   let found : Map[String, String] = Map([])
-  let origins : Map[String, String] = Map([])
-  if theme == BuiltinTheme {
-    for entry in @theme.layouts() {
-      let (file, text) = entry
-      sources.write_string(text)
-      found.set(@core.strip_ext(file), text)
-      found.set(file, text)
-      origins.set(@core.strip_ext(file), "builtin")
-      origins.set(file, "builtin")
-    }
-  }
   for root in roots {
-    let origin = if root == layout_root || root == include_root {
-      "site"
-    } else {
-      "theme"
-    }
     for rel in @core.collect_files(root, fn(_) { false }) {
       if !is_page_file(rel, cfg) {
         continue
@@ -377,14 +357,11 @@ async fn load_templates(
       sources.write_string(text)
       found.set(@core.strip_ext(rel), text)
       found.set(rel, text)
-      origins.set(@core.strip_ext(rel), origin)
-      origins.set(rel, origin)
     }
   }
   for name, text in found {
     env.add(name, text)
   }
-  origins
 }
 
 // Read `_data` files into one tree. Markdown data files contribute their front
@@ -748,6 +725,20 @@ async fn asset_stamp(path : String) -> String {
 }
 
 // Apply a layout chain to a rendered page body.
+//
+// A name resolves to a file in `_layouts` first and to a compiled layout of the
+// built-in theme second, so a site overrides one layout without giving up the
+// rest of the theme.
+
+///|
+fn layout_exists(
+  name : StringView,
+  env : @engine.TemplateEnv,
+  theme : ThemeSource,
+) -> Bool {
+  env.sources.contains(name.to_owned()) ||
+  (theme == BuiltinTheme && @theme.has_layout(name))
+}
 
 ///|
 fn render_page(
@@ -756,7 +747,6 @@ fn render_page(
   cfg : @config.Config,
   env : @engine.TemplateEnv,
   theme : ThemeSource,
-  origins : Map[String, String],
   builtin_used : Ref[Bool],
   depth : Int32,
 ) -> String {
@@ -772,39 +762,55 @@ fn render_page(
       body,
       ctx,
       cfg,
-      fn(name) { env.sources.contains(name.to_owned()) },
+      fn(name) { layout_exists(name, env, theme) },
       themed,
     ) {
     Applied(name) => name
     _ => return body
   }
-  let source = match env.sources.get(layout_name) {
-    Some(s) => s
-    None => return body
-  }
-  match origins.get(layout_name) {
-    Some(origin) => if origin == "builtin" { builtin_used.val = true }
-    None => ()
-  }
-  let (front, _template) = @formats.split_front_matter(source)
-  let scope = @core.merge(ctx, front)
-  let scope = @core.set(scope, "page", ctx)
-  // `body` and `content` are injected as trusted HTML by the engine.
-  let rendered = @engine.render_layout(layout_name, scope, body, env)
-  let parent = str_field(front, "layout", "")
-  if parent == "" || parent == layout_name {
-    rendered
-  } else {
-    let parent_ctx = @core.set(scope, "layout", @core.jstr(parent))
-    render_page(
-      rendered,
-      parent_ctx,
-      cfg,
-      env,
-      theme,
-      origins,
-      builtin_used,
-      depth + 1,
-    )
+  match env.sources.get(layout_name) {
+    Some(source) => {
+      let (front, _template) = @formats.split_front_matter(source)
+      let scope = @core.merge(ctx, front)
+      let scope = @core.set(scope, "page", ctx)
+      // `body` and `content` are injected as trusted HTML by the engine.
+      let rendered = @engine.render_layout(layout_name, scope, body, env)
+      let parent = str_field(front, "layout", "")
+      if parent == "" || parent == layout_name {
+        rendered
+      } else {
+        let parent_ctx = @core.set(scope, "layout", @core.jstr(parent))
+        render_page(
+          rendered,
+          parent_ctx,
+          cfg,
+          env,
+          theme,
+          builtin_used,
+          depth + 1,
+        )
+      }
+    }
+    None =>
+      match render_builtin(layout_name, ctx, body) {
+        Some((rendered, "")) => {
+          builtin_used.val = true
+          rendered
+        }
+        Some((rendered, parent)) => {
+          builtin_used.val = true
+          let parent_ctx = @core.set(ctx, "layout", @core.jstr(parent))
+          render_page(
+            rendered,
+            parent_ctx,
+            cfg,
+            env,
+            theme,
+            builtin_used,
+            depth + 1,
+          )
+        }
+        None => body
+      }
   }
 }

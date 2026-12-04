@@ -23,4 +23,5 @@ import {
   "moonbit-community/toml@0.5.2",
   "moonbit-community/liquid@0.2.0",
   "bobzhang/minijinja@0.1.6",
+  "justjavac/template@0.1.3",
 }

@@ -20,7 +20,7 @@ pub async fn build_site_with(BuildOptions, @formats.FormatRegistry, @content.Con
 
 pub fn builtin_assets() -> Array[(String, String)]
 
-pub fn builtin_layouts() -> Array[(String, String)]
+pub fn builtin_layout(StringView) -> Bool
 
 pub fn content_prefixes(@config.Config) -> Array[String]
 
@@ -48,6 +48,8 @@ pub fn page_url(@config.Config, @json.Json, StringView) -> String
 
 pub async fn read_manifest(String) -> @json.Json
 
+pub fn render_builtin(StringView, @json.Json, String) -> (String, String)?
+
 pub fn resolve_permalink(@config.Config, @json.Json, String) -> String
 
 pub async fn resolve_theme(@config.Config) -> ThemeSource
@@ -63,6 +65,8 @@ pub fn split_language(StringView, @config.Config) -> (String, String)
 pub fn str_field(@json.Json, StringView, String) -> String
 
 pub fn theme_path(ThemeSource) -> String
+
+pub fn theme_signature() -> String
 
 pub fn url_to_dest(StringView) -> String
 

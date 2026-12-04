@@ -196,34 +196,61 @@ async test "theme: a page that brings a doctype is not wrapped again" {
 }
 
 ///|
-async test "theme: eject writes a theme the next build uses" {
-  let root = "_build/theme-eject"
+async test "theme: the compiled shell escapes, links and dates" {
+  // The built-in layouts come from `.mtpl` files compiled into the binary. This
+  // pins what they produce: an escaped title, a canonical link, the blog entry
+  // in the nav and a formatted post date.
+  let root = "_build/theme-compiled"
   @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/content/blog")
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "title: Eject\nsrcDir: content\n",
+    "site:\n  title: Demo\n  url: https://example.com\nsrcDir: content\n",
   )
-  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
-  let ok = @tests.within(60, async fn() {
-    @lib.eject_theme(
-      @lib.make_options(root, None, None, false, false, true),
-      "themes/fus",
-    )
-  })
-  inspect(ok, content="true")
-  inspect(@fs.exists("\{root}/themes/fus/_layouts/base.jinja"), content="true")
-  inspect(@fs.exists("\{root}/themes/fus/static/style.css"), content="true")
-  // Editing the ejected layout must reach the output: the copy now wins.
   @tests.write_file(
-    "\{root}/themes/fus/_layouts/base.jinja",
-    "EJECTED[{{ body }}]",
+    "\{root}/content/index.md",
+    "---\ntitle: A \"quoted\" <title>\n---\nhi\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/first.md",
+    "---\ntitle: First\ndate: 2026-12-01\nlayout: post\n---\npost\n",
   )
   @tests.within(60, async fn() {
     @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+    |> ignore
   })
-  |> ignore
-  let html = @tests.within(60, async fn() {
+  let home = @tests.within(60, async fn() {
     @fs.read_text("\{root}/_site/index.html")
   })
-  inspect(html, content="EJECTED[<p>hi</p>\n]")
+  inspect(
+    home.contains("<title>A &quot;quoted&quot; &lt;title&gt; · Demo</title>"),
+    content="true",
+  )
+  inspect(
+    home.contains("<link rel=\"canonical\" href=\"https://example.com/\">"),
+    content="true",
+  )
+  inspect(home.contains("<a href=\"/blog/\">Blog</a>"), content="true")
+  let post = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/blog/first/index.html")
+  })
+  inspect(post.contains("<h1>First</h1>"), content="true")
+  inspect(
+    post.contains("<time datetime=\"2026-12-01\">Dec 1, 2026</time>"),
+    content="true",
+  )
+}
+
+///|
+async test "theme: the cache signature tracks the compiled templates" {
+  // The templates are compiled into the binary, so the build cannot hash their
+  // text: `theme_signature()` stands in for it. A `.mtpl` edit without a bump
+  // would leave cached pages with the previous markup.
+  let names = ["base.mtpl", "post.mtpl"]
+  let mut joined = ""
+  for name in names {
+    let text = @fs.read_text("src/theme/templates/\{name}") catch { _ => "" }
+    joined = joined + name + "\n" + text
+  }
+  inspect(@lib.theme_signature(), content="fus-theme/\{@lib.hash(joined)}")
 }
