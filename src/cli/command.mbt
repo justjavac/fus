@@ -272,7 +272,7 @@ pub async fn init_site(root : String) -> Unit {
   |> ignore
   @core.write_if_changed(
     "\{root}/_layouts/base.jinja",
-    "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ page.title | default(site.title) }}</title>\n  <meta name=\"description\" content=\"{{ site.description }}\">\n</head>\n<body>\n  <header><a href=\"/\">{{ site.title }}</a></header>\n  <main>{{ body }}</main>\n  <footer>Powered by Fus</footer>\n</body>\n</html>\n",
+    "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>{{ page.title | default(site.title) }}</title>\n  <meta name=\"description\" content=\"{{ page.description | default(site.description) }}\">\n  <link rel=\"stylesheet\" href=\"{{ page.root | safe }}/style.css\">\n</head>\n<body>\n  <header><a href=\"{{ page.root | safe }}/\">{{ site.title }}</a></header>\n  <main>{{ body }}</main>\n  <footer>Powered by Fus{% if data.site.author %} · {{ data.site.author }}{% endif %}</footer>\n</body>\n</html>\n",
   )
   |> ignore
   @core.write_if_changed(
@@ -309,12 +309,12 @@ pub async fn init_site(root : String) -> Unit {
   |> ignore
   @core.write_if_changed(
     "\{root}/content/blog/index.md",
-    "---\ntitle: Archive\nlayout: base\npaginate: 2\ncollectionSrc: blog\n---\n# Archive\n\n{% for post in pagination.pages %}\n- [{{ post.title }}]({{ post.url }}) — {{ post.date }}\n{% endfor %}\n",
+    "---\ntitle: Archive\nlayout: base\npaginate: 2\ncollectionSrc: blog\n---\n# Archive\n\n{% for post in pagination.pages %}\n- [{{ post.title }}]({{ page.root }}{{ post.url }}) — {{ post.date }}\n{% endfor %}\n\n{% if pagination.prev or pagination.next %}\n<nav class=\"pagination\">\n  {% if pagination.prev %}<a rel=\"prev\" href=\"{{ page.root | safe }}{{ pagination.prev | safe }}\">Newer</a>{% endif %}\n  {% if pagination.next %}<a rel=\"next\" href=\"{{ page.root | safe }}{{ pagination.next | safe }}\">Older</a>{% endif %}\n</nav>\n{% endif %}\n",
   )
   |> ignore
   @core.write_if_changed(
     "\{root}/static/style.css",
-    "body { max-width: 720px; margin: 2rem auto; font-family: system-ui, sans-serif; }\n",
+    "body { max-width: 720px; margin: 2rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; }\n\nnav.pagination { display: flex; gap: 1rem; margin-top: 2rem; }\n",
   )
   |> ignore
   println("Created a sample site at \{root}")

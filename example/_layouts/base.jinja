@@ -1,13 +1,15 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page.title | default(site.title) }}</title>
-  <meta name="description" content="{{ site.description }}">
+  <meta name="description" content="{{ page.description | default(site.description) }}">
+  <link rel="stylesheet" href="{{ page.root | safe }}/style.css">
 </head>
 <body>
-  <header><a href="/">{{ site.title }}</a></header>
+  <header><a href="{{ page.root | safe }}/">{{ site.title }}</a></header>
   <main>{{ body }}</main>
-  <footer>Powered by Fus</footer>
+  <footer>Powered by Fus{% if data.site.author %} · {{ data.site.author }}{% endif %}</footer>
 </body>
 </html>

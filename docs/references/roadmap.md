@@ -8,6 +8,14 @@ The current supported surface is in [formats.md](formats.md).
 
 ## Recently done (0.1.5)
 
+- **Build order is lexicographic, and feeds read as timelines.** Sorting strings
+  with `Array::sort()` orders by length, so `b.md` came before `aa.md` and every
+  generator repeated that order. `collect_files` now compares character by
+  character, and the RSS and JSON feeds sort newest first instead of echoing
+  build order.
+- **The example site and the `init` scaffold are the same site again.** Both now
+  link the stylesheet, fall back to the page description, use the `_data` author,
+  and carry a working pagination link.
 - **The built-in theme writes the search metadata.** `base` emits one `hreflang`
   link per real translation (plus `x-default`), Open Graph and Twitter tags, and a
   JSON-LD block whose `@type` follows the page: `WebSite` for a language root,
