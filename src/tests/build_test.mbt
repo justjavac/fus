@@ -121,3 +121,44 @@ async test "build: skipCollection keeps a page out of every collection" {
   inspect(html.contains("[A]"), content="true")
   inspect(html.contains("[B]"), content="false")
 }
+
+///|
+async test "build: a site rooted at the site root keeps the config out" {
+  // `srcDir` defaults to `.`, so a site without the key scans its own root.
+  // The config file and the `static` folder live there too: neither may be
+  // copied as content, and `static/app.css` must not be written twice.
+  let root = "_build/build-root-src-clean"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/static")
+  @tests.write_file("\{root}/fus.config.yaml", "site:\n  title: Root\n")
+  @tests.write_file("\{root}/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.write_file("\{root}/static/app.css", "body{}\n")
+  let result = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(result.pages, content="1")
+  inspect(@fs.exists("\{root}/_site/fus.config.yaml"), content="false")
+  inspect(@fs.exists("\{root}/_site/static/app.css"), content="false")
+  inspect(@fs.exists("\{root}/_site/app.css"), content="true")
+}
+
+///|
+async test "build: a static folder named like a content folder is copied once" {
+  // `static: media` with `srcDir: .` used to copy `media/a.txt` to both
+  // `/media/a.txt` (content) and `/a.txt` (asset).
+  let root = "_build/build-root-src-media"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/media")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Root\nstatic: media\ntheme: none\n",
+  )
+  @tests.write_file("\{root}/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.write_file("\{root}/media/a.txt", "asset\n")
+  let result = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(result.assets, content="1")
+  inspect(@fs.exists("\{root}/_site/a.txt"), content="true")
+  inspect(@fs.exists("\{root}/_site/media/a.txt"), content="false")
+}

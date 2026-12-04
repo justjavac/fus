@@ -8,10 +8,21 @@
 /// site whose `srcDir` is a subdirectory, for instance) is dropped. It cannot
 /// match a scanned path anyway, and keeping its name would hide a content
 /// folder that happens to share it — `content/public` with `dest: public`.
+///
+/// `static` is here because a site rooted at the site root keeps its asset
+/// folder next to its pages. Without it every static file was copied twice:
+/// once as content (`/static/app.css`) and once as an asset (`/app.css`).
 pub fn content_prefixes(cfg : @config.Config) -> Array[String] {
   let source = @core.collapse_dots(cfg.source)
   let result : Array[String] = []
-  for dir in [cfg.layouts_dir, cfg.includes_dir, cfg.data_dir, cfg.dest] {
+  for
+    dir in [
+      cfg.layouts_dir,
+      cfg.includes_dir,
+      cfg.data_dir,
+      cfg.static_dir,
+      cfg.dest,
+    ] {
     let path = @core.collapse_dots(dir)
     if path == "" || path == source {
       continue

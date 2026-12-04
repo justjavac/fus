@@ -63,7 +63,10 @@ pub async fn read_text_or(path : StringView, fallback : String) -> String {
 /// Walk a directory tree and return every regular file, relative to `base`.
 ///
 /// Results are sorted so build output is deterministic. `exclude` receives a
-/// full path (normalized to forward slashes) and prunes whole subtrees.
+/// full path (normalized to forward slashes) and prunes whole subtrees as well
+/// as single files: a site whose `srcDir` is the site root keeps its config
+/// file and `static` folder next to its pages, and both must stay out of the
+/// content scan.
 pub async fn collect_files(
   base : String,
   exclude : (String) -> Bool,
@@ -78,6 +81,9 @@ pub async fn collect_files(
       let base_norm = normalize_slashes(base)
       for name in files {
         let full = normalize_slashes(join_path(dir, name))
+        if exclude(full) {
+          continue
+        }
         if @fs.kind(full) != Regular {
           continue
         }
