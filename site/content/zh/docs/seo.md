@@ -35,6 +35,30 @@ plugins: [sitemap, robots, llms]
 `site.url` 必须是真实部署域名。canonical、hreflang、sitemap 条目和 `llms.txt` 里的
 链接都由它加前缀。
 
+### 改写生成器输出
+
+三个插件都接受整份覆盖：在 `_includes` 放一个同名模板即可，扩展名决定引擎。
+
+| 插件 | 模板名 | 产物 |
+| --- | --- | --- |
+| `sitemap` | `sitemap` | `sitemap.xml` |
+| `rss` / `feed` | `rss` | `feed.xml` |
+| `robots` | `robots` | `robots.txt` |
+| `llms` | `llms`、`llms-full` | `llms.txt`、`llms-full.txt` |
+
+模板拿到 `site`、`base` 和 `pages`：每个页面有 `url`、`link`（绝对地址）、`title`、
+`date`、`description`，`llms-full` 的条目还带 `body`（原始 Markdown）。XML 里写
+`{{ page.link | safe }}`——模板按 HTML 转义，会把 `/` 写成 `&#x2f;`。
+
+```jinja
+{# _includes/sitemap.jinja #}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{% for page in pages %}  <url><loc>{{ page.link | safe }}</loc></url>
+{% endfor %}</urlset>
+```
+
+`fus check` 会提示「模板存在但插件没启用」——否则那份文件看起来像是没生效。
+
 ## 页面级输入
 
 每个页面都应写 `description`。它同时进入 meta 标签、Open Graph、JSON-LD 与

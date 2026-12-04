@@ -69,6 +69,34 @@ To change the structure itself, copy a layout and edit it. There are only two �
 `base` and `post` — and every element carries a fixed class, so restyling rarely
 needs an HTML change.
 
+### Replace one piece: slots
+
+`base` is assembled from five slots, and each resolves on its own, so changing one
+place does not mean copying the shell:
+
+| Slot | Default | Renders |
+| --- | --- | --- |
+| `head` | empty | injection point at the end of `<head>` |
+| `header` | compiled | site title and the nav container |
+| `menu` | compiled | nav items: Home, plus Blog when a `blog` collection exists |
+| `footer` | compiled | site description and the Fus credit line |
+| `pagination` | compiled | previous/next links on a paginated listing |
+
+A file of the same name in `_layouts` or `_includes` replaces that fragment, and
+the extension picks the engine:
+
+```text
+_includes/head.jinja      # analytics, fonts
+_includes/menu.liquid     # your own navigation
+static/style.css          # restyle only
+```
+
+`head` renders nothing by default: it is a pure injection point, so adding a
+script there does not take the `description` and `canonical` links away — `base`
+emits those itself. `pagination` renders only on a page that carries a
+`pagination` object; a listing that draws its own links turns the default off with
+`paginationLinks: false` in its front matter.
+
 ## What a theme can contain
 
 ```text

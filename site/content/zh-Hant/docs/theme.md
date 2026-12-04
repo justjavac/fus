@@ -59,6 +59,30 @@ static/style.css
 要連結構一起改，就複製內建版面再改：只有 base 與 post 兩個檔案，元素都帶固定 class，
 改樣式通常不用動 HTML。
 
+### 只換一塊：槽位
+
+`base` 由五個槽位組成，每個槽位獨立解析，所以改一個位置不用複製整份外殼：
+
+| 槽位 | 預設 | 渲染內容 |
+| --- | --- | --- |
+| `head` | 空 | `<head>` 末尾的注入點 |
+| `header` | 內建 | 站台標題與導覽容器 |
+| `menu` | 內建 | 導覽項目：首頁，有 `blog` 集合時加文章 |
+| `footer` | 內建 | 站台描述與 Fus 署名 |
+| `pagination` | 內建 | 分頁列表的上一頁／下一頁 |
+
+放一個同名檔案到 `_layouts` 或 `_includes` 就替換該片段，副檔名決定引擎：
+
+```text
+_includes/head.jinja      # 統計腳本、字型
+_includes/menu.liquid     # 換成自己的導覽
+static/style.css          # 只改樣式
+```
+
+`head` 預設什麼都不輸出，是純注入點：往裡加腳本不會帶走 `base` 自己輸出的
+`description` 與 `canonical`。`pagination` 只在帶 `pagination` 物件的頁面上渲染；
+列表頁自己畫了翻頁時，用 front matter 的 `paginationLinks: false` 關掉預設那份。
+
 ## 主題可以包含什麼
 
 ```text

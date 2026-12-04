@@ -36,6 +36,30 @@ plugins: [sitemap, robots, llms]
 `site.url` 必須是實際部署的來源。它會成為 canonical URL、hreflang 連結、sitemap 項目
 與 `llms.txt` 的前綴。
 
+### 改寫生成器輸出
+
+三個外掛都接受整份覆蓋：在 `_includes` 放一個同名樣板即可，副檔名決定引擎。
+
+| 外掛 | 樣板名 | 產物 |
+| --- | --- | --- |
+| `sitemap` | `sitemap` | `sitemap.xml` |
+| `rss` / `feed` | `rss` | `feed.xml` |
+| `robots` | `robots` | `robots.txt` |
+| `llms` | `llms`、`llms-full` | `llms.txt`、`llms-full.txt` |
+
+樣板拿到 `site`、`base` 與 `pages`：每個頁面有 `url`、`link`（絕對位址）、`title`、
+`date`、`description`，`llms-full` 的項目還帶 `body`（原始 Markdown）。XML 裡寫
+`{{ page.link | safe }}`——樣板按 HTML 轉義，會把 `/` 寫成 `&#x2f;`。
+
+```jinja
+{# _includes/sitemap.jinja #}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{% for page in pages %}  <url><loc>{{ page.link | safe }}</loc></url>
+{% endfor %}</urlset>
+```
+
+`fus check` 會提示「樣板存在但外掛沒啟用」——否則那份檔案看起來像是沒生效。
+
 ## 頁面層級的輸入
 
 每個頁面都該有自己的 `description`。它會用在 meta 標籤、Open Graph、JSON-LD 與

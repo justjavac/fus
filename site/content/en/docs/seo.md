@@ -36,6 +36,33 @@ plugins: [sitemap, robots, llms]
 `site.url` must be the real deployed origin. It prefixes canonical URLs,
 hreflang links, sitemap entries and `llms.txt`.
 
+### Rewriting a generator
+
+Each plugin has a template name; a file with that name in `_includes` replaces the
+whole output file, and the extension picks the engine.
+
+| Plugin | Template | Output |
+| --- | --- | --- |
+| `sitemap` | `sitemap` | `sitemap.xml` |
+| `rss` / `feed` | `rss` | `feed.xml` |
+| `robots` | `robots` | `robots.txt` |
+| `llms` | `llms`, `llms-full` | `llms.txt`, `llms-full.txt` |
+
+The template receives `site`, `base` and `pages`, where every page carries `url`,
+`link` (absolute), `title`, `date` and `description`; the `llms-full` entries add
+`body`, the raw Markdown. Write `{{ page.link | safe }}` in XML — templates are
+escaped for HTML, which turns `/` into `&#x2f;`.
+
+```jinja
+{# _includes/sitemap.jinja #}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{% for page in pages %}  <url><loc>{{ page.link | safe }}</loc></url>
+{% endfor %}</urlset>
+```
+
+`fus check` warns when a generator template exists but its plugin is not enabled —
+otherwise the file looks like it silently failed.
+
 ## Page-level inputs
 
 Every page should carry its own `description`. It is used in the meta tag, Open

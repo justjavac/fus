@@ -36,6 +36,33 @@ plugins: [sitemap, robots, llms]
 `site.url` は実際に配信しているオリジンである必要があります。canonical URL、hreflang
 リンク、sitemap の項目、`llms.txt` の接頭辞になります。
 
+### ジェネレーターの出力を書き換える
+
+各プラグインにはテンプレート名があります。`_includes` に同じ名前のファイルを置くと出力
+ファイル全体が置き換わり、拡張子がエンジンを決めます。
+
+| プラグイン | テンプレート | 出力 |
+| --- | --- | --- |
+| `sitemap` | `sitemap` | `sitemap.xml` |
+| `rss` / `feed` | `rss` | `feed.xml` |
+| `robots` | `robots` | `robots.txt` |
+| `llms` | `llms`、`llms-full` | `llms.txt`、`llms-full.txt` |
+
+テンプレートは `site`、`base`、`pages` を受け取ります。各ページは `url`、`link`（絶対
+URL）、`title`、`date`、`description` を持ち、`llms-full` の項目には `body`（生の
+Markdown）が加わります。XML では `{{ page.link | safe }}` と書いてください。テンプレー
+トは HTML 用にエスケープされ、`/` が `&#x2f;` になるためです。
+
+```jinja
+{# _includes/sitemap.jinja #}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{% for page in pages %}  <url><loc>{{ page.link | safe }}</loc></url>
+{% endfor %}</urlset>
+```
+
+テンプレートがあるのにプラグインが有効でない場合、`fus check` が警告します。黙っていると
+「効いていない」ように見えるためです。
+
 ## ページ側の入力
 
 すべてのページが自分の `description` を持つべきです。meta タグ、Open Graph、JSON-LD、

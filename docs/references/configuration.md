@@ -98,9 +98,37 @@ Pages that need no layout do not get one: a body that already opens with
 `<!doctype` or `<html>` is treated as a complete document and is never wrapped.
 
 Because layouts are addressed by name, a layout file in the site wins even when
-the default comes from the binary. The structural names are `base` and `post`;
-later releases add `head`, `header`, `menu`, `footer` and `pagination`, which can
-be overridden one at a time and rendered by any registered engine.
+the default comes from the binary. The structural names are `base` (the document
+shell) and `post` (an article).
+
+### Shell slots
+
+`base` is assembled from slots, and each slot resolves on its own, so replacing
+one piece does not mean copying the shell:
+
+| Slot | Default | Renders |
+| --- | --- | --- |
+| `head` | empty | injection point at the end of `<head>` |
+| `header` | compiled | site title link and the nav container |
+| `menu` | compiled | nav items: Home, plus Blog when the site has a `blog` collection |
+| `footer` | compiled | site description and the "Built with Fus" line |
+| `pagination` | compiled | previous/next links on a paginated listing |
+
+A file named after the slot replaces it — `_includes/menu.liquid`,
+`_layouts/footer.jinja` — and the extension picks the engine, so the fragments can
+use any registered engine while the rest of the shell stays compiled.
+
+Two rules worth knowing:
+
+- `head` renders nothing by default. It is purely an injection point, so adding a
+  script there does not take the `description` and `canonical` links away; `base`
+  emits those itself.
+- `pagination` renders only on a page that carries a `pagination` object (a
+  listing with `paginate`). If the listing draws its own links, set
+  `paginationLinks: false` in its front matter to keep the default out of the way.
+
+There is no slot for the article body: that is `post`, a layout, and a page opts
+into it with `layout: post`.
 
 ## Metadata notes
 

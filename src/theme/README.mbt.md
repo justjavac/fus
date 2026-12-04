@@ -11,18 +11,30 @@ carries the whole look:
 
 | File | Role |
 | --- | --- |
-| `templates/base.mtpl` | `<!doctype>`, `<head>`, header/nav, `<main>`, footer |
+| `templates/base.mtpl` | `<!doctype>`, `<head>`, `<main>`; assembles the slots |
 | `templates/post.mtpl` | article wrapper; title, date, body. `base` wraps it |
+| `templates/header.mtpl` | site title and the nav container |
+| `templates/menu.mtpl` | nav items: Home, and Blog when a `blog` collection exists |
+| `templates/footer.mtpl` | description and the "Built with Fus" line |
+| `templates/pagination.mtpl` | previous/next links of a paginated listing |
 | `style.css` | one column, system fonts, light and dark by `prefers-color-scheme` |
+
+`base` is split into slots so a site can replace one fragment instead of copying
+the shell. `slot_names()` lists them and `has_slot(name)` answers whether one is
+filled in, but the resolution — site file first, compiled fragment second — lives
+in the build (`theme_slot`), because it needs the template environment. `head` has
+no compiled fragment: it is the injection point, so `render_*` has no function for
+it and the build returns an empty string.
 
 `layout_names()` lists the layouts, `has_layout(name)` answers whether one is
 compiled, and `render_shell` / `render_article` render them from plain strings.
 `assets()` returns `(file name, contents)` pairs for the stylesheet, which the
 build writes only when a page actually landed in a compiled layout.
 
-A site overrides a layout by name: put `_layouts/base.jinja` (or `.liquid`, or any
-registered engine) in the site and it replaces the compiled `base` while `post`
-keeps coming from the binary.
+A site overrides a layout or a slot by name: put `_layouts/base.jinja` (or
+`.liquid`, or any registered engine) in the site and it replaces the compiled
+`base` while `post` keeps coming from the binary. The same goes for
+`_includes/header.jinja` and the other slots.
 
 Resolution lives in `justjavac/fus/build` (`resolve_theme`, `page_shell`,
 `render_builtin`), not here: this package knows what the theme *is*, not when it
