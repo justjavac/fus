@@ -137,6 +137,6 @@ pub fn render_body(
   env : @engine.TemplateEnv,
   registry : ContentRegistry,
 ) -> String {
-  let templated = @engine.render_source(body, ctx, env)
+  let templated = @engine.render_source_of(body, src, ctx, env)
   registry.render(src, templated)
 }

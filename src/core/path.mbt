@@ -27,6 +27,20 @@ pub fn normalize_slashes(path : StringView) -> String {
 }
 
 ///|
+/// Remove trailing slashes, keeping a lone `/`.
+///
+/// Site URLs are joined with page URLs, and every page URL starts with `/`: a
+/// `site.url` of `https://example.com/` would otherwise produce
+/// `https://example.com//about/` in the sitemap, the feed and `canonical`.
+pub fn strip_trailing_slash(text : StringView) -> String {
+  let mut end = text.length()
+  while end > 1 && text[end - 1] == '/' {
+    end = end - 1
+  }
+  text[0:end].to_owned()
+}
+
+///|
 /// Return the parent directory portion of a path.
 pub fn dirname(path : StringView) -> String {
   let p = normalize_slashes(path)

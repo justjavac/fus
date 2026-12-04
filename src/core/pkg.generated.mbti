@@ -90,6 +90,8 @@ pub fn split_top_level(StringView, Char) -> Array[String]
 
 pub fn strip_ext(StringView) -> String
 
+pub fn strip_trailing_slash(StringView) -> String
+
 pub fn to_int(StringView) -> Int32
 
 pub fn to_url(StringView) -> String

@@ -171,6 +171,8 @@ pub fn render_markdown(StringView) -> String
 
 pub fn render_source(StringView, @json.Json, @engine.TemplateEnv) -> String
 
+pub fn render_source_of(StringView, StringView, @json.Json, @engine.TemplateEnv) -> String
+
 pub fn render_template(StringView, @json.Json, @engine.TemplateEnv) -> String
 
 pub async fn resolve_config_path(String, String?) -> String
@@ -208,6 +210,8 @@ pub fn split_top_level(StringView, Char) -> Array[String]
 pub fn str_field(@json.Json, StringView, String) -> String
 
 pub fn strip_ext(StringView) -> String
+
+pub fn strip_trailing_slash(StringView) -> String
 
 pub fn theme_path(@build.ThemeSource) -> String
 

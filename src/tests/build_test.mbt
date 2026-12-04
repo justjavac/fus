@@ -190,3 +190,39 @@ async test "build: a layout renders with the engine of its own file" {
   inspect(html.contains("<p>liquid</p>"), content="true")
   inspect(html.contains("template error"), content="false")
 }
+
+///|
+async test "build: a page body renders with the engine of its own file" {
+  // The layout fix stopped at layouts: a `.liquid` page body was still handed
+  // to the default engine, so `{% assign %}` came out as a template error while
+  // the docs promised Liquid. The extension now decides for bodies too, and an
+  // explicit `templateEngine` only fills in for extensions no engine owns.
+  let root = "_build/build-body-engine"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Engines\nsrcDir: content\ntemplateEngine: liquid\n",
+  )
+  @tests.write_file(
+    "\{root}/content/default.md",
+    "---\ntitle: Default\n---\n{% assign who = \"liquid\" %}[{{ who }}]\n",
+  )
+  @tests.write_file(
+    "\{root}/content/strict.jinja",
+    "---\ntitle: Strict\n---\n{% set who = \"jinja\" %}[{{ who }}]\n",
+  )
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+    |> ignore
+  })
+  let default = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/default/index.html")
+  })
+  inspect(default.contains("[liquid]"), content="true")
+  inspect(default.contains("template error"), content="false")
+  let strict = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/strict/index.html")
+  })
+  inspect(strict.contains("[jinja]"), content="true")
+  inspect(strict.contains("template error"), content="false")
+}

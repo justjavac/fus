@@ -187,6 +187,21 @@ pub fn render_source(
 }
 
 ///|
+/// Render an inline template source with the engine of `path`.
+///
+/// Page bodies use this: a `post.liquid` body is Liquid even when Jinja is the
+/// default, and a `post.jinja` body stays Jinja even when `templateEngine` is
+/// `liquid`. Extensions no engine owns (`.md`, `.html`) fall back to the default.
+pub fn render_source_of(
+  source : StringView,
+  path : StringView,
+  ctx : Json,
+  env : TemplateEnv,
+) -> String {
+  (engine_of(env, path).render_str)(source.to_owned(), ctx)
+}
+
+///|
 /// Render a registered template by name.
 pub fn render_template(
   name : StringView,

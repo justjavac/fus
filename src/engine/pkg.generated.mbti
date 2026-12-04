@@ -12,6 +12,8 @@ pub fn render_layout(StringView, @json.Json, StringView, TemplateEnv) -> String
 
 pub fn render_source(StringView, @json.Json, TemplateEnv) -> String
 
+pub fn render_source_of(StringView, StringView, @json.Json, TemplateEnv) -> String
+
 pub fn render_template(StringView, @json.Json, TemplateEnv) -> String
 
 pub fn safe_html(StringView) -> @json.Json
