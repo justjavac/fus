@@ -18,9 +18,10 @@ Inside a checkout, prefix the same arguments with `moon run src/fus --`.
 | `serve` | Same pipeline as `run`, named for scripts that start a server |
 | `check` | Validate the site without writing output; exits 1 on errors |
 | `init [DIR]`, `new [DIR]` | Scaffold a full example site at `DIR` (default `.`) |
+| `theme eject [DIR]` | Write the built-in theme as editable files at `DIR` (default `themes/fus`) |
 | `clean` | Remove the output directory, the cache, or both |
 | `help [COMMAND]` | Show the command list, or usage for one command |
-| `version`, `-v`, `--version` | Print `fus 0.1.6` |
+| `version`, `-v`, `--version` | Print `fus 0.1.7` |
 
 ## build
 
@@ -120,6 +121,25 @@ Created files: `fus.config.yaml`, `_layouts/head.jinja`,
 `content/`. The site renders through the built-in theme, so it starts with the
 document shell, the stylesheet and the SEO tags; `head.jinja` adds to one slot
 instead of replacing the shell.
+
+## theme eject
+
+```bash
+fus theme eject                 # writes themes/fus
+fus theme eject my-theme        # writes my-theme
+fus theme eject --force         # replace an existing copy
+```
+
+Writes the compiled theme as files: `_layouts/base.jinja`, `_layouts/post.jinja`,
+`_layouts/head.jinja`, the four include slots, `static/style.css` and a
+`README.md`. This is a copy, not a link — Fus keeps improving the compiled
+theme and the copy does not change with it. To upgrade, eject into an empty
+directory and `diff -r`.
+
+An existing non-empty target is left alone; `--force` overwrites it. The copy
+renders the same HTML as the compiled theme because `base.jinja` reads
+`page.seo`, which the build fills with the canonical URL, Open Graph values and
+JSON-LD.
 
 ## clean
 

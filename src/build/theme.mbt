@@ -78,6 +78,114 @@ pub fn builtin_layout(layout : StringView) -> Bool {
 }
 
 ///|
+/// The search metadata of one page: title, canonical URL, Open Graph values,
+/// the JSON-LD block and the `hreflang` set.
+///
+/// The built-in shell and an ejected `base.jinja` have to agree on what a page
+/// says about itself, so both read this structure instead of recomputing it.
+pub struct Seo {
+  title : String
+  description : String
+  canonical : String
+  site_title : String
+  og_type : String
+  og_title : String
+  og_locale : String
+  json_ld : String
+  alternates : Array[@theme.ThemeAlternate]
+}
+
+///|
+/// Resolve the metadata of a page context (the value layouts see as `page`).
+pub fn seo_of(page : Json) -> Seo {
+  let site = @core.get(page, "site")
+  let page_title = str_field(page, "title", "")
+  let site_title = str_field(site, "title", "")
+  let lang = match str_field(page, "lang", "") {
+    "" => "en"
+    value => value
+  }
+  let base = str_field(page, "base", "")
+  let url = @core.strip_trailing_slash(str_field(site, "url", ""))
+  let page_url = str_field(page, "url", "")
+  let canonical = if url == "" { "" } else { "\{url}\{page_url}" }
+  let description = str_field(page, "description", "")
+  let home = page_url == "\{base}/"
+  let dated = str_field(page, "date", "") != ""
+  let title = if page_title != "" {
+    if site_title != "" {
+      "\{page_title} · \{site_title}"
+    } else {
+      page_title
+    }
+  } else if site_title != "" {
+    site_title
+  } else {
+    "Home"
+  }
+  Seo::{
+    title,
+    description,
+    canonical,
+    site_title: if site_title == "" {
+      "Home"
+    } else {
+      site_title
+    },
+    og_type: if dated && !home {
+      "article"
+    } else {
+      "website"
+    },
+    og_title: if page_title != "" {
+      page_title
+    } else if site_title != "" {
+      site_title
+    } else {
+      "Home"
+    },
+    og_locale: og_locale(lang),
+    json_ld: structured_data(
+      page,
+      if page_title != "" {
+        page_title
+      } else {
+        title
+      },
+      description,
+      canonical,
+      lang,
+    ),
+    alternates: theme_alternates(page, url),
+  }
+}
+
+///|
+/// The same metadata as JSON, exposed to layouts as `page.seo`.
+pub fn Seo::to_json(self : Seo) -> Json {
+  let list : Array[Json] = []
+  for item in self.alternates {
+    list.push(
+      @core.jobj([
+        ("code", @core.jstr(item.code)),
+        ("url", @core.jstr(item.url)),
+      ]),
+    )
+  }
+  @core.jobj([
+    ("title", @core.jstr(self.title)),
+    ("description", @core.jstr(self.description)),
+    ("canonical", @core.jstr(self.canonical)),
+    ("site_title", @core.jstr(self.site_title)),
+    ("og_type", @core.jstr(self.og_type)),
+    ("og_title", @core.jstr(self.og_title)),
+    ("og_locale", @core.jstr(self.og_locale)),
+    ("json_ld", @core.jstr(self.json_ld)),
+    ("alternates", @core.jarr(list)),
+  ])
+}
+
+///|
 /// Render a compiled layout, returning its HTML and the layout that wraps it.
 ///
 /// `None` means the name is not compiled and the caller should look for a file
@@ -92,9 +200,6 @@ pub fn render_builtin(
   body : String,
   slot : (StringView) -> String,
 ) -> (String, String)? {
-  let site = @core.get(page, "site")
-  let page_title = str_field(page, "title", "")
-  let site_title = str_field(site, "title", "")
   let lang = match str_field(page, "lang", "") {
     "" => "en"
     value => value
@@ -103,61 +208,21 @@ pub fn render_builtin(
   let root = str_field(page, "root", "")
   match layout {
     "base" => {
-      let title = if page_title != "" {
-        if site_title != "" {
-          "\{page_title} · \{site_title}"
-        } else {
-          page_title
-        }
-      } else if site_title != "" {
-        site_title
-      } else {
-        "Home"
-      }
-      let url = @core.strip_trailing_slash(str_field(site, "url", ""))
-      let page_url = str_field(page, "url", "")
-      let canonical = if url == "" { "" } else { "\{url}\{page_url}" }
-      let description = str_field(page, "description", "")
-      let home = page_url == "\{base}/"
-      let dated = str_field(page, "date", "") != ""
+      let seo = seo_of(page)
       let html = @theme.render_shell(
         @theme.ThemeMeta::{
           lang,
-          title,
-          description,
-          canonical,
-          site_title: if site_title == "" {
-            "Home"
-          } else {
-            site_title
-          },
+          title: seo.title,
+          description: seo.description,
+          canonical: seo.canonical,
+          site_title: seo.site_title,
           base,
           root,
-          alternates: theme_alternates(page, url),
-          og_type: if dated && !home {
-            "article"
-          } else {
-            "website"
-          },
-          og_title: if page_title != "" {
-            page_title
-          } else if site_title != "" {
-            site_title
-          } else {
-            "Home"
-          },
-          og_locale: og_locale(lang),
-          json_ld: structured_data(
-            page,
-            if page_title != "" {
-              page_title
-            } else {
-              title
-            },
-            description,
-            canonical,
-            lang,
-          ),
+          alternates: seo.alternates,
+          og_type: seo.og_type,
+          og_title: seo.og_title,
+          og_locale: seo.og_locale,
+          json_ld: seo.json_ld,
         },
         footer_note(page),
         slot("head"),

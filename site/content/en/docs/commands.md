@@ -17,6 +17,7 @@ argument builds the site in the current directory.
 | `serve` | Same pipeline as `run`, named for scripts |
 | `check` | Validate config, layouts, includes, permalinks and drafts without writing output |
 | `init [DIR]` | Scaffold a complete example site |
+| `theme eject [DIR]` | Write the built-in theme as editable files |
 | `clean` | Remove the output directory and the incremental cache |
 | `help [CMD]` | Command list, or the usage of one command |
 | `version` | Print the version line |
@@ -96,6 +97,20 @@ built-in theme, so it starts with the document shell, a stylesheet and the SEO
 tags; the slot shows how to add to one piece without replacing the shell.
 Existing files are only rewritten when their content differs, so `init` is safe
 to re-run.
+
+## theme eject
+
+```bash
+fus theme eject            # writes themes/fus
+fus theme eject my-theme   # writes my-theme
+```
+
+Writes the compiled theme as files under `DIR` (default `themes/fus`):
+`_layouts/base.jinja`, `post.jinja`, `head.jinja`, the four include slots,
+`static/style.css` and a `README.md`. It is a copy, not a link: Fus keeps
+improving the compiled theme and these files do not follow. After an upgrade,
+eject into an empty directory and `diff -r`. A non-empty `DIR` is kept unless
+`--force` is given.
 
 ## clean
 

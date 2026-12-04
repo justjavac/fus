@@ -34,6 +34,7 @@ Run everything from the module root.
 | Build the CLI | `moon build --target native --release` → `_build/native/release/build/fus/fus.exe` |
 | Run a command | `moon run src/fus -- check --root examples/sample` |
 | Build the sample site | `moon run src/fus -- build --root examples/sample` (7 writes, then 0 writes / 6 cached) |
+| Eject the theme | `moon run src/fus -- theme eject --root examples/sample` → writes `themes/fus`, must render the same pages |
 | Packaging sanity | `moon package --list` |
 
 `FUS_DEBUG=1` prints each build stage. A second build of an unchanged site must
@@ -94,7 +95,8 @@ import cycle to reach a helper — move the helper down instead.
 | Add or change a CLI command or flag | `src/cli/command.mbt` (`parse_command`, help text, `dispatch`), `src/fus/main.mbt` only if the return shape changes |
 | Add a config key | `src/config/config.mbt` (parse + default), consumers in `src/build/`, then the config table in `site/content/en/docs/configuration.md` and `docs/references/configuration.md` |
 | Change theme resolution | `src/build/theme.mbt` (`resolve_theme`, `page_shell` — the build and `check` share it), `src/config/config.mbt` (`theme_value`, `theme_directory`), `src/build/site.mbt` (`load_templates`, `load_data`, assets) |
-| Change the built-in theme | `src/theme/templates/*.mtpl`, then regenerate with `moonx justjavac/template_codegen --scan src/theme/tpl.mbt -o src/theme/tpl.generated.mbt` and bump `@theme.signature()` (the test prints the new value); layouts are compiled, so there is nothing to eject |
+| Change the built-in theme | `src/theme/templates/*.mtpl`, then regenerate with `moonx justjavac/template_codegen --scan src/theme/tpl.mbt -o src/theme/tpl.generated.mbt` and bump `@theme.signature()` (the test prints the new value); layouts are compiled, so `theme eject` is the supported way to hand a site an editable copy |
+| Change what `theme eject` writes | `src/theme/eject.mbt` — the Jinja copy must render byte-for-byte what the compiled template renders; `src/tests/eject_test.mbt` builds both and checks the shell and the metadata |
 | Change page discovery, ignore rules or permalinks | `src/build/scan.mbt` |
 | Change collections or pagination | `src/build/collections.mbt` |
 | Change caching or the manifest | `src/build/cache.mbt` |

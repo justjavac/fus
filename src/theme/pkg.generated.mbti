@@ -8,6 +8,8 @@ import {
 // Values
 pub fn assets() -> Array[(String, String)]
 
+pub fn ejected() -> Array[(String, String)]
+
 pub fn has(StringView) -> Bool
 
 pub fn has_layout(StringView) -> Bool
@@ -17,6 +19,8 @@ pub fn has_slot(StringView) -> Bool
 pub fn layout_names() -> Array[String]
 
 pub let name : String
+
+pub fn readme() -> String
 
 pub fn render_article(String, String, String, String) -> String
 

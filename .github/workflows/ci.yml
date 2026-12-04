@@ -60,6 +60,22 @@ jobs:
           test -f site/_site/llms.txt
           test -f examples/fresh/_site/index.html
 
+      # An ejected theme replaces the compiled one, so the page it renders must
+      # still carry the shell, the metadata and the pagination links.
+      - name: Ejected theme renders the same shell
+        run: |
+          BIN=_build/native/release/build/fus/fus.exe
+          tmp="$(mktemp -d)"
+          cp -r examples/fresh "$tmp/site"
+          rm -rf "$tmp/site/_site" "$tmp/site/.fus-cache"
+          "$BIN" theme eject --root "$tmp/site"
+          "$BIN" build --root "$tmp/site"
+          grep -q 'application/ld+json' "$tmp/site/_site/index.html"
+          grep -q 'rel="canonical"' "$tmp/site/_site/index.html"
+          grep -q 'class="site-header"' "$tmp/site/_site/blog/hello-fus/index.html"
+          grep -q '<time datetime="2026-12-01">' "$tmp/site/_site/blog/hello-fus/index.html"
+          grep -q 'class="pagination"' "$tmp/site/_site/blog/index.html"
+
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:

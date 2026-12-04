@@ -59,6 +59,7 @@ format, page-format and template-engine registries.
 | Command | What it does |
 | --- | --- |
 | `fus init [dir]` | Scaffold a new site. |
+| `fus theme eject [dir]` | Write the built-in theme as editable files. |
 | `fus build` | Render the site into `_site/`. |
 | `fus check` | Validate config, content and templates without writing. |
 | `fus run` | Build, serve and rebuild on change. |

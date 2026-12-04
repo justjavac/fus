@@ -6,6 +6,7 @@ import {
   "justjavac/fus/content",
   "justjavac/fus/engine",
   "justjavac/fus/formats",
+  "justjavac/fus/theme",
   "moonbitlang/core/json",
 }
 
@@ -57,6 +58,8 @@ pub fn resolve_permalink(@config.Config, @json.Json, String) -> String
 pub async fn resolve_theme(@config.Config) -> ThemeSource
 
 pub async fn run_plugin(StringView, @config.Config, Array[Page], @json.Json, @engine.TemplateEnv) -> Array[String]
+
+pub fn seo_of(@json.Json) -> Seo
 
 pub fn set_path(@json.Json, StringView, @json.Json) -> Unit
 
@@ -116,6 +119,19 @@ pub(all) enum PageShell {
   Missing(String)
   Applied(String)
 }
+
+pub struct Seo {
+  title : String
+  description : String
+  canonical : String
+  site_title : String
+  og_type : String
+  og_title : String
+  og_locale : String
+  json_ld : String
+  alternates : Array[@theme.ThemeAlternate]
+}
+pub fn Seo::to_json(Self) -> @json.Json
 
 #derive(Eq)
 pub(all) enum ThemeSource {

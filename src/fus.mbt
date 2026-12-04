@@ -180,6 +180,7 @@ pub using @cli {
   dispatch,
   help,
   init_site,
+  eject_theme,
   build_command,
   check_command,
   clean_site,

@@ -16,6 +16,7 @@ doc: commands
 | `serve` | 与 `run` 同一套实现，给脚本用的名字 |
 | `check` | 只读校验配置、布局、include、permalink 与草稿 |
 | `init [DIR]` | 生成一份完整的示例站点 |
+| `theme eject [DIR]` | 把内置主题写成可编辑的文件 |
 | `clean` | 删除输出目录与增量缓存 |
 | `help [CMD]` | 命令列表，或某个命令的用法 |
 | `version` | 打印版本号 |
@@ -88,6 +89,18 @@ fus init my-site
 五个 Markdown 页面。站点由内置主题渲染，因此开箱即有文档骨架、样式表与 SEO 标签；
 这个槽位演示如何只增加其中一块，而不替换整个骨架。只有内容不同才重写，因此 `init`
 可以重复执行。
+
+## theme eject
+
+```bash
+fus theme eject            # 写到 themes/fus
+fus theme eject my-theme   # 写到 my-theme
+```
+
+把编译进二进制的主题写成 `DIR`（默认 `themes/fus`）下的文件：`_layouts/base.jinja`、
+`post.jinja`、`head.jinja`、四个 include 槽位、`static/style.css` 与一份 `README.md`。
+这是一份副本而非链接：Fus 会继续改进编译版主题，这些文件不会跟着变。升级时把它
+eject 到空目录再 `diff -r`。`DIR` 非空时默认保留，只有 `--force` 才覆盖。
 
 ## clean
 

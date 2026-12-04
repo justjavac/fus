@@ -63,6 +63,8 @@ pub fn display(@json.Json) -> String
 
 pub fn display_name(StringView) -> String
 
+pub async fn eject_theme(@build.BuildOptions, String) -> Bool
+
 pub fn engine_kind(StringView) -> @engine.EngineKind
 
 pub async fn ensure_dir(StringView) -> Unit

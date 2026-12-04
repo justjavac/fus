@@ -51,6 +51,7 @@ import {
 
 ```bash
 fus init my-site                       # scaffold a site
+fus theme eject --root my-site         # optional: own the theme's files
 fus check --root my-site               # validate before building
 fus run --root my-site --port 8000     # build, serve and watch
 fus build --root my-site               # output: my-site/_site/

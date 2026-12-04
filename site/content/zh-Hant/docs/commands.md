@@ -16,6 +16,7 @@ doc: commands
 | `serve` | 與 `run` 相同的流程，名字給腳本用 |
 | `check` | 驗證設定、版面、include、permalink 與草稿，但不寫出檔案 |
 | `init [DIR]` | 產生一個完整的範例網站 |
+| `theme eject [DIR]` | 把內建主題寫成可編輯的檔案 |
 | `clean` | 刪除輸出目錄與增量快取 |
 | `help [CMD]` | 列出指令，或顯示單一指令的用法 |
 | `version` | 印出版本號 |
@@ -89,6 +90,19 @@ fus init my-site
 五個 Markdown 頁面。網站由內建主題渲染，所以開箱即有文件骨架、樣式表與 SEO 標籤；
 這個槽位示範如何只增加其中一塊，而不替換整個骨架。既有檔案只在內容不同時才會被
 覆寫，所以 `init` 可以安全地重複執行。
+
+## theme eject
+
+```bash
+fus theme eject            # 寫到 themes/fus
+fus theme eject my-theme   # 寫到 my-theme
+```
+
+把編譯進二進位的佈景主題寫成 `DIR`（預設 `themes/fus`）下的檔案：
+`_layouts/base.jinja`、`post.jinja`、`head.jinja`、四個 include 槽位、
+`static/style.css` 與一份 `README.md`。這是副本而非連結：Fus 會持續改進編譯版
+佈景主題，這些檔案不會跟著變。升級時把它 eject 到空目錄再 `diff -r`。
+`DIR` 非空時預設保留，只有 `--force` 才覆寫。
 
 ## clean
 

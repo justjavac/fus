@@ -21,6 +21,7 @@ pub enum Command {
   Help(String?)
   Version
   Init(String)
+  ThemeEject(@build.BuildOptions, String)
   Clean(@build.BuildOptions, CleanScope)
   Serve(@build.BuildOptions, Int32)
   Run(@build.BuildOptions, Int32)
@@ -50,7 +51,7 @@ pub fn help(topic~ : String? = None) -> Unit {
     Some(name) => println(command_help(name))
     None =>
       println(
-        "fus - a fast static site generator for MoonBit\n\nUsage:\n  fus <command> [options]\n\nCommands:\n  build            Build the site into the output directory (default)\n  run              Build, then serve and watch the site\n  serve            Serve the site, rebuilding on change\n  check            Validate config, layouts, includes and permalinks\n  init [DIR]       Create a new site skeleton\n  clean            Remove the output and cache directories\n  help [COMMAND]   Show this help, or the usage of one command\n  version          Print the version\n\nOptions:\n  --root DIR       Site root (default: current directory)\n  --dest DIR       Output directory override\n  --config FILE    Configuration file override\n  --port N         HTTP port for run/serve (default: 8000)\n  --force          Ignore the incremental cache\n  --drafts         Include pages marked as drafts\n  -q, --quiet      Suppress the build summary\n  -v, --version    Print version\n  -h, --help       Show this help\n\nFormats:\n  config           fus.config.yaml | .yml | .json | .toml | .ini\n  pages            .md .markdown .html .htm .jinja .j2 .liquid\n  templates        .jinja / .j2 use Jinja, .liquid uses Liquid\n  data             _data/*.yaml .yml .json .toml .ini .md\n\nRun `fus help <command>` for the options of one command.\n",
+        "fus - a fast static site generator for MoonBit\n\nUsage:\n  fus <command> [options]\n\nCommands:\n  build            Build the site into the output directory (default)\n  run              Build, then serve and watch the site\n  serve            Serve the site, rebuilding on change\n  check            Validate config, layouts, includes and permalinks\n  init [DIR]       Create a new site skeleton\n  theme eject      Write the built-in theme as editable files\n  clean            Remove the output and cache directories\n  help [COMMAND]   Show this help, or the usage of one command\n  version          Print the version\n\nOptions:\n  --root DIR       Site root (default: current directory)\n  --dest DIR       Output directory override\n  --config FILE    Configuration file override\n  --port N         HTTP port for run/serve (default: 8000)\n  --force          Ignore the incremental cache\n  --drafts         Include pages marked as drafts\n  -q, --quiet      Suppress the build summary\n  -v, --version    Print version\n  -h, --help       Show this help\n\nFormats:\n  config           fus.config.yaml | .yml | .json | .toml | .ini\n  pages            .md .markdown .html .htm .jinja .j2 .liquid\n  templates        .jinja / .j2 use Jinja, .liquid uses Liquid\n  data             _data/*.yaml .yml .json .toml .ini .md\n\nRun `fus help <command>` for the options of one command.\n",
       )
   }
 }
@@ -69,9 +70,11 @@ fn command_help(name : String) -> String {
     "check" =>
       "fus check [--root DIR] [--config FILE] [--drafts]\n\nValidates the site without writing output: configuration syntax, missing\ncontent/layout directories, unclosed front matter, missing layouts, layout\ncycles, missing includes, duplicate permalinks, unknown plugins and drafts.\nExits with status 1 when an error is found."
     "init" =>
-      "fus init [DIR]\n\nCreates a complete example site at DIR (default `.'): configuration,\nJinja layouts, an include, a data file, Markdown pages with pagination and a\nstylesheet. Existing files are only rewritten when their content differs."
+      "fus init [DIR]\n\nCreates a complete example site at DIR (default `.'): configuration, one layout\nslot that adds to the built-in theme, an include, a data file and Markdown pages\nwith pagination. Existing files are only rewritten when their content differs."
     "clean" =>
       "fus clean [--root DIR] [--dest DIR] [--config FILE] [--cache] [--output]\n\nRemoves the generated output and the incremental cache. `--output` keeps the\ncache, `--cache` keeps the output. Content sources are never touched; a dest\nthat resolves to the site root is refused."
+    "theme" =>
+      "fus theme eject [DIR] [--root DIR] [--force]\n\nWrites the built-in theme as files under DIR (default `themes/fus'): the shell,\nthe article layout, the head slot, the header/menu/footer/pagination includes\nand the stylesheet. This is a copy, not a link: Fus keeps improving the compiled\ntheme, and the ejected files do not change with it. After an upgrade, eject into\nan empty directory and diff. An existing non-empty DIR is kept unless --force."
     "help" =>
       "fus help [COMMAND]\n\nWithout an argument, prints the command list."
     "version" =>
@@ -201,6 +204,21 @@ pub fn parse_command(args : Array[String]) -> Command {
       let (opts, _) = parse_options(args, @build.default_options())
       Clean(opts, parse_clean_scope(args))
     }
+    "theme" => {
+      let (opts, _) = parse_options(args, @build.default_options())
+      if args.length() < 3 {
+        Unknown("theme")
+      } else if args[2] == "eject" {
+        let dir = if args.length() > 3 && !args[3].has_prefix("-") {
+          args[3]
+        } else {
+          "themes/fus"
+        }
+        ThemeEject(opts, dir)
+      } else {
+        Unknown("theme \{args[2]}")
+      }
+    }
     "serve" => {
       let (opts, port) = parse_options(args, @build.default_options())
       Serve(opts, port)
@@ -240,6 +258,7 @@ pub async fn dispatch(args : Array[String]) -> Outcome {
       init_site(root)
       Done
     }
+    ThemeEject(opts, dir) => if eject_theme(opts, dir) { Done } else { Fail }
     Clean(opts, scope) => if clean_site(opts, scope) { Done } else { Fail }
     Build(opts) => {
       build_command(opts)
@@ -307,6 +326,34 @@ pub async fn init_site(root : String) -> Unit {
   )
   |> ignore
   println("Created a sample site at \{root}")
+}
+
+///|
+/// Write the built-in theme as files under `dir`.
+///
+/// The copy is never merged into an existing one: a site may have edited these
+/// files, and silently replacing them would lose that work. `--force` is for a
+/// directory the caller is happy to recreate.
+pub async fn eject_theme(opts : @build.BuildOptions, dir : String) -> Bool {
+  let target = @core.join_path(opts.root, dir)
+  let files = @theme.ejected()
+  let existing = @core.collect_files(target, fn(_) { false })
+  if !existing.is_empty() && !opts.force {
+    println(
+      "Refusing to replace \{dir}: it already has \{existing.length()} file(s). Pass --force to overwrite, or eject into an empty directory.",
+    )
+    return false
+  }
+  let mut written = 0
+  for (path, contents) in files {
+    let full = @core.join_path(target, path)
+    @core.ensure_dir(@core.dirname(full)) |> ignore
+    if @core.write_if_changed(full, contents) {
+      written += 1
+    }
+  }
+  println("Ejected \{files.length()} files to \{dir} (\{written} written)")
+  true
 }
 
 ///|

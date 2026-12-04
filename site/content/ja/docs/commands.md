@@ -17,6 +17,7 @@ doc: commands
 | `serve` | `run` と同じ流れ。スクリプト向けの名前 |
 | `check` | 設定、レイアウト、include、permalink、下書きを検証する。出力は書かない |
 | `init [DIR]` | 動くサンプルサイトの雛形を作る |
+| `theme eject [DIR]` | 内蔵テーマを編集できるファイルとして書き出す |
 | `clean` | 出力ディレクトリと増分キャッシュを削除する |
 | `help [CMD]` | コマンド一覧、または 1 つのコマンドの使い方 |
 | `version` | バージョンを表示する |
@@ -95,6 +96,20 @@ fus init my-site
 最初から文書の骨格、スタイルシート、SEO タグが揃います。このスロットは、骨格全体を
 置き換えずに一部だけ足す方法を示します。既存のファイルは内容が違うときだけ書き換える
 ので、`init` は何度実行しても安全です。
+
+## theme eject
+
+```bash
+fus theme eject            # themes/fus に書き出す
+fus theme eject my-theme   # my-theme に書き出す
+```
+
+バイナリに組み込まれたテーマを `DIR`（既定は `themes/fus`）に書き出します：
+`_layouts/base.jinja`、`post.jinja`、`head.jinja`、include のスロット 4 つ、
+`static/style.css`、`README.md`。これはリンクではなくコピーです。Fus は組み込み
+テーマを改良し続けますが、このファイル群は追随しません。更新時は空のディレクトリに
+eject して `diff -r` で比べてください。`DIR` が空でない場合はそのまま残し、`--force`
+を付けたときだけ上書きします。
 
 ## clean
 

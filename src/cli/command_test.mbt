@@ -7,6 +7,7 @@ fn command_name(command : @cli.Command) -> String {
     @cli.Help(_) => "help"
     @cli.Version => "version"
     @cli.Init(_) => "init"
+    @cli.ThemeEject(_, _) => "theme eject"
     @cli.Clean(_, _) => "clean"
     @cli.Serve(_, _) => "serve"
     @cli.Run(_, _) => "run"
@@ -44,6 +45,27 @@ test "cli: init and new are the same command with a default directory" {
     @cli.Init(root) => inspect(root, content=".")
     _ => ()
   }
+}
+
+///|
+test "cli: theme eject takes an optional directory" {
+  inspect(
+    command_name(@cli.parse_command(["fus", "theme", "eject"])),
+    content="theme eject",
+  )
+  match @cli.parse_command(["fus", "theme", "eject"]) {
+    @cli.ThemeEject(_, dir) => inspect(dir, content="themes/fus")
+    _ => ()
+  }
+  match @cli.parse_command(["fus", "theme", "eject", "out"]) {
+    @cli.ThemeEject(_, dir) => inspect(dir, content="out")
+    _ => ()
+  }
+  inspect(command_name(@cli.parse_command(["fus", "theme"])), content="unknown")
+  inspect(
+    command_name(@cli.parse_command(["fus", "theme", "other"])),
+    content="unknown",
+  )
 }
 
 ///|

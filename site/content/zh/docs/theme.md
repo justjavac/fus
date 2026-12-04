@@ -34,6 +34,10 @@ theme: ../shared/themes/blog
 裸名称解析为 `themes/<name>`；含 `/`，或以 `.`、`/` 开头的值按相对站点根的路径处理。
 既不是目录、也不匹配内置主题的名字，`fus check` 会报错。
 
+`fus theme eject` 帮你生成这份副本：文档骨架、文章布局、head 槽位、四个 include 槽位与
+样式表会落到 `themes/fus/`。它是快照而不是链接——编译版主题会继续改进，副本不会——所以
+升级时把它 eject 到空目录，再 diff 两份。见[命令](commands/#theme-eject)。
+
 `theme: none` 关闭主题。此时页面不指定布局就只输出片段，`fus build` 与 `fus check` 都会
 提示——没有 `<html>` 包裹多半是失误。确实想要裸片段时写 `layout: none`；正文本身以
 `<!doctype` 或 `<html>` 开头的页面不会被再包一层，自己输出整份 HTML 的模板不受影响。

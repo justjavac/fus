@@ -6,6 +6,18 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.7)
+
+- **`fus theme eject` writes the built-in theme as files.** The compiled theme
+  had no editable copy: a site could override one slot, but owning all of it
+  meant hand-writing six templates. `fus theme eject` now writes `base`,
+  `post`, `head`, the four include slots, the stylesheet and a `README.md` under
+  `themes/fus` (or `DIR`). The copy renders byte-for-byte what the compiled
+  theme renders, because the build exposes `page.seo` and the ejected shell reads
+  it instead of rebuilding canonical URLs and JSON-LD in template syntax. An
+  existing copy is never replaced without `--force`: it is the site's file, not
+  Fus's.
+
 ## Recently done (0.1.6)
 
 - **`fus new` starts on the built-in theme.** The scaffold used to write its own
