@@ -6,6 +6,21 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.8)
+
+- **A config is required, and `content/` is no longer optional in practice.**
+  A missing or unparseable config used to fall back to defaults, and a missing
+  content directory still produced a zero-page build that exited `0`. Both now
+  fail with exit code 1 and the same message `check` reports. `srcDir` defaults
+  to `content`, so a fresh site needs only `fus.config.yaml` and `content/`.
+- **Output generators run by default.** `sitemap`, `rss`, `robots`, `jsonfeed`
+  and `llms` no longer need a `plugins` key; `plugins: []` turns them all off
+  and `minify` stays opt-in because it rewrites page bytes. A generator never
+  overwrites a file the site already publishes, and generators that need
+  absolute links are skipped when `site.url` is unset.
+- **Page titles are not doubled.** A page without front matter inherits the
+  site title; the shell no longer suffixes it with itself.
+
 ## Recently done (0.1.7)
 
 - **`fus theme eject` writes the built-in theme as files.** The compiled theme

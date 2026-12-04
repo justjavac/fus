@@ -71,7 +71,7 @@ config → templates → data → scan → collections → render → assets →
 
 ## 状態
 
-バージョン 0.1.7。パイプライン、増分キャッシュ、プラグイン、多言語サイト、SEO/GEO の
+バージョン 0.1.8。パイプライン、増分キャッシュ、プラグイン、多言語サイト、SEO/GEO の
 出力、開発サーバーは揃っています。API は 1.0 までにまだ動く可能性があります。
 [ロードマップ](https://github.com/justjavac/fus/blob/main/docs/references/roadmap.md)に、
 意図的に入れていないものが並んでいます。
