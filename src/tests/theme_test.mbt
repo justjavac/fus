@@ -106,3 +106,124 @@ async test "check: a missing theme directory is an error" {
   })
   inspect(found, content="true")
 }
+
+///|
+async test "theme: a config and a content folder get the built-in theme" {
+  // The whole point of the built-in theme: no `_layouts`, no `theme:` key, and
+  // the page still comes out as a document with a stylesheet behind it.
+  let root = "_build/theme-builtin-minimal"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "title: Minimal\ndescription: Two files\nsrcDir: content\n",
+  )
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Hello\n---\n# Hello\n",
+  )
+  let result = @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(result.pages, content="1")
+  inspect(result.assets, content="1")
+  inspect(result.warnings.length(), content="0")
+  let html = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/index.html")
+  })
+  inspect(html.contains("<!doctype html>"), content="true")
+  inspect(html.contains("<title>Hello · Minimal</title>"), content="true")
+  inspect(html.contains("href=\"/style.css\""), content="true")
+  inspect(@fs.exists("\{root}/_site/style.css"), content="true")
+}
+
+///|
+async test "theme: the site keeps its own layout over the built-in one" {
+  let root = "_build/theme-builtin-override"
+  @tests.reset_dir(root)
+  @tests.write_file("\{root}/fus.config.yaml", "title: Own\nsrcDir: content\n")
+  @tests.write_file("\{root}/_layouts/base.jinja", "OWN[{{ body }}]")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  let result = @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  let html = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/index.html")
+  })
+  inspect(html, content="OWN[<p>hi</p>\n]")
+  // Nothing links the built-in stylesheet, so it is not written either.
+  inspect(result.assets, content="0")
+  inspect(@fs.exists("\{root}/_site/style.css"), content="false")
+}
+
+///|
+async test "theme: none reports pages that end up as fragments" {
+  let root = "_build/theme-none-warning"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "title: Bare\nsrcDir: content\ntheme: none\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  let result = @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(result.warnings.length(), content="1")
+  inspect(result.warnings[0].contains("have no layout"), content="true")
+  let html = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/index.html")
+  })
+  inspect(html, content="<p>hi</p>\n")
+}
+
+///|
+async test "theme: a page that brings a doctype is not wrapped again" {
+  let root = "_build/theme-builtin-document"
+  @tests.reset_dir(root)
+  @tests.write_file("\{root}/fus.config.yaml", "title: Doc\nsrcDir: content\n")
+  @tests.write_file(
+    "\{root}/content/index.jinja",
+    "---\ntitle: Full\n---\n<!doctype html>\n<html><body>full</body></html>\n",
+  )
+  let result = @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(result.warnings.length(), content="0")
+  let html = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/index.html")
+  })
+  inspect(html.contains("<html><body>full</body></html>"), content="true")
+  inspect(html.contains("<main class=\"site-main\">"), content="false")
+}
+
+///|
+async test "theme: eject writes a theme the next build uses" {
+  let root = "_build/theme-eject"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "title: Eject\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  let ok = @tests.within(60, async fn() {
+    @lib.eject_theme(
+      @lib.make_options(root, None, None, false, false, true),
+      "themes/fus",
+    )
+  })
+  inspect(ok, content="true")
+  inspect(@fs.exists("\{root}/themes/fus/_layouts/base.jinja"), content="true")
+  inspect(@fs.exists("\{root}/themes/fus/static/style.css"), content="true")
+  // Editing the ejected layout must reach the output: the copy now wins.
+  @tests.write_file(
+    "\{root}/themes/fus/_layouts/base.jinja",
+    "EJECTED[{{ body }}]",
+  )
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+  })
+  |> ignore
+  let html = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/index.html")
+  })
+  inspect(html, content="EJECTED[<p>hi</p>\n]")
+}

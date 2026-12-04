@@ -5,6 +5,7 @@ import {
   "justjavac/fus/engine",
   "justjavac/fus/formats",
   "justjavac/fus/i18n",
+  "justjavac/fus/theme",
   "moonbitlang/core/async/fs",
   "moonbitlang/core/env",
   "moonbitlang/core/json",

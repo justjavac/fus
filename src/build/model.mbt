@@ -45,6 +45,10 @@ pub struct BuildResult {
   assets : Int32
   skipped : Int32
   writes : Int32
+  /// Problems that did not stop the build, in the order they were found.
+  /// `fus build` prints them after the summary; `check` reports the same
+  /// conditions with a file name per page.
+  warnings : Array[String]
   elapsed_ms : Int64
 }
 

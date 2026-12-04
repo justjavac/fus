@@ -18,11 +18,17 @@ pub async fn build_site(BuildOptions) -> BuildResult
 
 pub async fn build_site_with(BuildOptions, @formats.FormatRegistry, @content.ContentRegistry, @engine.TemplateEnv?) -> BuildResult
 
+pub fn builtin_assets() -> Array[(String, String)]
+
+pub fn builtin_layouts() -> Array[(String, String)]
+
 pub fn content_prefixes(@config.Config) -> Array[String]
 
 pub fn date_from_name(StringView) -> String
 
 pub fn default_options() -> BuildOptions
+
+pub fn is_document(StringView) -> Bool
 
 pub fn is_excluded(StringView, @config.Config, Array[String]) -> Bool
 
@@ -36,11 +42,15 @@ pub fn make_pagination(Array[@json.Json], Int32, Int32, Int32, String, Int32) ->
 
 pub fn minify_html(StringView) -> String
 
+pub fn page_shell(String, @json.Json, @config.Config, (StringView) -> Bool, Bool) -> PageShell
+
 pub fn page_url(@config.Config, @json.Json, StringView) -> String
 
 pub async fn read_manifest(String) -> @json.Json
 
 pub fn resolve_permalink(@config.Config, @json.Json, String) -> String
+
+pub async fn resolve_theme(@config.Config) -> ThemeSource
 
 pub async fn run_plugin(StringView, @config.Config, Array[Page], @json.Json) -> Array[String]
 
@@ -51,6 +61,8 @@ pub fn set_str(@json.Json, String, StringView) -> @json.Json
 pub fn split_language(StringView, @config.Config) -> (String, String)
 
 pub fn str_field(@json.Json, StringView, String) -> String
+
+pub fn theme_path(ThemeSource) -> String
 
 pub fn url_to_dest(StringView) -> String
 
@@ -74,6 +86,7 @@ pub struct BuildResult {
   assets : Int32
   skipped : Int32
   writes : Int32
+  warnings : Array[String]
   elapsed_ms : Int64
 }
 
@@ -87,6 +100,20 @@ pub struct Page {
   output : String
   paginated : Bool
   skip : Bool
+}
+
+pub(all) enum PageShell {
+  Document
+  NoLayout
+  Missing(String)
+  Applied(String)
+}
+
+#derive(Eq)
+pub(all) enum ThemeSource {
+  NoTheme
+  DiskTheme(String)
+  BuiltinTheme
 }
 
 // Type aliases

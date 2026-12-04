@@ -43,7 +43,12 @@ pub async fn build_site_with(
   let config_path = @config.resolve_config_path(options.root, options.config)
   let source_root = cfg.source_path()
   let output_root = cfg.output_path()
-  let theme_root = cfg.theme_path()
+  let theme = resolve_theme(cfg)
+  let theme_root = theme_path(theme)
+  let themed = match theme {
+    NoTheme => false
+    _ => true
+  }
   @core.ensure_dir(output_root) |> ignore
   let prefixes = content_prefixes(cfg)
   let env = match engine_env {
@@ -57,8 +62,16 @@ pub async fn build_site_with(
   // `raw` is the merged result of the site config and any theme defaults, so
   // editing theme.yaml invalidates the cache just like editing fus.config.yaml.
   global_sources.write_string(cfg.raw.stringify())
+  // Layouts compiled into the binary are part of the cache key too: changing the
+  // built-in theme has to invalidate pages that were rendered with it.
+  if theme == BuiltinTheme {
+    for entry in @theme.layouts() {
+      let (_, text) = entry
+      global_sources.write_string(text)
+    }
+  }
   debug_step("loading layouts")
-  let _layout_meta = load_templates(cfg, env, global_sources, theme_root)
+  let origins = load_templates(cfg, env, global_sources, theme_root, theme)
   debug_step("loading data")
   let data = load_data(cfg, global_sources, formats, theme_root)
   let site_ctx = @core.merge(cfg.globals, cfg.site_data)
@@ -108,6 +121,12 @@ pub async fn build_site_with(
   let generated : Array[Page] = []
   let mut skipped = 0
   let mut writes = 0
+  // Pages that end up with no shell are counted, not printed per page: a site
+  // that opted out of the theme would otherwise get one line per file. `check`
+  // names the files.
+  let shellless : Array[String] = []
+  let missing_layouts : Array[String] = []
+  let builtin_used = Ref(false)
   for page in pages {
     let out_path = @core.join_path(output_root, page.dest)
     let fresh = page_hash_of(page, global_hash)
@@ -128,7 +147,21 @@ pub async fn build_site_with(
       env,
       contents,
     )
-    let output = render_page(body_html, ctx, cfg, env, 0)
+    match
+      page_shell(
+        body_html,
+        ctx,
+        cfg,
+        fn(name) { env.sources.contains(name.to_owned()) },
+        themed,
+      ) {
+      Missing(_) => missing_layouts.push(page.src)
+      NoLayout => shellless.push(page.src)
+      _ => ()
+    }
+    let output = render_page(
+      body_html, ctx, cfg, env, theme, origins, builtin_used, 0,
+    )
     let output = if shrink { minify_html(output) } else { output }
     if @core.write_if_changed(out_path, output) {
       writes += 1
@@ -177,7 +210,9 @@ pub async fn build_site_with(
         contents,
       )
       let url = "\{page.url}page/\{p + 1}/"
-      let output = render_page(body_html, ctx, cfg, env, 0)
+      let output = render_page(
+        body_html, ctx, cfg, env, theme, origins, builtin_used, 0,
+      )
       let output = if shrink { minify_html(output) } else { output }
       let dest_rel = url_to_dest(url)
       if @core.write_if_changed(@core.join_path(output_root, dest_rel), output) {
@@ -217,6 +252,21 @@ pub async fn build_site_with(
   )
   skipped += asset_skipped
   writes += asset_writes
+  let mut asset_total = asset_count
+  // The built-in theme's stylesheet is only worth writing when a page actually
+  // landed in one of its layouts: a site that overrode `base` keeps its own CSS.
+  if theme == BuiltinTheme && builtin_used.val {
+    let (count, extra_skipped, extra_writes) = write_embedded_assets(
+      @theme.assets(),
+      output_root,
+      cached_files,
+      new_files,
+      cache_valid,
+    )
+    asset_total += count
+    skipped += extra_skipped
+    writes += extra_writes
+  }
   debug_step("plugins")
   let all_outputs : Array[Page] = []
   for p in pages {
@@ -250,12 +300,24 @@ pub async fn build_site_with(
   }
   debug_step("writing manifest")
   write_manifest(cfg.cache_path(), global_hash, new_files) |> ignore
+  let warnings : Array[String] = []
+  if !shellless.is_empty() {
+    warnings.push(
+      "\{shellless.length()} page(s) have no layout; the output is an HTML fragment. Add `layout:` in front matter, or a `_layouts/base.jinja`, or drop `theme: none`.",
+    )
+  }
+  if !missing_layouts.is_empty() {
+    warnings.push(
+      "\{missing_layouts.length()} page(s) name a layout that does not exist; those pages were written without it.",
+    )
+  }
   BuildResult::{
     pages: pages.length(),
     generated: generated.length(),
-    assets: asset_count,
+    assets: asset_total,
     skipped,
     writes,
+    warnings,
     // `@env.now()` is already in milliseconds; dividing by 1e6 reported 0 ms
     // for every build.
     elapsed_ms: (@env.now() - started).reinterpret_as_int64(),
@@ -264,9 +326,13 @@ pub async fn build_site_with(
 
 // Load layouts and includes into the template environment. Both the bare name
 // (`post`) and the file name (`post.jinja`) are registered, so both `layout:
-// post` and `include "note.jinja"` resolve. Theme files load first; a site file
-// with the same name replaces it. Sources are collected before registration so
-// an override never leaves the theme's version inside the engine.
+// post` and `include "note.jinja"` resolve. The built-in theme loads first, then
+// a theme on disk, then the site; a later file with the same name replaces an
+// earlier one. Sources are collected before registration so an override never
+// leaves the overridden version inside the engine.
+//
+// Returns where each registered name came from (`builtin`, `theme` or `site`),
+// which is how the build knows whether its stylesheet is needed.
 
 ///|
 async fn load_templates(
@@ -274,7 +340,8 @@ async fn load_templates(
   env : @engine.TemplateEnv,
   sources : StringBuilder,
   theme_root : String,
-) -> Unit {
+  theme : ThemeSource,
+) -> Map[String, String] {
   let layout_root = @core.join_path(cfg.root, cfg.layouts_dir)
   let include_root = @core.join_path(cfg.root, cfg.includes_dir)
   let roots : Array[String] = []
@@ -285,7 +352,23 @@ async fn load_templates(
   roots.push(layout_root)
   roots.push(include_root)
   let found : Map[String, String] = Map([])
+  let origins : Map[String, String] = Map([])
+  if theme == BuiltinTheme {
+    for entry in @theme.layouts() {
+      let (file, text) = entry
+      sources.write_string(text)
+      found.set(@core.strip_ext(file), text)
+      found.set(file, text)
+      origins.set(@core.strip_ext(file), "builtin")
+      origins.set(file, "builtin")
+    }
+  }
   for root in roots {
+    let origin = if root == layout_root || root == include_root {
+      "site"
+    } else {
+      "theme"
+    }
     for rel in @core.collect_files(root, fn(_) { false }) {
       if !is_page_file(rel, cfg) {
         continue
@@ -294,11 +377,14 @@ async fn load_templates(
       sources.write_string(text)
       found.set(@core.strip_ext(rel), text)
       found.set(rel, text)
+      origins.set(@core.strip_ext(rel), origin)
+      origins.set(rel, origin)
     }
   }
   for name, text in found {
     env.add(name, text)
   }
+  origins
 }
 
 // Read `_data` files into one tree. Markdown data files contribute their front
@@ -610,6 +696,49 @@ async fn copy_assets(
   (count, skipped, writes)
 }
 
+// Write assets that live in the binary rather than on disk. The manifest key is
+// derived from the contents, so editing the built-in stylesheet invalidates it.
+
+///|
+async fn write_embedded_assets(
+  files : Array[(String, String)],
+  output_root : String,
+  cached_files : Json,
+  new_files : Map[String, Json],
+  cache_valid : Bool,
+) -> (Int32, Int32, Int32) {
+  let mut count = 0
+  let mut skipped = 0
+  let mut writes = 0
+  for (rel, text) in files {
+    // A site file of the same name was copied already and owns the manifest
+    // entry; writing the built-in copy would overwrite it.
+    let claimed = match new_files.get(rel) {
+      Some(_) => true
+      None => false
+    }
+    if claimed {
+      continue
+    }
+    let digest = @core.hash("builtin:\{rel}:\{text}")
+    new_files.set(rel, @core.jstr(digest))
+    let cached = match @core.get(cached_files, rel) {
+      Json::String(s) => s
+      _ => ""
+    }
+    let target = @core.join_path(output_root, rel)
+    if cache_valid && cached == digest && @fs.exists(target) {
+      skipped += 1
+      continue
+    }
+    if @core.write_if_changed(target, text) {
+      writes += 1
+    }
+    count += 1
+  }
+  (count, skipped, writes)
+}
+
 // Modification time with sub-second precision, as text for the asset hash.
 
 ///|
@@ -626,18 +755,36 @@ fn render_page(
   ctx : Json,
   cfg : @config.Config,
   env : @engine.TemplateEnv,
+  theme : ThemeSource,
+  origins : Map[String, String],
+  builtin_used : Ref[Bool],
   depth : Int32,
 ) -> String {
   if depth > 8 {
     return body
   }
-  let layout_name = str_field(ctx, "layout", cfg.default_layout)
-  if layout_name == "" {
-    return body
+  let themed = match theme {
+    NoTheme => false
+    _ => true
+  }
+  let layout_name = match
+    page_shell(
+      body,
+      ctx,
+      cfg,
+      fn(name) { env.sources.contains(name.to_owned()) },
+      themed,
+    ) {
+    Applied(name) => name
+    _ => return body
   }
   let source = match env.sources.get(layout_name) {
     Some(s) => s
     None => return body
+  }
+  match origins.get(layout_name) {
+    Some(origin) => if origin == "builtin" { builtin_used.val = true }
+    None => ()
   }
   let (front, _template) = @formats.split_front_matter(source)
   let scope = @core.merge(ctx, front)
@@ -649,6 +796,15 @@ fn render_page(
     rendered
   } else {
     let parent_ctx = @core.set(scope, "layout", @core.jstr(parent))
-    render_page(rendered, parent_ctx, cfg, env, depth + 1)
+    render_page(
+      rendered,
+      parent_ctx,
+      cfg,
+      env,
+      theme,
+      origins,
+      builtin_used,
+      depth + 1,
+    )
   }
 }

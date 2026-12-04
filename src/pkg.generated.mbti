@@ -35,6 +35,10 @@ pub async fn build_site(@build.BuildOptions) -> @build.BuildResult
 
 pub async fn build_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry, @engine.TemplateEnv?) -> @build.BuildResult
 
+pub fn builtin_assets() -> Array[(String, String)]
+
+pub fn builtin_layouts() -> Array[(String, String)]
+
 pub fn catalog(@json.Json, StringView, StringView) -> @json.Json
 
 pub fn char_at(StringView, Int32) -> Char
@@ -58,6 +62,8 @@ pub async fn dispatch(Array[String]) -> @cli.Outcome
 pub fn display(@json.Json) -> String
 
 pub fn display_name(StringView) -> String
+
+pub async fn eject_theme(@build.BuildOptions, String) -> Bool
 
 pub fn engine_kind(StringView) -> @engine.EngineKind
 
@@ -92,6 +98,8 @@ pub fn highlight_html(String) -> String
 pub fn html_escape(StringView) -> String
 
 pub async fn init_site(String) -> Unit
+
+pub fn is_document(StringView) -> Bool
 
 pub fn is_excluded(StringView, @config.Config, Array[String]) -> Bool
 
@@ -128,6 +136,8 @@ pub fn merge(@json.Json, @json.Json) -> @json.Json
 pub fn minify_html(StringView) -> String
 
 pub fn normalize_slashes(StringView) -> String
+
+pub fn page_shell(String, @json.Json, @config.Config, (StringView) -> Bool, Bool) -> @build.PageShell
 
 pub fn parse_command(Array[String]) -> @cli.Command
 
@@ -167,6 +177,8 @@ pub async fn resolve_config_path(String, String?) -> String
 
 pub fn resolve_permalink(@config.Config, @json.Json, String) -> String
 
+pub async fn resolve_theme(@config.Config) -> @build.ThemeSource
+
 pub fn rfind(StringView, StringView) -> Int32?
 
 pub fn safe_html(StringView) -> @json.Json
@@ -196,6 +208,8 @@ pub fn split_top_level(StringView, Char) -> Array[String]
 pub fn str_field(@json.Json, StringView, String) -> String
 
 pub fn strip_ext(StringView) -> String
+
+pub fn theme_path(@build.ThemeSource) -> String
 
 pub fn to_int(StringView) -> Int32
 
@@ -246,8 +260,12 @@ pub using @cli {type Outcome}
 
 pub using @build {type Page}
 
+pub using @build {type PageShell}
+
 pub using @engine {type TemplateEngine}
 
 pub using @engine {type TemplateEnv}
+
+pub using @build {type ThemeSource}
 
 // Traits

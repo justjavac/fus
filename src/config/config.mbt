@@ -39,7 +39,13 @@ pub struct Config {
   default_lang : String
   languages : Array[Lang]
   base_path : String
+  /// Directory of the theme relative to the site root, or `""` when the site
+  /// asked for no theme (`theme: none`).
   theme : String
+  /// The theme name as written in the config, trimmed. Distinct from `theme`
+  /// because a name resolves to a directory on disk *or* to the built-in theme;
+  /// `""` means the site opted out.
+  theme_name : String
   site_data : Json
   globals : Json
   raw : Json
@@ -89,11 +95,32 @@ fn normalize_base(value : String) -> String {
   text
 }
 
-// Resolve a theme value to a directory under the site root. Bare names use
-// `themes/<name>`; paths containing a slash or starting with `.` / `/` are used
-// as given, so a shared theme outside the site works too.
+///|
+/// Read the `theme` key.
+///
+/// A missing key selects the built-in theme, so a site that only has a config
+/// file and a content folder still renders inside a document. `none`, `off`,
+/// `false` and an empty value opt out; anything else is a name or a path.
+fn theme_value(value : Json) -> String {
+  match value {
+    Json::Null => @theme.name
+    Json::True => @theme.name
+    Json::False => ""
+    Json::String(raw) => {
+      let text = @core.trim(raw)
+      match text.to_lower() {
+        "none" | "off" | "false" | "" => ""
+        _ => text
+      }
+    }
+    other => @core.display(other)
+  }
+}
 
 ///|
+/// Resolve a theme value to a directory under the site root. Bare names use
+/// `themes/<name>`; paths containing a slash or starting with `.` / `/` are used
+/// as given, so a shared theme outside the site works too.
 fn theme_directory(name : StringView) -> String {
   let text = @core.trim(name)
   if text == "" {
@@ -241,9 +268,11 @@ pub async fn load_config_with(
     formats.parse(text, @formats.format_of_path(path))
   }
   // Theme values are defaults: the site's own config always wins, key by key.
-  let theme_dir = theme_directory(
-    string_value(@core.get(site_raw, "theme"), ""),
-  )
+  // No `theme` key means the built-in theme, so a site with nothing but a config
+  // file and a content folder still gets a document shell. `theme: none` opts
+  // out and keeps the old "render the body only" behaviour.
+  let theme_name = theme_value(@core.get(site_raw, "theme"))
+  let theme_dir = theme_directory(theme_name)
   let theme_path = if theme_dir == "" {
     ""
   } else {
@@ -285,19 +314,42 @@ pub async fn load_config_with(
   }
   let (default_lang, languages) = parse_languages(@core.get(raw, "i18n"))
   let base_path = normalize_base(string_value(@core.get(raw, "assetBase"), ""))
-  // `site` always has a `url` key, even when the config omits it.
+  // `site` always has a `url` key, even when the config omits it. `title`,
+  // `description` and `url` are also read from the top level, so the smallest
+  // possible config — one file, no `site:` block — still names the site. The
+  // `site:` block always wins.
   let site_data = match @core.get(raw, "site") {
     Json::Object(map) => {
       let copy : Map[String, Json] = Map([])
       for key, value in map {
         copy.set(key, value)
       }
+      for key in ["title", "description", "url"] {
+        if copy.get(key) == None {
+          match @core.get(raw, key) {
+            Json::Null => ()
+            value => copy.set(key, value)
+          }
+        }
+      }
       if copy.get("url") == None {
         copy.set("url", Json::string(""))
       }
       Json::object(copy)
     }
-    _ => @core.jobj([("url", Json::string(""))])
+    _ => {
+      let copy : Map[String, Json] = Map([])
+      for key in ["title", "description", "url"] {
+        match @core.get(raw, key) {
+          Json::Null => ()
+          value => copy.set(key, value)
+        }
+      }
+      if copy.get("url") == None {
+        copy.set("url", Json::string(""))
+      }
+      Json::object(copy)
+    }
   }
   {
     let config_map = match raw {
@@ -353,6 +405,7 @@ pub async fn load_config_with(
     languages,
     base_path,
     theme: theme_dir,
+    theme_name,
     site_data,
     globals,
     raw,

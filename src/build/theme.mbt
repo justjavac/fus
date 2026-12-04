@@ -1,0 +1,117 @@
+// Theme resolution: where a site's layouts, data and assets come from.
+//
+// A theme name can mean two different things. If `themes/<name>` exists on disk
+// it wins, because that is a theme the site owns and can edit. Otherwise a name
+// that matches the theme compiled into the binary selects the built-in one, so a
+// site with only a config file and a content folder still gets a document shell.
+//
+// Both the build and the validator resolve the theme through this file. When the
+// two disagreed, `check` reported layouts the build had quietly found elsewhere.
+
+///|
+/// Where a site's theme comes from.
+#derive(Eq)
+pub(all) enum ThemeSource {
+  /// `theme: none`, or a name that resolves to neither a directory nor the
+  /// built-in theme.
+  NoTheme
+  /// A directory inside the site (or an absolute path to a shared theme).
+  DiskTheme(String)
+  /// The theme compiled into the binary.
+  BuiltinTheme
+}
+
+///|
+/// Pick the theme for a loaded configuration.
+///
+/// A directory on disk always wins over the built-in theme of the same name, so
+/// `theme: fus` keeps working for a site that vendored and edited that theme.
+pub async fn resolve_theme(cfg : @config.Config) -> ThemeSource {
+  let path = cfg.theme_path()
+  if path != "" && @fs.exists(path) {
+    DiskTheme(path)
+  } else if @theme.has(cfg.theme_name) {
+    BuiltinTheme
+  } else {
+    NoTheme
+  }
+}
+
+///|
+/// The theme's absolute directory, or `""` when there is no directory to read.
+pub fn theme_path(source : ThemeSource) -> String {
+  match source {
+    DiskTheme(path) => path
+    _ => ""
+  }
+}
+
+///|
+/// Layouts of the built-in theme, as `(file name, contents)`.
+pub fn builtin_layouts() -> Array[(String, String)] {
+  @theme.layouts()
+}
+
+///|
+/// Static assets of the built-in theme, as `(file name, contents)`.
+pub fn builtin_assets() -> Array[(String, String)] {
+  @theme.assets()
+}
+
+///|
+/// Whether a body already is a whole HTML document.
+///
+/// A page that opens with `<!doctype>` or `<html>` brought its own shell; wrapping
+/// it in `base` would nest two documents. Templates that emit a full page are
+/// common enough that the check is worth the two string comparisons.
+pub fn is_document(body : StringView) -> Bool {
+  let text = @core.trim(body).to_lower()
+  text.has_prefix("<!doctype") || text.has_prefix("<html")
+}
+
+///|
+/// What wraps a page body.
+pub(all) enum PageShell {
+  /// The body is the document: it brought a doctype/html tag, or the page said
+  /// `layout: none`.
+  Document
+  /// Nothing names a layout and no fallback exists, so the body is written as a
+  /// fragment. Usually an accident.
+  NoLayout
+  /// The page named a layout that is not registered.
+  Missing(String)
+  /// The named layout will be applied.
+  Applied(String)
+}
+
+///|
+/// Decide the shell for a page.
+///
+/// One decision, used by the build and by the validator, so a page can never be
+/// reported as shellless by one and wrapped by the other. `has_layout` answers
+/// whether a layout name is registered; `themed` says whether a theme is in
+/// charge, which is what allows the `base` fallback.
+pub fn page_shell(
+  body : String,
+  front : Json,
+  cfg : @config.Config,
+  has_layout : (StringView) -> Bool,
+  themed : Bool,
+) -> PageShell {
+  let name = str_field(front, "layout", cfg.default_layout)
+  if name == "none" {
+    Document
+  } else if name != "" {
+    if has_layout(name) {
+      Applied(name)
+    } else {
+      Missing(name)
+    }
+  } else if themed && !is_document(body) && has_layout("base") {
+    Applied("base")
+  } else if is_document(body) {
+    Document
+  } else {
+    NoLayout
+  }
+}

@@ -11,6 +11,7 @@
 //   engine    template engines (Jinja, Liquid) and site filters
 //   content   page formats (Markdown, HTML) and the body pipeline
 //   config    configuration loading
+//   theme     the theme compiled into the binary
 //   build     the build pipeline, collections, pagination, cache, plugins
 //   check     read-only validation
 
@@ -143,6 +144,14 @@ pub using @build {
   bool_field,
   list_field,
   minify_html,
+  type ThemeSource,
+  resolve_theme,
+  theme_path,
+  builtin_layouts,
+  builtin_assets,
+  page_shell,
+  type PageShell,
+  is_document,
 }
 
 ///|
@@ -166,6 +175,7 @@ pub using @cli {
   dispatch,
   help,
   init_site,
+  eject_theme,
   build_command,
   check_command,
   clean_site,

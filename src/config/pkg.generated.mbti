@@ -38,6 +38,7 @@ pub struct Config {
   languages : Array[Lang]
   base_path : String
   theme : String
+  theme_name : String
   site_data : @json.Json
   globals : @json.Json
   raw : @json.Json
