@@ -13,19 +13,40 @@ doc: theme
 
 现成的起点见[主题列表]({{ page.base | safe }}/themes/)。
 
-## 启用主题
+## 主题从哪来
+
+Fus 在二进制里自带一个主题：`base` 布局负责文档外壳，`post` 布局包裹文章，另有一份样式表。
+所以只有 `fus.config.yaml` 和 `content/` 的站点也能产出完整页面：
 
 ```yaml
-theme: fus
+title: 我的站点
+srcDir: content
 ```
 
-裸名称会解析为 `themes/<name>`。包含 `/`，或以 `.` / `/` 开头的值会当作相对站点根目录的路径：
+不写 `theme` 就是用内置主题；`theme: fus` 是显式指名。
+
+磁盘上的目录总是优先于同名内置主题：把副本放进 `themes/fus/`，构建就用它。其它名字同理：
 
 ```yaml
 theme: ../shared/themes/blog
 ```
 
-目录必须存在，否则 `fus check` 会报错。
+裸名称解析为 `themes/<name>`；含 `/`，或以 `.`、`/` 开头的值按相对站点根的路径处理。
+既不是目录、也不匹配内置主题的名字，`fus check` 会报错。
+
+`theme: none` 关闭主题。此时页面不指定布局就只输出片段，`fus build` 与 `fus check` 都会
+提示——没有 `<html>` 包裹多半是失误。确实想要裸片段时写 `layout: none`；正文本身以
+`<!doctype` 或 `<html>` 开头的页面不会被再包一层，自己输出整份 HTML 的模板不受影响。
+
+## 改造内置主题
+
+```bash
+fus theme eject                  # themes/fus/
+fus theme eject themes/mine      # 或者别的目录
+```
+
+导出的文件落在 `layouts` 与 `static` 指向的位置；因为到了磁盘上，下次构建就会接管，配置
+不用改。已存在的文件会保留（除非加 `--force`），改过之后再执行也不会覆盖你的修改。
 
 ## 主题可以包含什么
 

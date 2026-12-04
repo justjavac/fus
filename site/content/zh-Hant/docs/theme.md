@@ -15,20 +15,40 @@ doc: theme
 
 現成的起點請見[主題展示]({{ page.base | safe }}/themes/)。
 
-## 啟用主題
+## 主題從哪裡來
+
+Fus 在執行檔裡內建一個主題：`base` 版面負責文件外殼，`post` 版面用來包文章，另有一份樣式表。
+所以只有 `fus.config.yaml` 和 `content/` 的網站也能產出完整頁面：
 
 ```yaml
-theme: fus
+title: 我的網站
+srcDir: content
 ```
 
-只寫名字會解析成 `themes/<name>`。含有斜線，或以 `.`、`/` 開頭的值，會被當成相對於
-網站根目錄的路徑：
+不寫 `theme` 就用內建主題；`theme: fus` 是明確指名。
+
+磁碟上的目錄一律優先於同名的內建主題：把副本放進 `themes/fus/`，建置就用它。其他名字也一樣：
 
 ```yaml
 theme: ../shared/themes/blog
 ```
 
-目錄必須存在：不存在時 `fus check` 會報錯。
+只寫名稱會解析成 `themes/<name>`；含有斜線，或以 `.`、`/` 開頭的值，會當成相對於網站根
+目錄的路徑。既不是目錄、也不符合內建主題的名稱，`fus check` 會報錯。
+
+`theme: none` 關掉主題。此時頁面沒有指定版面就只輸出片段，`fus build` 與 `fus check` 都會
+提醒——沒有 `<html>` 包住通常是失誤。真的想要裸片段時寫 `layout: none`；正文本身以
+`<!doctype` 或 `<html>` 開頭的頁面不會再被包一層，自己輸出整份 HTML 的樣板不受影響。
+
+## 改造內建主題
+
+```bash
+fus theme eject                  # themes/fus/
+fus theme eject themes/mine      # 或別的目錄
+```
+
+匯出的檔案落在 `layouts` 與 `static` 指向的位置；因為到了磁碟上，下次建置就會接手，設定
+不用改。已存在的檔案會保留（除非加 `--force`），改過之後再執行也不會蓋掉你的修改。
 
 ## 主題可以包含什麼
 

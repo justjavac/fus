@@ -37,7 +37,7 @@ every common key explicitly so the table below has a reference point.
 | --- | --- | --- | --- |
 | `site` | map | `{}` | Metadata exposed to templates as `site` |
 | `assetBase` | string | `""` | Prefix for static asset URLs (CSS, JS, icons), e.g. `/fus` |
-| `theme` | string | `""` | Theme name (`themes/<name>`) or path; see [Themes](../theme/) |
+| `theme` | string | `fus` | Theme name (`themes/<name>`), path, or `none` for no theme; see [Themes](../theme/) |
 | `globals` | map | `{}` | Extra globals; `globals.config` holds the raw config |
 | `srcDir` | string | `.` | Root scanned for pages and data |
 | `dest` | string | `_site` | Output directory |

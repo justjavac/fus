@@ -36,7 +36,7 @@ plugins: [sitemap, robots]
 | --- | --- | --- | --- |
 | `site` | map | `{}` | 以 `site` 之名提供給樣板的中介資料 |
 | `assetBase` | string | `""` | 靜態資源 URL（CSS、JS、圖示）的前綴，例如 `/fus` |
-| `theme` | string | `""` | 主題名稱（`themes/<name>`）或路徑；見[主題](../theme/) |
+| `theme` | string | `fus` | 主題名稱（`themes/<name>`）、路徑，或 `none` 表示不用主題；見[主題](../theme/) |
 | `globals` | map | `{}` | 額外的全域值；`globals.config` 存放原始設定 |
 | `srcDir` | string | `.` | 掃描頁面與資料的根目錄 |
 | `dest` | string | `_site` | 輸出目錄 |

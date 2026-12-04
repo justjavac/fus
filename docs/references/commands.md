@@ -19,6 +19,7 @@ Inside a checkout, prefix the same arguments with `moon run src/fus --`.
 | `check` | Validate the site without writing output; exits 1 on errors |
 | `init [DIR]`, `new [DIR]` | Scaffold a full example site at `DIR` (default `.`) |
 | `clean` | Remove the output directory, the cache, or both |
+| `theme eject [DIR]` | Copy the built-in theme into `DIR` (default `themes/fus`) so it can be edited |
 | `help [COMMAND]` | Show the command list, or usage for one command |
 | `version`, `-v`, `--version` | Print `fus 0.1.3` |
 
@@ -135,6 +136,26 @@ and data files are never touched. When nothing exists the command prints
 A `dest` that resolves to the site root (`dest: .`, `./` or a `..` segment) is
 refused with exit status 1 rather than deleted, so a wrong output path cannot
 erase the sources.
+
+## theme eject
+
+```bash
+fus theme eject                     # -> themes/fus
+fus theme eject themes/mine
+fus theme eject --force             # overwrite files you already changed
+```
+
+```text
+themes/fus/
+├── _layouts/base.jinja
+├── _layouts/post.jinja
+└── static/style.css
+```
+
+The files land where the site's `layouts` and `static` keys point. A theme
+directory on disk outranks the built-in theme, so the next build uses the copy
+without any config change. Existing files are kept — eject never eats an edit —
+unless `--force` is given.
 
 ## help
 

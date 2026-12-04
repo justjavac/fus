@@ -37,7 +37,7 @@ plugins: [sitemap, robots]
 | --- | --- | --- | --- |
 | `site` | map | `{}` | テンプレートから `site` として参照するメタデータ |
 | `assetBase` | string | `""` | 静的アセット URL（CSS、JS、アイコン）の接頭辞。例: `/fus` |
-| `theme` | string | `""` | テーマ名（`themes/<name>`）またはパス。[テーマ](../theme/)を参照 |
+| `theme` | string | `fus` | テーマ名（`themes/<name>`）、パス、またはテーマなしの `none`。[テーマ](../theme/)を参照 |
 | `globals` | map | `{}` | 追加のグローバル値。`globals.config` に生の設定が入る |
 | `srcDir` | string | `.` | ページとデータを走査するルート |
 | `dest` | string | `_site` | 出力ディレクトリ |

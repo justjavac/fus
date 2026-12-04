@@ -36,7 +36,7 @@ plugins: [sitemap, robots]
 | --- | --- | --- | --- |
 | `site` | map | `{}` | 模板里通过 `site` 读取的站点元信息 |
 | `assetBase` | string | `""` | 静态资源 URL 前缀（CSS、JS、图标），例如 `/fus` |
-| `theme` | string | `""` | 主题名（`themes/<name>`）或路径；见[主题](../theme/) |
+| `theme` | string | `fus` | 主题名（`themes/<name>`）、路径，或 `none` 表示不用主题；见[主题](../theme/) |
 | `globals` | map | `{}` | 额外全局变量；`globals.config` 是完整原始配置 |
 | `srcDir` | string | `.` | 扫描页面与数据的根目录 |
 | `dest` | string | `_site` | 输出目录 |

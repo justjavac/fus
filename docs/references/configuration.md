@@ -18,9 +18,9 @@ If no config file exists, defaults are used and no error is raised.
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `site` | map | `{}` | Site metadata exposed to templates as `site` |
+| `site` | map | `{}` | Site metadata exposed to templates as `site`; `title`, `description` and `url` are also read from the top level |
 | `assetBase` | string | `""` | Prefix for static asset URLs; exposed to templates as `page.root` |
-| `theme` | string | `""` | Theme name (`themes/<name>`) or path; supplies default layouts, data and assets |
+| `theme` | string | `fus` | Theme name (`themes/<name>`), path, or `none`; supplies default layouts, data and assets. See [themes](#themes) |
 | `globals` | map | `{}` | Extra globals; `globals.config` is set to the full config |
 | `srcDir` | string | `.` | Root scanned for pages and data |
 | `dest` | string | `_site` | Output directory |
@@ -28,7 +28,7 @@ If no config file exists, defaults are used and no error is raised.
 | `includes` | string | `_includes` | Include directory |
 | `dataDir` | string | `_data` | Data file directory |
 | `static` | string | `static` | Static asset directory, copied verbatim |
-| `layout` | string | `""` | Default layout for pages without `layout` |
+| `layout` | string | `""` | Default layout for pages without `layout`; `none` writes the body as-is |
 | `permalink` | string | `/:path/` | URL template for pages |
 | `templateEngine` | string | `minijinja` | Default engine: `minijinja` (Jinja2) or `liquid` |
 | `paginate` | int | `0` | Default page size for archive pages |
@@ -72,6 +72,37 @@ i18n:
     en: English
     zh: 中文
 ```
+
+## Themes
+
+A theme supplies layouts, includes, data defaults and static assets. Resolution
+order for a name, lowest priority first:
+
+1. **The built-in theme** (`theme: fus`, and the default when `theme` is absent).
+   It ships inside the binary: a `base` layout for the document shell, a `post`
+   layout for articles and one stylesheet. A site that has nothing but
+   `fus.config.yaml` and `content/` therefore still renders a real page.
+2. **`themes/<name>` on disk**, when it exists. A directory always wins over the
+   built-in theme of the same name, which is how you edit one: run
+   `fus theme eject` and the copy takes over.
+3. **The site's own `_layouts`, `_includes` and `static`.** These override the
+   chosen theme file by file.
+
+`theme: none` turns the theme off. Pages then render as fragments unless they
+name a layout, and both `fus build` and `fus check` say so: a page with no shell
+is a mistake far more often than an intention. Use `layout: none` (in front
+matter or as the config default) to keep a page raw on purpose.
+
+Pages that need no layout do not get one: a body that already opens with
+`<!doctype` or `<html>` is treated as a complete document and is never wrapped.
+
+```bash
+fus theme eject                 # copy the built-in theme to themes/fus
+fus theme eject themes/mine     # or anywhere else
+```
+
+Ejecting never overwrites: existing files are kept unless `--force` is passed, so
+re-running it after editing is safe.
 
 ## Metadata notes
 

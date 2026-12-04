@@ -52,7 +52,8 @@ src/
 ├── engine/            TemplateEnv, TemplateEngine, Jinja + Liquid, filters
 ├── content/           ContentRegistry: page format → HTML
 ├── config/            Config struct, file discovery, normalisation
-├── build/             model/scan/collections/cache/plugins/site
+├── theme/             the built-in theme: layouts + stylesheet as strings
+├── build/             model/scan/collections/cache/plugins/site/theme
 ├── check/             read-only validation (CheckReport)
 ├── cli/               parse_command, dispatch, init/build/check/clean, help
 ├── fus/               main only: dispatch + serve, nothing else
@@ -73,8 +74,9 @@ i18n      -> core
 markdown  -> core, highlight
 engine    -> core, formats, markdown
 content   -> engine, formats, markdown
-config    -> content, core, engine, formats
-build     -> config, content, core, engine, formats, i18n
+config    -> content, core, engine, formats, theme
+theme     -> core
+build     -> config, content, core, engine, formats, i18n, theme
 check     -> build, config, content, core, formats
 cli       -> build, check, config, core
 serve     -> build, config, core
@@ -91,7 +93,8 @@ import cycle to reach a helper — move the helper down instead.
 | --- | --- |
 | Add or change a CLI command or flag | `src/cli/command.mbt` (`parse_command`, help text, `dispatch`), `src/fus/main.mbt` only if the return shape changes |
 | Add a config key | `src/config/config.mbt` (parse + default), consumers in `src/build/`, then the config table in `site/content/en/docs/configuration.md` and `docs/references/configuration.md` |
-| Change theme resolution | `src/config/config.mbt` (`theme_directory`, config defaults), `src/build/site.mbt` (`load_templates`, `load_data`, assets), `src/check/check.mbt` |
+| Change theme resolution | `src/build/theme.mbt` (`resolve_theme`, `page_shell` — the build and `check` share it), `src/config/config.mbt` (`theme_value`, `theme_directory`), `src/build/site.mbt` (`load_templates`, `load_data`, assets) |
+| Change the built-in theme | `src/theme/theme.mbt` (layouts and stylesheet); `fus theme eject` writes the same strings, so nothing else needs updating |
 | Change page discovery, ignore rules or permalinks | `src/build/scan.mbt` |
 | Change collections or pagination | `src/build/collections.mbt` |
 | Change caching or the manifest | `src/build/cache.mbt` |

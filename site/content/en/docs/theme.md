@@ -17,20 +17,47 @@ docs navigation, the footer and the stylesheet live in the site.
 
 For ready-made starting points, see the [theme gallery]({{ page.base | safe }}/themes/).
 
-## Enable a theme
+## Where the theme comes from
+
+Fus ships one theme inside the binary: a `base` layout for the document shell, a
+`post` layout for articles and one stylesheet. A site that has nothing but
+`fus.config.yaml` and `content/` therefore still produces real pages:
 
 ```yaml
-theme: fus
+title: My site
+srcDir: content
 ```
 
-A bare name resolves to `themes/<name>`. A value containing a slash, or starting
-with `.` or `/`, is used as a path relative to the site root:
+No `theme` key means the built-in theme; `theme: fus` asks for it by name.
+
+A directory always wins over the built-in theme of the same name — keep a copy in
+`themes/fus/` and that is what builds. Any other name works the same way:
 
 ```yaml
 theme: ../shared/themes/blog
 ```
 
-The directory must exist: `fus check` reports an error when it does not.
+A bare name resolves to `themes/<name>`. A value containing a slash, or starting
+with `.` or `/`, is used as a path relative to the site root. A name that resolves
+to neither a directory nor a built-in theme is an error in `fus check`.
+
+`theme: none` turns the theme off. Pages then render as fragments unless they
+name a layout, and both `fus build` and `fus check` say so: a page with no
+`<html>` around it is usually a mistake. Write `layout: none` to keep a page raw
+on purpose. A body that already opens with `<!doctype` or `<html>` is never
+wrapped, so templates that emit a whole document are safe either way.
+
+## Edit the built-in theme
+
+```bash
+fus theme eject                  # -> themes/fus/
+fus theme eject themes/mine      # or anywhere else
+```
+
+The files land where `layouts` and `static` point, and being on disk they take
+over on the next build. Nothing in the configuration changes. Existing files are
+kept unless you pass `--force`, so ejecting again after editing does not undo
+your work.
 
 ## What a theme can contain
 

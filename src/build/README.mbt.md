@@ -6,7 +6,7 @@ Import as `justjavac/fus/build`.
 
 `make_options(root, config?, dest?, force, drafts, quiet)` builds the options
 struct; `build_site(options)` runs the pipeline and returns `BuildResult`
-(`pages`, `generated`, `assets`, `skipped`, `writes`, `elapsed_ms`).
+(`pages`, `generated`, `assets`, `skipped`, `writes`, `warnings`, `elapsed_ms`).
 
 The pipeline: scan sources → split front matter → render templates → Markdown →
 layout → collections and pagination → copy assets → write changed files → remove
@@ -15,6 +15,11 @@ stale outputs → run the built-in generators (`sitemap`, `rss`, `jsonfeed`,
 
 `build_site_with(options, formats, contents, env?)` takes registries, so a host
 can add a data format, page format or template engine without editing Fus.
+
+Themes: `resolve_theme(config)` decides between the theme compiled into the
+binary, a directory on disk and no theme; `page_shell` decides what wraps a
+page. Both the build and `justjavac/fus/check` call them, so the two can never
+disagree about whether a page has a shell.
 
 Caching: a manifest stores a global hash (config, theme, every page) and a hash
 per output. Unchanged outputs are skipped, and pages deleted from the source have
