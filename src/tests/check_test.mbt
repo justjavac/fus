@@ -272,6 +272,25 @@ async test "check: a generator template without its plugin is reported" {
     @lib.check_site(@lib.make_options(root2, None, None, false, false, true))
   })
   inspect(ok.warnings, content="0")
+  // `_layouts` is accepted for a generator template too, so the warning has to
+  // look there as well.
+  let root3 = "_build/check-generator-layout"
+  @tests.reset_dir(root3)
+  @tests.ensure_dir("\{root3}/_layouts")
+  @tests.write_file(
+    "\{root3}/fus.config.yaml",
+    "title: Bare\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root3}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  @tests.write_file("\{root3}/_layouts/sitemap.jinja", "<urlset/>")
+  let layout_report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root3, None, None, false, false, true))
+  })
+  inspect(layout_report.warnings, content="1")
+  inspect(
+    layout_report.issues[0].message.contains("add \"sitemap\" to plugins"),
+    content="true",
+  )
 }
 
 ///|
@@ -308,4 +327,30 @@ async test "check: include syntax inside code is not a missing include" {
     @lib.check_site(@lib.make_options(root2, None, None, false, false, true))
   })
   inspect(real.warnings, content="1")
+}
+
+///|
+async test "check: an include that includes a missing file is reported" {
+  // With the built-in theme, slots are includes: `header.jinja` renders
+  // `menu.jinja`. Checking only layouts and pages let a renamed partial fail at
+  // render time, where the engine writes `<!-- missing template -->` into HTML.
+  let root = "_build/check-include-in-include"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/_includes")
+  @tests.write_file("\{root}/fus.config.yaml", "title: Docs\nsrcDir: content\n")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Docs\n---\nhi\n")
+  @tests.write_file(
+    "\{root}/_includes/header.jinja",
+    "{% include \"menu.jinja\" %}",
+  )
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.warnings, content="1")
+  inspect(
+    report.issues[0].message.contains(
+      "include \"header\" includes missing \"menu.jinja\"",
+    ),
+    content="true",
+  )
 }

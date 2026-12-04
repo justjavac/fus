@@ -327,6 +327,7 @@ pub async fn check_site_with(
   let include_root = @core.join_path(cfg.root, cfg.includes_dir)
   let layout_texts : Map[String, String] = Map([])
   let include_names : Map[String, Bool] = Map([])
+  let include_texts : Map[String, String] = Map([])
   let layout_roots : Array[String] = []
   let include_roots : Array[String] = []
   // The built-in theme is the lowest-priority source, exactly as in the build:
@@ -366,24 +367,21 @@ pub async fn check_site_with(
         if !@build.is_page_file(rel, cfg) {
           continue
         }
-        include_names.set(@core.strip_ext(rel), true)
+        let name = @core.strip_ext(rel)
+        include_names.set(name, true)
         include_names.set(rel, true)
+        // The bare name is enough: scanning both spellings would report every
+        // missing target twice.
+        include_texts.set(
+          name,
+          @core.read_text_or(@core.join_path(root, rel), ""),
+        )
       }
     }
   }
   // A generator template only runs when its plugin does. Saying nothing here
-  // makes a forgotten `plugins:` entry look like a broken override.
-  for entry in generator_templates() {
-    let (template, plugin) = entry
-    if include_names.get(template).unwrap_or(false) &&
-      !plugin_enabled(cfg, plugin) {
-      report_issue(
-        issues,
-        Warning,
-        "template \"\{template}\" has no effect: add \"\{plugin}\" to plugins",
-      )
-    }
-  }
+  // makes a forgotten `plugins:` entry look like a broken override. The lookup
+  // accepts `_layouts` as well as `_includes`, exactly like the build.
   let layout_names : Array[String] = []
   let layout_parents : Map[String, String] = Map([])
   for name, text in layout_texts {
@@ -399,6 +397,18 @@ pub async fn check_site_with(
     }
     if parent != "" {
       layout_parents.set(name, parent)
+    }
+  }
+  for entry in generator_templates() {
+    let (template, plugin) = entry
+    let present = include_names.get(template).unwrap_or(false) ||
+      layout_names.contains(template)
+    if present && !plugin_enabled(cfg, plugin) {
+      report_issue(
+        issues,
+        Warning,
+        "template \"\{template}\" has no effect: add \"\{plugin}\" to plugins",
+      )
     }
   }
   if layout_names.length() == 0 && cfg.default_layout != "" {
@@ -449,6 +459,20 @@ pub async fn check_site_with(
         })
       None => ()
     }
+  }
+  // Includes include too. A layout that pulls in `header.jinja`, which in turn
+  // pulls in a renamed `menu.jinja`, otherwise failed silently at render time —
+  // the engine writes `<!-- missing template -->` into the page.
+  for name, text in include_texts {
+    scan_includes(without_fences(without_raw(text)), fn(target) {
+      if includes_ready && !include_names.contains(target) {
+        report_issue(
+          issues,
+          Warning,
+          "include \"\{name}\" includes missing \"\{target}\"",
+        )
+      }
+    })
   }
   // Pages: front matter, layouts, permalinks and duplicates.
   let prefixes = @build.content_prefixes(cfg)
