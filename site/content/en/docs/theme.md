@@ -106,7 +106,7 @@ that draws its own links turns the default off with `paginationLinks: false` in
 its front matter.
 
 Slots belong to the compiled `base`. Writing your own `base.jinja` means pulling
-a fragment in with `{% include "menu.jinja" %}` — the slots do not take part then.
+a fragment in with `{% raw %}{% include "menu.jinja" %}{% endraw %}` — the slots do not take part then.
 
 ## What a theme can contain
 
