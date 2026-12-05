@@ -43,7 +43,9 @@ Any change under the site root triggers an incremental rebuild, printed as:
 The watcher ignores the configured output directory, `.fus-cache` and `_build`,
 so generated files do not cause rebuild loops. Other directories under the site
 root — including `.git` and `node_modules` if you keep them there — are watched
-like content. Rebuilds reuse the cache ([caching.md](caching.md)).
+like content. A 120 ms quiet window (400 ms cap) coalesces the burst of events
+a single editor save usually produces, so it triggers one rebuild. Rebuilds
+reuse the cache ([caching.md](caching.md)).
 
 ## Options
 

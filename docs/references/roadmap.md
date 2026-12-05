@@ -6,6 +6,26 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.9)
+
+- **Readmes in five languages.** `README.md` is the English page at the
+  repository root; `docs/i18n/` holds Simplified Chinese, Japanese, French and
+  German versions, all linked from the same switcher line.
+- **Strict CLI parsing.** Unknown options, missing values and invalid ports
+  exit `1` instead of being silently ignored; `--root=X` works, relative
+  `--config` resolves against `--root`, and positional arguments can appear on
+  either side of flags.
+- **Finer incremental cache.** The manifest keeps a shared signature and an
+  aggregate signature that excludes page bodies, so a prose edit re-renders
+  only that page. Paginated pages are cached, and assets are hashed from their
+  bytes rather than mtime.
+- **Build diagnostics.** Template render failures are reported in the build
+  summary with the page name, and the dev-server watcher coalesces a save's
+  burst of filesystem events.
+- **A smaller build loop.** `site.mbt` was split into focused pipeline files;
+  the English and translated performance docs now describe the two-signature
+  cache and current measured timings.
+
 ## Recently done (0.1.8)
 
 - **A config is required, and `content/` is no longer optional in practice.**
@@ -195,9 +215,11 @@ The current supported surface is in [formats.md](formats.md).
 - **Liquid recompiles on every render.** Jinja caches compiled templates in
   `Environment`; the Liquid path calls `@liquid.compile` per page. Cache by
   template name.
-- **Template errors land in the output.** A failure renders
-  `<!-- template error: … -->`, which is visible but also ships to the built
-  site. `check` should surface these before a build.
+- **`check` cannot detect template render failures.** `build` now reports them
+  in its warnings with the page name, but the failed page is still written with
+  a `<!-- template error: … -->` comment. `check` skips examples inside code
+  spans, so it cannot flag the common "example executed as a real include"
+  case before the build.
 
 ## P1 — formats
 

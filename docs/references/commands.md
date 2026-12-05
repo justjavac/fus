@@ -21,7 +21,7 @@ Inside a checkout, prefix the same arguments with `moon run src/fus --`.
 | `theme eject [DIR]` | Write the built-in theme as editable files at `DIR` (default `themes/fus`) |
 | `clean` | Remove the output directory, the cache, or both |
 | `help [COMMAND]` | Show the command list, or usage for one command |
-| `version`, `-v`, `--version` | Print `fus 0.1.8` |
+| `version`, `-v`, `--version` | Print `fus 0.1.9` |
 
 ## build
 
@@ -136,10 +136,9 @@ Writes the compiled theme as files: `_layouts/base.jinja`, `_layouts/post.jinja`
 theme and the copy does not change with it. To upgrade, eject into an empty
 directory and `diff -r`.
 
-`DIR` is positional and has to follow `eject`; flags come after it. So
-`fus theme eject my-theme --root site` writes `site/my-theme`, while
-`fus theme eject --root site my-theme` sees `--root` where the target belongs,
-writes the default `site/themes/fus`, and ignores `my-theme`.
+`DIR` is positional and may appear before or after the flags, so both
+`fus theme eject my-theme --root site` and `fus theme eject --root site my-theme`
+write `site/my-theme`.
 
 An existing non-empty target is left alone; `--force` overwrites it. The copy
 renders the same HTML as the compiled theme because `base.jinja` reads
@@ -184,8 +183,11 @@ fus help check
 | `--cache` | off | clean | Remove only `.fus-cache` |
 | `-q`, `--quiet` | off | build | Suppress the build summary |
 
-Unknown tokens are ignored. An option that needs a value but is last on the
-command line receives an empty value, so place values after their flags.
+Unknown options, missing values and invalid `--port` values are reported as
+errors and exit with status `1` instead of being silently ignored. Options may
+appear before or after positional arguments, and `--root=X` is accepted as an
+alternative to `--root X`. A relative `--config` path is resolved against
+`--root`, not the process working directory.
 
 ## Exit behaviour
 

@@ -1,5 +1,7 @@
 # Fus
 
+**English** | [简体中文](docs/i18n/README.zh-CN.md) | [日本語](docs/i18n/README.ja.md) | [Français](docs/i18n/README.fr.md) | [Deutsch](docs/i18n/README.de.md)
+
 A native static site generator for MoonBit. One executable turns Markdown,
 templates and data into plain HTML — no Node.js runtime in the loop.
 

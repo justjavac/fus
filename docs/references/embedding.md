@@ -46,8 +46,9 @@ async fn main {
 
 `BuildResult` fields: `pages`, `generated`, `assets`, `skipped`, `writes`,
 `warnings` and `elapsed_ms` ([commands.md](commands.md) explains the summary).
-`warnings` holds non-fatal findings — today, pages written without a layout —
-so an embedder can print them alongside its own summary.
+`warnings` holds non-fatal findings — pages written without a layout and
+template compile/render failures detected in the output — so an embedder can
+print them alongside its own summary.
 
 To supply your own formats, page formats or engines, use `build_site_with`:
 

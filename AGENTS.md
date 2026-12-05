@@ -34,7 +34,7 @@ Run everything from the module root.
 | Build the CLI | `moon build --target native --release` → `_build/native/release/build/fus/fus.exe` |
 | Run a command | `moon run src/fus -- check --root examples/sample` |
 | Build the sample site | `moon run src/fus -- build --root examples/sample` (7 writes, then 0 writes / 6 cached) |
-| Eject the theme | `moon run src/fus -- theme eject _build/theme-check --root examples/sample` → 9 files under an ignored path (the DIR must follow `eject`, before flags); ejecting into `examples/sample/themes/` would change what that site builds |
+| Eject the theme | `moon run src/fus -- theme eject _build/theme-check --root examples/sample` → 9 files under an ignored path (the DIR may appear before or after flags); ejecting into `examples/sample/themes/` would change what that site builds |
 | Packaging sanity | `moon package --list` |
 
 `FUS_DEBUG=1` prints each build stage with its duration. A second build of an unchanged site must
