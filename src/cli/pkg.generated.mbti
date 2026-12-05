@@ -24,6 +24,8 @@ pub fn parse_command(Array[String]) -> Command
 
 pub fn parse_options(Array[String], @build.BuildOptions) -> (@build.BuildOptions, Int32)
 
+pub fn parse_options_result(Array[String], @build.BuildOptions) -> OptionsResult
+
 pub fn print_version() -> Unit
 
 // Errors
@@ -47,6 +49,14 @@ pub enum Command {
   Check(@build.BuildOptions)
   Build(@build.BuildOptions)
   Unknown(String)
+  Invalid(String)
+}
+
+pub struct OptionsResult {
+  options : @build.BuildOptions
+  port : Int32
+  positionals : Array[String]
+  errors : Array[String]
 }
 
 pub(all) enum Outcome {

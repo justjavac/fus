@@ -54,7 +54,10 @@ src/
 ├── content/           ContentRegistry: page format → HTML
 ├── config/            Config struct, file discovery, normalisation
 ├── theme/             built-in theme: compiled .mtpl layouts + the eject copy
-├── build/             model/scan/collections/cache/plugins/site/theme
+├── build/             model/scan/collections/cache/plugins/theme plus the
+│                      split site pipeline: site.mbt (orchestration),
+│                      site_input (templates/data/pages), site_cache (keys),
+│                      site_context (collections/i18n), site_assets, site_render
 ├── check/             read-only validation (CheckReport)
 ├── cli/               parse_command, dispatch, init/build/check/clean/eject, help
 ├── fus/               main only: dispatch + serve, nothing else
@@ -94,17 +97,17 @@ import cycle to reach a helper — move the helper down instead.
 | --- | --- |
 | Add or change a CLI command or flag | `src/cli/command.mbt` (`parse_command`, help text, `dispatch`), `src/fus/main.mbt` only if the return shape changes |
 | Add a config key | `src/config/config.mbt` (parse + default), consumers in `src/build/`, then the config table in `site/content/en/docs/configuration.md` and `docs/references/configuration.md` |
-| Change theme resolution | `src/build/theme.mbt` (`resolve_theme`, `page_shell` — the build and `check` share it), `src/config/config.mbt` (`theme_value`, `theme_directory`), `src/build/site.mbt` (`load_templates`, `load_data`, assets) |
+| Change theme resolution | `src/build/theme.mbt` (`resolve_theme`, `page_shell` — the build and `check` share it), `src/config/config.mbt` (`theme_value`, `theme_directory`), `src/build/site_input.mbt` (`load_templates`, `load_data`, assets) |
 | Change the built-in theme | `src/theme/templates/*.mtpl`, then regenerate with `moonx justjavac/template_codegen --scan src/theme/tpl.mbt -o src/theme/tpl.generated.mbt` and bump `@theme.signature()` (the test prints the new value); layouts are compiled, so `theme eject` is the supported way to hand a site an editable copy |
 | Change what `theme eject` writes | `src/theme/eject.mbt` — the Jinja copy must render byte-for-byte what the compiled template renders; `src/tests/eject_test.mbt` builds both and checks the shell and the metadata |
 | Change page discovery, ignore rules or permalinks | `src/build/scan.mbt` |
 | Change collections or pagination | `src/build/collections.mbt` |
-| Change caching or the manifest | `src/build/cache.mbt` |
+| Change caching or the manifest | `src/build/cache.mbt`, `src/build/site_cache.mbt` (the two signatures) |
 | Change write order or the build loop | `src/build/site.mbt` |
 | Add a plugin | `src/build/plugins.mbt` + `plugins` docs |
 | Change Markdown output | `src/markdown/markdown.mbt` |
 | Change how code blocks are highlighted | `src/highlight/highlight.mbt` |
-| Change language prefixes, `page.strings` or switchers | `src/build/scan.mbt` (`split_language`), `src/build/site.mbt` (`attach_languages`) |
+| Change language prefixes, `page.strings` or switchers | `src/build/scan.mbt` (`split_language`), `src/build/site_context.mbt` (`attach_languages`) |
 | Add a filter or engine | `src/engine/engine.mbt`, `filters.mbt`, `builtin.mbt` |
 | Add a data format | `src/formats/formats.mbt` (`FormatRegistry`) |
 | Add a page format | `src/content/format.mbt` (`ContentRegistry`) |

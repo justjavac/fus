@@ -220,7 +220,14 @@ pub async fn resolve_config_path(
   config_path : String?,
 ) -> String {
   match config_path {
-    Some(p) => p
+    // A relative override is resolved against `--root`, not the process cwd:
+    // `fus build --root my-site --config custom.yaml` must read my-site's file.
+    Some(p) =>
+      if @core.is_absolute(p) {
+        @core.normalize_slashes(p)
+      } else {
+        @core.join_path(root, @core.normalize_slashes(p))
+      }
     None => {
       let default = @core.join_path(root, "fus.config.yaml")
       let candidates = [

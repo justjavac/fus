@@ -14,6 +14,7 @@ fn command_name(command : @cli.Command) -> String {
     @cli.Check(_) => "check"
     @cli.Build(_) => "build"
     @cli.Unknown(_) => "unknown"
+    @cli.Invalid(_) => "invalid"
   }
 }
 
@@ -189,6 +190,61 @@ test "cli: an invalid port falls back to the default instead of binding 0" {
     @build.default_options(),
   )
   inspect(ok, content="65535")
+}
+
+///|
+test "cli: unknown options and missing values are errors, not ignored" {
+  match @cli.parse_command(["fus", "build", "--forcee"]) {
+    @cli.Invalid(reason) => {
+      inspect(reason.contains("unknown option"), content="true")
+      inspect(reason.contains("--forcee"), content="true")
+    }
+    other => inspect(command_name(other), content="invalid")
+  }
+  match @cli.parse_command(["fus", "build", "--root", "--force"]) {
+    @cli.Invalid(reason) =>
+      inspect(reason.contains("requires a value"), content="true")
+    other => inspect(command_name(other), content="invalid")
+  }
+  match @cli.parse_command(["fus", "run", "--port", "abc"]) {
+    @cli.Invalid(reason) =>
+      inspect(reason.contains("invalid --port value"), content="true")
+    other => inspect(command_name(other), content="invalid")
+  }
+  // An option with `=` is accepted as a value, and a bare trailing flag is a
+  // missing value instead of being swallowed as the directory.
+  match @cli.parse_command(["fus", "build", "--root=my-site"]) {
+    @cli.Build(opts) => inspect(opts.root, content="my-site")
+    other => inspect(command_name(other), content="build")
+  }
+  match @cli.parse_command(["fus", "build", "--config"]) {
+    @cli.Invalid(reason) =>
+      inspect(reason.contains("requires a value"), content="true")
+    other => inspect(command_name(other), content="invalid")
+  }
+}
+
+///|
+test "cli: positional arguments work in any order relative to flags" {
+  match
+    @cli.parse_command([
+      "fus", "theme", "eject", "--root", "site", "my-theme", "--force",
+    ]) {
+    @cli.ThemeEject(opts, dir) => {
+      inspect(dir, content="my-theme")
+      inspect(opts.root, content="site")
+      inspect(opts.force, content="true")
+    }
+    other => inspect(command_name(other), content="theme eject")
+  }
+  match @cli.parse_command(["fus", "init", "--root", "my-site"]) {
+    @cli.Init(dir) => inspect(dir, content="my-site")
+    other => inspect(command_name(other), content="init")
+  }
+  match @cli.parse_command(["fus", "init", "--force", "site-a"]) {
+    @cli.Init(dir) => inspect(dir, content="site-a")
+    other => inspect(command_name(other), content="init")
+  }
 }
 
 ///|

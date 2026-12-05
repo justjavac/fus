@@ -104,7 +104,7 @@ JSON-LD——は失われません。いずれもページ自身の項目から�
 の `paginationLinks: false` で既定のものを止められます。
 
 スロットは内蔵 `base` のものです。自分で `base.jinja` を書く場合は
-`{% include "menu.jinja" %}` で断片を取り込みます。そのときスロットは関与しません。
+`{% raw %}{% include "menu.jinja" %}{% endraw %}` で断片を取り込みます。そのときスロットは関与しません。
 
 ## テーマに置けるもの
 

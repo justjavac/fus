@@ -11,15 +11,22 @@ my-site/
 └── _site/
 ```
 
-The manifest records hashes of inputs (content, layouts, includes, data and
-configuration) and hashes of generated outputs. It is written by
-`build_site` after every build.
+The manifest records two input signatures and hashes of generated outputs. It
+is written by `build_site` after every build:
+
+- `global` covers inputs every page reads: configuration, layouts, includes,
+  `_data` and the theme.
+- `aggregate` covers the summaries pages render from each other — titles,
+  dates, URLs and tags — but **not** page bodies.
 
 ## What is reused
 
-- A page whose inputs did not change is rendered from cache.
+- A page whose own body and data did not change is rendered from cache. Editing
+  prose re-renders only that page; editing a title also refreshes the listing
+  pages that show it.
 - A file whose generated content equals the existing file is not written.
-- Static assets are copied only when they change.
+- Static assets are hashed from their bytes, so `touch` or a fresh checkout
+  does not invalidate them — only a real content change does.
 
 Anything the manifest lists but the current build did not regenerate is removed:
 a deleted page, a renamed permalink, a removed asset, or the output of a plugin

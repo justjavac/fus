@@ -70,6 +70,20 @@ Then read the build summary and the items below in order.
   up as an empty value rather than an error.
 - Use `{{ page | json }}` to inspect the values available on a page.
 
+## A build warns about template errors
+
+`build` reports `template errors in N page(s)` when a template failed to
+compile or render. Those pages are still written, but they carry a visible
+`<!-- template error: … -->` or `<!-- liquid error: … -->` comment where the
+template should have rendered — check the named files before publishing.
+
+A common cause is a documentation page that shows template syntax inside
+inline code, such as `` `{% include "menu.jinja" %}` ``. Fus expands templates
+**before** converting Markdown, so the example is executed as a real include.
+Wrap such examples in `{% raw %} … {% endraw %}` or a fenced code block.
+`fus check` intentionally ignores examples inside code spans, so it can report
+no issues while the build still detects the real render failure.
+
 ## Escaped HTML appears in the output
 
 Template output is escaped by default. To emit trusted markup use

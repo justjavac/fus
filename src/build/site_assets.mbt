@@ -1,0 +1,115 @@
+// Static asset copying and content hashing.
+
+// Copy static assets, returning `(copied, skipped, written)`.
+
+///|
+async fn copy_assets(
+  assets : Array[(String, String)],
+  output_root : String,
+  cached_files : Json,
+  new_files : Map[String, Json],
+  cache_valid : Bool,
+) -> (Int32, Int32, Int32) {
+  // A site asset replaces a same-named theme asset. Resolve that before
+  // checking the cache; otherwise the theme copy can be written first and the
+  // site copy skipped as "cached", leaving the theme version in the output.
+  let selected : Map[String, String] = Map([])
+  for (asset_root, rel) in assets {
+    selected.set(rel, asset_root)
+  }
+  let mut count = 0
+  let mut skipped = 0
+  let mut writes = 0
+  for rel, asset_root in selected {
+    let source = @core.join_path(asset_root, rel)
+    let target = @core.join_path(output_root, rel)
+    // Hash the file's bytes, not its mtime. `touch` changes mtime without
+    // changing content, which used to invalidate the asset and force a re-read
+    // on every watcher event. A content hash is stable across checkouts and
+    // editor save patterns, so only a real change costs work.
+    let content = @fs.read_binary(source) catch { _ => continue }
+    let asset_hash = "asset:\{rel}:\{bytes_hash(content)}"
+    new_files.set(rel, @core.jstr(asset_hash))
+    let cached = match @core.get(cached_files, rel) {
+      Json::String(s) => s
+      _ => ""
+    }
+    if cache_valid && cached == asset_hash && @fs.exists(target) {
+      skipped += 1
+      continue
+    }
+    let old = if @fs.exists(target) {
+      @fs.read_binary(target) catch {
+        _ => b""
+      }
+    } else {
+      b""
+    }
+    if old != content {
+      @core.ensure_dir(@core.dirname(target)) |> ignore
+      @fs.write_binary(target, content)
+      writes += 1
+    }
+    count += 1
+  }
+  (count, skipped, writes)
+}
+
+// Write assets that live in the binary rather than on disk. The manifest key is
+// derived from the contents, so editing the built-in stylesheet invalidates it.
+
+///|
+async fn write_embedded_assets(
+  files : Array[(String, String)],
+  output_root : String,
+  cached_files : Json,
+  new_files : Map[String, Json],
+  cache_valid : Bool,
+) -> (Int32, Int32, Int32) {
+  let mut count = 0
+  let mut skipped = 0
+  let mut writes = 0
+  for (rel, text) in files {
+    // A site file of the same name was copied already and owns the manifest
+    // entry; writing the built-in copy would overwrite it.
+    let claimed = match new_files.get(rel) {
+      Some(_) => true
+      None => false
+    }
+    if claimed {
+      continue
+    }
+    let digest = @core.hash("builtin:\{rel}:\{text}")
+    new_files.set(rel, @core.jstr(digest))
+    let cached = match @core.get(cached_files, rel) {
+      Json::String(s) => s
+      _ => ""
+    }
+    let target = @core.join_path(output_root, rel)
+    if cache_valid && cached == digest && @fs.exists(target) {
+      skipped += 1
+      continue
+    }
+    if @core.write_if_changed(target, text) {
+      writes += 1
+    }
+    count += 1
+  }
+  (count, skipped, writes)
+}
+
+// FNV-1a over the raw bytes. Unlike mtime this is stable across touch, editor
+// save patterns and fresh checkouts; an asset is only invalidated when its
+// content actually changes. 32 bits is ample for a cache key, and `write_if_changed`
+// still compares full bytes before writing.
+//
+
+///|
+fn bytes_hash(bytes : Bytes) -> String {
+  // 31-bit seed/multiplier keep every intermediate inside Int's signed range.
+  let mut hash = 216613626
+  for byte in bytes {
+    hash = ((hash ^ byte.to_int()) * 16777619) & 0x7FFFFFFF
+  }
+  "\{hash}"
+}
