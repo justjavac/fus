@@ -56,27 +56,34 @@ pub async fn build_site_with(
     Some(ready) => ready
     None => @engine.TemplateEnv::with_engine(cfg.engine)
   }
-  // Everything shared by all pages is hashed together: a change to a layout,
-  // include or data file invalidates every page at once.
-  let global_sources = StringBuilder(capacity=512)
-  global_sources.write_string(config_path)
+  // The cache key has two independent halves:
+  //   * `shared_hash` covers inputs every page reads (config, layouts,
+  //     includes, `_data`, the compiled theme). A change here invalidates all.
+  //   * `aggregate_hash` covers the *summaries* other pages display (titles,
+  //     dates, URLs, tags). Editing a page's body must NOT change it, so a
+  //     prose edit only re-renders that page; editing a title does invalidate
+  //     the listings that show it.
+  // Keeping bodies out of the aggregate is what makes incremental rebuilds
+  // incremental. Both halves must match the manifest before a page is reused.
+  let shared_sources = StringBuilder(capacity=512)
+  shared_sources.write_string(config_path)
   // `raw` is the merged result of the site config and any theme defaults, so
   // editing theme.yaml invalidates the cache just like editing fus.config.yaml.
   // `force` is a build flag, not site content: including it would make a
   // forced build write a manifest that no later ordinary build can use.
-  global_sources.write_string(cache_stringify(cfg.raw))
+  shared_sources.write_string(cache_stringify(cfg.raw))
   // Layouts compiled into the binary are part of the cache key too: changing the
   // built-in theme has to invalidate pages that were rendered with it. The
   // templates themselves are not strings any more, so the package carries a
   // revision instead — `theme_test.mbt` fails when it was not bumped after an
   // edit to a `.mtpl`.
   if theme == BuiltinTheme {
-    global_sources.write_string(theme_signature())
+    shared_sources.write_string(theme_signature())
   }
   debug_step("loading layouts")
-  load_templates(cfg, env, global_sources, theme_root)
+  load_templates(cfg, env, shared_sources, theme_root)
   debug_step("loading data")
-  let data = load_data(cfg, global_sources, formats, theme_root)
+  let data = load_data(cfg, shared_sources, formats, theme_root)
   let site_ctx = @core.merge(cfg.globals, cfg.site_data)
   let base_ctx = @core.set(site_ctx, "site", site_ctx)
   let base_ctx = @core.set(base_ctx, "data", data)
@@ -102,19 +109,24 @@ pub async fn build_site_with(
       assets.push((source_root, rel))
     }
   }
-  // Page bodies feed collections, pagination and language switchers, which
-  // other pages render. Include every page in the global cache key so adding or
-  // editing one page invalidates the pages that display it.
+  // Only the fields another page can display belong in the aggregate. The raw
+  // body is deliberately absent: a prose edit changes only the edited page's
+  // own hash, while a title/date/tag change invalidates the collection and
+  // listing pages that read those summaries.
+  let aggregate_sources = StringBuilder(capacity=512)
   for page in pages {
-    global_sources.write_string(page.dest)
-    global_sources.write_string(page.url)
-    global_sources.write_string(page.body)
-    global_sources.write_string(cache_stringify(page.data))
+    aggregate_sources.write_string(page.dest)
+    aggregate_sources.write_string(page.url)
+    aggregate_sources.write_string(cache_stringify(page_summary(page.data)))
   }
   debug_step("computing cache")
-  let global_hash = @core.hash(global_sources.to_string())
-  let cache_valid = !options.force &&
-    @core.get(manifest, "global") == @core.jstr(global_hash)
+  let shared_hash = @core.hash(shared_sources.to_string())
+  let aggregate_hash = @core.hash(aggregate_sources.to_string())
+  let shared_valid = !options.force &&
+    @core.get(manifest, "global") == @core.jstr(shared_hash)
+  let aggregate_valid = @core.get(manifest, "aggregate") ==
+    @core.jstr(aggregate_hash)
+  let cache_valid = shared_valid && aggregate_valid
   debug_step("rendering pages")
   // Minify before the file is written: the old post-pass re-read every page
   // from disk and rewrote it, which doubled both the writes and the I/O.
@@ -132,7 +144,7 @@ pub async fn build_site_with(
   let missing_layouts : Array[String] = []
   for page in pages {
     let out_path = @core.join_path(output_root, page.dest)
-    let fresh = page_hash_of(page, global_hash)
+    let fresh = page_hash_of(page)
     new_files.set(page.dest, @core.jstr(fresh))
     let key = match @core.get(cached_files, page.dest) {
       Json::String(s) => s
@@ -187,6 +199,38 @@ pub async fn build_site_with(
     }
     let total_pages = (source_list.length() + page_size - 1) / page_size
     for p = 1; p < total_pages; p = p + 1 {
+      // A paginated page renders collection summaries and the shared theme, so
+      // its key covers the page itself, both halves of the cache signature and
+      // the slice index. This is computed before rendering so an unchanged
+      // slice can be skipped entirely.
+      let fresh = @core.hash(
+        "\{page_hash_of(page)}\{p}\{shared_hash}\{aggregate_hash}",
+      )
+      let url = "\{page.url}page/\{p + 1}/"
+      let dest_rel = url_to_dest(url)
+      let out_path = @core.join_path(output_root, dest_rel)
+      new_files.set(dest_rel, @core.jstr(fresh))
+      let key = match @core.get(cached_files, dest_rel) {
+        Json::String(s) => s
+        _ => ""
+      }
+      if cache_valid && key == fresh && @fs.exists(out_path) {
+        skipped += 1
+        // Plugins skip paginated pages, but `generated` still counts them as
+        // output so the summary stays stable across a cache hit.
+        generated.push(Page::{
+          src: page.src,
+          dest: dest_rel,
+          url,
+          data: page.data,
+          body: page.body,
+          html: page.html,
+          output: "",
+          paginated: true,
+          skip: false,
+        })
+        continue
+      }
       let start = p * page_size
       let end = (start + page_size).min(source_list.length())
       let slice_items : Array[Json] = []
@@ -212,11 +256,9 @@ pub async fn build_site_with(
         env,
         contents,
       )
-      let url = "\{page.url}page/\{p + 1}/"
       let output = render_page(body_html, ctx, cfg, env, theme, 0)
       let output = if shrink { minify_html(output) } else { output }
-      let dest_rel = url_to_dest(url)
-      if @core.write_if_changed(@core.join_path(output_root, dest_rel), output) {
+      if @core.write_if_changed(out_path, output) {
         writes += 1
       }
       generated.push(Page::{
@@ -230,10 +272,6 @@ pub async fn build_site_with(
         paginated: true,
         skip: false,
       })
-      new_files.set(
-        dest_rel,
-        @core.jstr(@core.hash("\{page.dest}\{p}\{global_hash}")),
-      )
     }
   }
   debug_step("assets")
@@ -293,7 +331,10 @@ pub async fn build_site_with(
     // the file it used to write.
     let report = run_plugin(plugin, cfg, all_outputs, site_ctx, env, reserved)
     for rel in report.written {
-      new_files.set(rel, @core.jstr(@core.hash("plugin:\{rel}:\{global_hash}")))
+      new_files.set(
+        rel,
+        @core.jstr(@core.hash("plugin:\{rel}:\{shared_hash}:\{aggregate_hash}")),
+      )
       reserved.set(rel, true)
     }
     for rel in report.blocked {
@@ -320,7 +361,8 @@ pub async fn build_site_with(
     }
   }
   debug_step("writing manifest")
-  write_manifest(cfg.cache_path(), global_hash, new_files) |> ignore
+  write_manifest(cfg.cache_path(), shared_hash, aggregate_hash, new_files)
+  |> ignore
   let warnings : Array[String] = []
   if !shellless.is_empty() {
     warnings.push(
@@ -574,10 +616,34 @@ fn cache_stringify(value : Json) -> String {
   strip_force(value).stringify()
 }
 
+// The subset of a page's data that other pages can render: collection and
+// navigation summaries, dates, titles and URLs. Everything else (the shared
+// site graph and the body) is either in `shared_hash` or in the page's own
+// hash. Keeping this list explicit is what preserves correctness while letting
+// a prose-only edit stay incremental.
+//
+
 ///|
-fn page_hash_of(page : Page, global_hash : String) -> String {
+fn page_summary(data : Json) -> Json {
+  let keys = [
+    "title", "date", "url", "src", "slug", "path", "dir", "lang", "base", "root",
+    "collection", "category", "tags", "permalink", "draft", "order", "weight", "nav",
+    "doc", "description",
+  ]
+  let out : Map[String, Json] = Map([])
+  for key in keys {
+    let value = @core.get(data, key)
+    if value != Json::null() {
+      out.set(key, value)
+    }
+  }
+  Json::object(out)
+}
+
+///|
+fn page_hash_of(page : Page) -> String {
   @core.hash(
-    "\{cache_stringify(page.data)}\{page.body}\{global_hash}\{str_field(page.data, "layout", "")}",
+    "\{cache_stringify(page.data)}\{page.body}\{str_field(page.data, "layout", "")}",
   )
 }
 

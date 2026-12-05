@@ -81,7 +81,7 @@ pub fn theme_slot(StringView, @json.Json, @engine.TemplateEnv) -> String
 
 pub fn url_to_dest(StringView) -> String
 
-pub async fn write_manifest(String, String, Map[String, @json.Json]) -> Unit
+pub async fn write_manifest(String, String, String, Map[String, @json.Json]) -> Unit
 
 // Errors
 
