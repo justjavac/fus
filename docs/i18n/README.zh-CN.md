@@ -1,6 +1,6 @@
 # Fus — MoonBit 静态站点生成器
 
-[English](../../README.md) | **简体中文**
+[English](../../README.md) | **简体中文** | [日本語](README.ja.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 Fus 是一个原生 MoonBit 静态站点生成器。它用一个可执行文件把 Markdown、模板和数据渲染成纯 HTML；构建与开发服务器共用同一条管线，预览的就是要发布的内容。名字取自龙吼 *Fus Ro Dah* —— 不卸之力。
 

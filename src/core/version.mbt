@@ -5,4 +5,4 @@
 
 ///|
 /// The Fus version, without a leading `v`.
-pub let version : String = "0.1.8"
+pub let version : String = "0.1.9"

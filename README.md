@@ -1,6 +1,6 @@
 # Fus — a static site generator for MoonBit
 
-**English** | [简体中文](docs/i18n/README.zh-CN.md)
+**English** | [简体中文](docs/i18n/README.zh-CN.md) | [日本語](docs/i18n/README.ja.md) | [Français](docs/i18n/README.fr.md) | [Deutsch](docs/i18n/README.de.md)
 
 Fus is a native static site generator for [MoonBit](https://www.moonbitlang.com/).
 It turns Markdown, templates and data into plain HTML with a single executable.

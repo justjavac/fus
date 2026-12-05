@@ -17,18 +17,20 @@ assets → plugins` once. It does not start a JavaScript runtime, bundle modules
 transpile TypeScript. Page bodies are rendered by native code, layouts by
 minijinja or Liquid, and plugins write plain text files.
 
-Incrementality is the second lever. Each page is hashed against its front matter,
-body, layout and the shared data tree; layouts, includes and data files share a
-global hash. If neither changed, the page is not rendered and the file is not
-written.
+Incrementality is the second lever. The manifest keeps two signatures: a shared
+one for configuration, layouts, includes, data and the theme, and an aggregate
+one for the summaries pages render from each other (titles, dates, URLs and
+tags, not bodies). Each page is hashed against its own front matter, body and
+layout, so editing prose re-renders only that page; editing a title also
+refreshes the listings that show it.
 
 Measured on this site (60 pages, 4 static assets, four languages, release
 binary):
 
 | Metric | Value |
 | --- | --- |
-| Executable size | 2.7 MB |
-| Full build, cache cold (`--force`) | ~1.6 s |
+| Executable size | 2.9 MB |
+| Full build, cache cold (`--force`) | ~0.4 s |
 | Rebuild with no changes | `0 writes`, 64 cached entries, ~50 ms |
 | CLI startup (`fus version`) | ~48 ms per process |
 
