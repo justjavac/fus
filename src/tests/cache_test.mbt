@@ -178,3 +178,52 @@ async test "cache: a prose edit only re-renders the edited page" {
   })
   inspect(body.contains("first body, edited"), content="true")
 }
+
+///|
+async test "cache: a user front matter field named force is not ignored" {
+  let root = "_build/cache-user-force"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Cache\nsrcDir: content\n",
+  )
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Home\nforce: alpha\n---\nvalue: {{ page.force }}\n",
+  )
+  let first = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(first.skipped, content="0")
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Home\nforce: beta\n---\nvalue: {{ page.force }}\n",
+  )
+  let second = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(second.writes >= 1, content="true")
+}
+
+///|
+async test "cache: touching an asset without changing it keeps it cached" {
+  let root = "_build/cache-asset-touch"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Cache\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.ensure_dir("\{root}/static")
+  @tests.write_file("\{root}/static/logo.txt", "logo\n")
+  let first = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(first.writes >= 1, content="true")
+  @tests.write_file("\{root}/static/logo.txt", "logo\n")
+  let second = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(second.writes, content="0")
+  inspect(second.skipped >= 1, content="true")
+}

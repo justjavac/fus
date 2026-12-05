@@ -71,7 +71,7 @@ pub async fn build_site_with(
   // editing theme.yaml invalidates the cache just like editing fus.config.yaml.
   // `force` is a build flag, not site content: including it would make a
   // forced build write a manifest that no later ordinary build can use.
-  shared_sources.write_string(cache_stringify(cfg.raw))
+  shared_sources.write_string(cache_stringify_config(cfg.raw))
   // Layouts compiled into the binary are part of the cache key too: changing the
   // built-in theme has to invalidate pages that were rendered with it. The
   // templates themselves are not strings any more, so the package carries a
@@ -593,27 +593,36 @@ async fn load_page(
 
 // `config.force` is a build flag, not site content: normalise it out of cache
 // keys so a forced build writes a manifest the next ordinary build can reuse.
+// Only the `force` key of an object that *is* the config is removed — a user's
+// own front matter field named `force` must still take part in the key.
 
 ///|
-fn strip_force(value : Json) -> Json {
+fn strip_config_force(value : Json, is_config : Bool) -> Json {
   match value {
     Json::Object(map) => {
       let out : Map[String, Json] = Map([])
       for key, item in map {
-        if key != "force" {
-          out.set(key, strip_force(item))
+        if is_config && key == "force" {
+          continue
         }
+        out.set(key, strip_config_force(item, key == "config"))
       }
       Json::object(out)
     }
-    Json::Array(items) => Json::array(items.map(fn(item) { strip_force(item) }))
+    Json::Array(items) =>
+      Json::array(items.map(fn(item) { strip_config_force(item, false) }))
     _ => value
   }
 }
 
 ///|
 fn cache_stringify(value : Json) -> String {
-  strip_force(value).stringify()
+  strip_config_force(value, false).stringify()
+}
+
+///|
+fn cache_stringify_config(value : Json) -> String {
+  strip_config_force(value, true).stringify()
 }
 
 // The subset of a page's data that other pages can render: collection and
@@ -707,6 +716,81 @@ fn collection_names(collections : Json) -> Json {
   Json::object(out)
 }
 
+// Whether a template *reads* the `collections` variable, as opposed to merely
+// mentioning the word in prose, a code fence or a template comment. A false
+// positive costs a deep conversion (slower); a false negative ships wrong HTML,
+// so the scan deliberately errs toward "yes" whenever the token looks like a
+// variable reference.
+//
+
+///|
+fn is_ident_char(c : Char) -> Bool {
+  (c >= 'a' && c <= 'z') ||
+  (c >= 'A' && c <= 'Z') ||
+  (c >= '0' && c <= '9') ||
+  c == '_'
+}
+
+///|
+fn is_var_end(c : Char) -> Bool {
+  match c {
+    '.' | '[' | '|' | ' ' | '}' | '%' | '\n' => true
+    _ => false
+  }
+}
+
+///|
+fn reads_collections(text : StringView) -> Bool {
+  let s = text.to_owned()
+  let len = s.length()
+  let mut i = 0
+  let mut in_fence = false
+  let mut in_comment = false
+  while i < len {
+    if in_fence {
+      if @core.slice(s, i, (i + 3).min(len)) == "```" {
+        in_fence = false
+        i += 3
+      } else {
+        i += 1
+      }
+      continue
+    }
+    if in_comment {
+      if @core.slice(s, i, (i + 2).min(len)) == "#}" {
+        in_comment = false
+        i += 2
+      } else {
+        i += 1
+      }
+      continue
+    }
+    if @core.slice(s, i, (i + 3).min(len)) == "```" {
+      in_fence = true
+      i += 3
+      continue
+    }
+    if @core.slice(s, i, (i + 2).min(len)) == "{#" {
+      in_comment = true
+      i += 2
+      continue
+    }
+    if @core.slice(s, i, (i + 11).min(len)) == "collections" {
+      let end = i + 11
+      // Word boundaries avoid `mycollections` and `collections_extra`. The
+      // right side accepts what follows a variable in Jinja/Liquid; when in
+      // doubt we accept, since a false positive only costs a deep conversion.
+      let left_ok = i == 0 || !is_ident_char(@core.char_at(s, i - 1))
+      let right_ok = end >= len || is_var_end(@core.char_at(s, end))
+      if left_ok && right_ok {
+        return true
+      }
+    }
+    i += 1
+  }
+  false
+}
+
 // Only templates that actually read `collections` need the derived page lists.
 // The compiled built-in theme does not iterate them, so the common case avoids
 // converting the whole collection graph for every rendered page. An archive
@@ -715,12 +799,12 @@ fn collection_names(collections : Json) -> Json {
 ///|
 fn uses_collections(pages : Array[Page], env : @engine.TemplateEnv) -> Bool {
   for page in pages {
-    if page.body.contains("collections") {
+    if reads_collections(page.body) {
       return true
     }
   }
   for _name, source in env.sources {
-    if source.contains("collections") {
+    if reads_collections(source) {
       return true
     }
   }
@@ -827,12 +911,12 @@ async fn copy_assets(
   for rel, asset_root in selected {
     let source = @core.join_path(asset_root, rel)
     let target = @core.join_path(output_root, rel)
-    let size = @fs.file_size(source) catch { _ => 0 }
-    // Seconds alone miss an edit that keeps the size and lands in the same
-    // second, which is exactly what the watcher produces when a file is saved
-    // twice in a row.
-    let modified = asset_stamp(source) catch { _ => "0" }
-    let asset_hash = @core.hash("asset:\{rel}:\{size}:\{modified}")
+    // Hash the file's bytes, not its mtime. `touch` changes mtime without
+    // changing content, which used to invalidate the asset and force a re-read
+    // on every watcher event. A content hash is stable across checkouts and
+    // editor save patterns, so only a real change costs work.
+    let content = @fs.read_binary(source) catch { _ => continue }
+    let asset_hash = "asset:\{rel}:\{bytes_hash(content)}"
     new_files.set(rel, @core.jstr(asset_hash))
     let cached = match @core.get(cached_files, rel) {
       Json::String(s) => s
@@ -842,9 +926,6 @@ async fn copy_assets(
       skipped += 1
       continue
     }
-    // A file can disappear between the scan and the copy (the watcher rebuilds
-    // while the user is editing); skipping it beats aborting the build.
-    let content = @fs.read_binary(source) catch { _ => continue }
     let old = if @fs.exists(target) {
       @fs.read_binary(target) catch {
         _ => b""
@@ -905,12 +986,20 @@ async fn write_embedded_assets(
   (count, skipped, writes)
 }
 
-// Modification time with sub-second precision, as text for the asset hash.
+// FNV-1a over the raw bytes. Unlike mtime this is stable across touch, editor
+// save patterns and fresh checkouts; an asset is only invalidated when its
+// content actually changes. 32 bits is ample for a cache key, and `write_if_changed`
+// still compares full bytes before writing.
+//
 
 ///|
-async fn asset_stamp(path : String) -> String {
-  let stamp = @fs.mtime(path)
-  "\{stamp.sec()}.\{stamp.subsec_nanos()}"
+fn bytes_hash(bytes : Bytes) -> String {
+  // 31-bit seed/multiplier keep every intermediate inside Int's signed range.
+  let mut hash = 216613626
+  for byte in bytes {
+    hash = ((hash ^ byte.to_int()) * 16777619) & 0x7FFFFFFF
+  }
+  "\{hash}"
 }
 
 // Apply a layout chain to a rendered page body.
