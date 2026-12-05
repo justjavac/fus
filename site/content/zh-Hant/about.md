@@ -63,7 +63,7 @@ Fus 的程式；執行檔只負責解析參數與印出摘要。
 
 ## 狀態
 
-版本 0.1.8。流程、增量快取、外掛、多語言網站、SEO/GEO 產物與開發伺服器都已就位；
+版本 0.1.9。流程、增量快取、外掛、多語言網站、SEO/GEO 產物與開發伺服器都已就位；
 API 在 1.0 之前仍可能變動。[藍圖](https://github.com/justjavac/fus/blob/main/docs/references/roadmap.md)
 列出刻意還沒做的部分。
 
