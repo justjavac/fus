@@ -121,7 +121,7 @@ moon check --target native
 moon test  --target native
 ```
 
-`FUS_DEBUG=1` prints each build stage, which helps locate the step that fails.
+`FUS_DEBUG=1` prints each build stage with its duration, which helps locate the step that fails or slows the build.
 
 ## Still unexplained
 

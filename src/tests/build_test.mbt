@@ -25,6 +25,36 @@ async test "build: page body sees front matter flat and under page" {
 }
 
 ///|
+async test "build: collection summaries do not carry the site context" {
+  // A collection item used to be the page's whole merged context, so every
+  // rendered page converted the site config, data and translations once per
+  // other page. Only front matter and derived page fields belong here.
+  let root = "_build/build-collection-summary"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: HeavySite\nsrcDir: content\n",
+  )
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Index\n---\n{% for p in collections.all %}[{{ p.title }}/{{ p.site.title }}]{% endfor %}\n",
+  )
+  @tests.write_file(
+    "\{root}/content/post.md",
+    "---\ntitle: Post\nauthor: Ada\n---\npost\n",
+  )
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  let html = @tests.within(90, async fn() {
+    @fs.read_text("\{root}/_site/index.html")
+  })
+  inspect(html.contains("[Post/]"), content="true")
+  inspect(html.contains("[Post/HeavySite]"), content="false")
+}
+
+///|
 async test "build: an output name does not hide a content folder" {
   // `dest: public` lives at `<root>/public`; a content folder also called
   // `public` must still be scanned. Ignoring by base name dropped it.

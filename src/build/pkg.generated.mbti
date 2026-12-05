@@ -55,6 +55,8 @@ pub async fn read_manifest(String) -> @json.Json
 
 pub fn render_builtin(StringView, @json.Json, String, (StringView) -> String) -> (String, String)?
 
+pub fn reset_debug_clock() -> Unit
+
 pub fn resolve_permalink(@config.Config, @json.Json, String) -> String
 
 pub async fn resolve_theme(@config.Config) -> ThemeSource

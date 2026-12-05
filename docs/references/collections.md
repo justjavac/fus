@@ -12,8 +12,11 @@ templates under `collections.*`.
 | `collections.tags.<slug>` | Pages with a matching tag |
 
 Each list is sorted by `date` descending, then by title. Page summaries
-in a collection include their front matter and `url`; the heavy `content` field
-is removed.
+in a collection include their front matter, derived page fields such as `url`,
+and `date`; the raw `content` field and the shared site context (`site`, `data`,
+`config`, `strings`) are not copied into them. A page that does not read
+`collections` in its body or templates receives only the collection names, so
+the common case never converts the whole site graph for every page.
 
 ```jinja
 {% for post in collections.tags.moonbit %}

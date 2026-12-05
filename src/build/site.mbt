@@ -31,6 +31,7 @@ pub async fn build_site_with(
   engine_env : @engine.TemplateEnv?,
 ) -> BuildResult {
   let started = @env.now()
+  reset_debug_clock()
   let cfg = @config.load_config_with(
     options.root,
     options.config,
@@ -61,7 +62,9 @@ pub async fn build_site_with(
   global_sources.write_string(config_path)
   // `raw` is the merged result of the site config and any theme defaults, so
   // editing theme.yaml invalidates the cache just like editing fus.config.yaml.
-  global_sources.write_string(cfg.raw.stringify())
+  // `force` is a build flag, not site content: including it would make a
+  // forced build write a manifest that no later ordinary build can use.
+  global_sources.write_string(cache_stringify(cfg.raw))
   // Layouts compiled into the binary are part of the cache key too: changing the
   // built-in theme has to invalidate pages that were rendered with it. The
   // templates themselves are not strings any more, so the package carries a
@@ -106,7 +109,7 @@ pub async fn build_site_with(
     global_sources.write_string(page.dest)
     global_sources.write_string(page.url)
     global_sources.write_string(page.body)
-    global_sources.write_string(page.data.stringify())
+    global_sources.write_string(cache_stringify(page.data))
   }
   debug_step("computing cache")
   let global_hash = @core.hash(global_sources.to_string())
@@ -118,6 +121,7 @@ pub async fn build_site_with(
   let shrink = cfg.plugins.contains("minify")
   let collections = build_collections(pages)
   let lang_index = build_lang_index(pages)
+  let needs_collections = uses_collections(pages, env)
   let generated : Array[Page] = []
   let mut skipped = 0
   let mut writes = 0
@@ -138,7 +142,9 @@ pub async fn build_site_with(
       skipped += 1
       continue
     }
-    let ctx = page_context(page, collections, cfg, lang_index)
+    let ctx = page_context(
+      page, collections, cfg, lang_index, needs_collections,
+    )
     let body_html = @content.render_body(
       page.body,
       page.src,
@@ -543,10 +549,35 @@ async fn load_page(
 // The cache key of a page: its merged context (front matter included), its raw
 // body, the shared hash and the layout it uses.
 
+// `config.force` is a build flag, not site content: normalise it out of cache
+// keys so a forced build writes a manifest the next ordinary build can reuse.
+
+///|
+fn strip_force(value : Json) -> Json {
+  match value {
+    Json::Object(map) => {
+      let out : Map[String, Json] = Map([])
+      for key, item in map {
+        if key != "force" {
+          out.set(key, strip_force(item))
+        }
+      }
+      Json::object(out)
+    }
+    Json::Array(items) => Json::array(items.map(fn(item) { strip_force(item) }))
+    _ => value
+  }
+}
+
+///|
+fn cache_stringify(value : Json) -> String {
+  strip_force(value).stringify()
+}
+
 ///|
 fn page_hash_of(page : Page, global_hash : String) -> String {
   @core.hash(
-    "\{page.data.stringify()}\{page.body}\{global_hash}\{str_field(page.data, "layout", "")}",
+    "\{cache_stringify(page.data)}\{page.body}\{global_hash}\{str_field(page.data, "layout", "")}",
   )
 }
 
@@ -561,12 +592,17 @@ fn page_context(
   collections : Json,
   cfg : @config.Config,
   index : Map[String, Map[String, String]],
+  use_collections : Bool,
 ) -> Json {
   let lang = str_field(page.data, "lang", "")
-  let scoped = filter_collection(collections, lang)
+  let page_size = @core.as_int(@core.get(page.data, "paginate"))
+  let scoped = if use_collections || page_size > 0 {
+    filter_collection(collections, lang)
+  } else {
+    collection_names(collections)
+  }
   let ctx = @core.set(page.data, "collections", scoped)
   let ctx = @core.set(ctx, "page", page.data)
-  let page_size = @core.as_int(@core.get(page.data, "paginate"))
   if page_size <= 0 {
     return attach_languages(ctx, cfg, index)
   }
@@ -584,6 +620,45 @@ fn page_context(
     make_pagination(first, 1, page_size, list.length(), page.url, total_pages),
   )
   attach_languages(ctx, cfg, index)
+}
+
+// Keep only the collection names, each represented by a one-item placeholder
+// list. `build_collections` only creates a key for a non-empty collection, and
+// the compiled theme checks `page.collections.blog` for non-emptiness to show
+// the Blog link; it never reads the item. Templates that iterate are detected
+// by `uses_collections` and receive the full lists instead.
+
+///|
+fn collection_names(collections : Json) -> Json {
+  let out : Map[String, Json] = Map([])
+  match collections {
+    Json::Object(map) =>
+      for key, _value in map {
+        out.set(key, Json::array([Json::object(Map([]))]))
+      }
+    _ => ()
+  }
+  Json::object(out)
+}
+
+// Only templates that actually read `collections` need the derived page lists.
+// The compiled built-in theme does not iterate them, so the common case avoids
+// converting the whole collection graph for every rendered page. An archive
+// page always needs the full lists to build its pagination slice.
+
+///|
+fn uses_collections(pages : Array[Page], env : @engine.TemplateEnv) -> Bool {
+  for page in pages {
+    if page.body.contains("collections") {
+      return true
+    }
+  }
+  for _name, source in env.sources {
+    if source.contains("collections") {
+      return true
+    }
+  }
+  false
 }
 
 // Map a page path (without the language prefix) to the URL of every language

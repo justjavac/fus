@@ -85,12 +85,25 @@ pub fn default_options() -> BuildOptions {
   }
 }
 
-// Print a build stage only when FUS_DEBUG=1.
+// Print a build stage and its duration only when FUS_DEBUG=1.
+
+///|
+let debug_clock : Ref[UInt64] = Ref(0)
+
+///|
+/// Start the clock used by the `FUS_DEBUG=1` stage timings.
+pub fn reset_debug_clock() -> Unit {
+  debug_clock.val = @env.now()
+}
 
 ///|
 fn debug_step(label : String) -> Unit {
   if @env.get_env_var("FUS_DEBUG") == Some("1") {
-    println("[fus] \{label}")
+    let now = @env.now()
+    println(
+      "[fus] \{label} (\{((now - debug_clock.val).reinterpret_as_int64())} ms)",
+    )
+    debug_clock.val = now
   }
 }
 
