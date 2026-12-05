@@ -50,6 +50,8 @@ pub fn hash(StringView) -> String
 
 pub fn html_escape(StringView) -> String
 
+pub fn is_absolute(StringView) -> Bool
+
 pub fn jarr(Array[@json.Json]) -> @json.Json
 
 pub fn jbool(Bool) -> @json.Json

@@ -28,6 +28,8 @@ pub enum Command {
   Check(@build.BuildOptions)
   Build(@build.BuildOptions)
   Unknown(String)
+  /// A command whose options were invalid; `dispatch` prints the reason.
+  Invalid(String)
 }
 
 ///|
@@ -89,26 +91,49 @@ pub fn print_version() -> Unit {
   println("fus \{@core.version}")
 }
 
-// Read the value following an option, or an empty string when absent.
+// An option that consumed the next token without a value is an error: silently
+// treating `--force` as a directory (or dropping a misspelled flag) made builds
+// succeed with settings nobody asked for. `parse_options_result` is the single
+// place that decides which tokens are options.
 
 ///|
-fn take_value(args : Array[String], i : Int32) -> String {
-  if i + 1 < args.length() {
-    args[i + 1]
-  } else {
-    ""
-  }
+/// Result of parsing global options, with every problem found instead of a
+/// best-effort guess. `positionals` holds tokens that are neither an option
+/// nor an option value, so subcommands can take them in any order.
+pub struct OptionsResult {
+  options : @build.BuildOptions
+  port : Int32
+  positionals : Array[String]
+  errors : Array[String]
 }
 
 ///|
-/// Parse global options after the command name.
-///
-/// Returns the resulting build options and the requested HTTP port. Unknown
-/// tokens are ignored so that subcommands can grow without breaking callers.
-pub fn parse_options(
+/// Whether a token is one of the global options that takes a value.
+fn takes_value(arg : StringView) -> Bool {
+  arg == "--root" || arg == "--dest" || arg == "--config" || arg == "--port"
+}
+
+///|
+/// Whether a token is a recognised flag (value or boolean). `clean` scope
+/// flags are accepted everywhere so one option table covers every command.
+fn is_option(arg : StringView) -> Bool {
+  takes_value(arg) ||
+  arg == "--force" ||
+  arg == "--drafts" ||
+  arg == "-q" ||
+  arg == "--quiet" ||
+  arg == "--output" ||
+  arg == "--cache" ||
+  arg == "--all"
+}
+
+///|
+/// Parse global options after the command name, collecting errors instead of
+/// ignoring unknown tokens. Values may appear as `--root X` or `--root=X`.
+pub fn parse_options_result(
   args : Array[String],
   options : @build.BuildOptions,
-) -> (@build.BuildOptions, Int32) {
+) -> OptionsResult {
   let mut root = options.root
   let mut config = options.config
   let mut dest = options.dest
@@ -116,38 +141,85 @@ pub fn parse_options(
   let mut drafts = options.drafts
   let mut quiet = options.quiet
   let mut port = 8000
+  let positionals : Array[String] = []
+  let errors : Array[String] = []
   let mut i = 0
   while i < args.length() {
     let arg = args[i]
-    match arg {
-      "--root" => {
-        root = take_value(args, i)
-        i += 1
-      }
-      "--dest" => {
-        dest = Some(take_value(args, i))
-        i += 1
-      }
-      "--config" => {
-        config = Some(take_value(args, i))
-        i += 1
-      }
-      "--port" => {
-        let raw = take_value(args, i)
-        match @core.parse_int(raw) {
-          Some(n) if n > 0 && n < 65536 => port = n
-          _ => println("warning: ignoring invalid port \"{raw}\"")
+    // `--root=X` is equivalent to `--root X`; splitting here keeps the value
+    // scan simple and means a missing value is always a real error.
+    let mut name : String = arg
+    let mut inline : String? = None
+    if arg.has_prefix("--") {
+      match arg.find("=") {
+        Some(at) => {
+          name = @core.slice(arg, 0, at)
+          inline = Some(@core.slice(arg, at + 1, arg.length()))
         }
-        i += 1
+        None => ()
       }
-      "--force" => force = true
-      "--drafts" => drafts = true
-      "-q" | "--quiet" => quiet = true
-      _ => ()
+    }
+    if takes_value(name) {
+      let mut raw : String? = inline
+      if raw == None && i + 1 < args.length() && !is_option(args[i + 1]) {
+        i += 1
+        raw = Some(args[i])
+      }
+      match raw {
+        None => errors.push("option \{name} requires a value")
+        Some(value) =>
+          if value == "" {
+            errors.push("option \{name} requires a value")
+          } else {
+            match name {
+              "--root" => root = value
+              "--dest" => dest = Some(value)
+              "--config" => config = Some(value)
+              "--port" =>
+                match @core.parse_int(value) {
+                  Some(n) if n > 0 && n < 65536 => port = n
+                  _ =>
+                    errors.push(
+                      "invalid --port value \{value}; expected 1-65535",
+                    )
+                }
+              _ => ()
+            }
+          }
+      }
+    } else {
+      match name {
+        "--force" => force = true
+        "--drafts" => drafts = true
+        "-q" | "--quiet" => quiet = true
+        "--output" | "--cache" | "--all" => ()
+        _ =>
+          if name.has_prefix("-") {
+            errors.push("unknown option \{name}")
+          } else {
+            positionals.push(arg)
+          }
+      }
     }
     i += 1
   }
-  (@build.make_options(root, config, dest, force, drafts, quiet), port)
+  OptionsResult::{
+    options: @build.make_options(root, config, dest, force, drafts, quiet),
+    port,
+    positionals,
+    errors,
+  }
+}
+
+///|
+/// Parse global options, returning the effective options and port. Kept as a
+/// convenience wrapper for embedders that do not need the strict diagnostics.
+pub fn parse_options(
+  args : Array[String],
+  options : @build.BuildOptions,
+) -> (@build.BuildOptions, Int32) {
+  let result = parse_options_result(args, options)
+  (result.options, result.port)
 }
 
 // Read the `clean` scope flags; `--output` and `--cache` may be combined.
@@ -175,6 +247,25 @@ fn parse_clean_scope(args : Array[String]) -> CleanScope {
   }
 }
 
+// Pull the tokens after `argv[1]` (or after `argv[2]` for `theme eject`) into
+// an array. The parser only sees a command's own arguments, so a positional
+// directory can appear before or after a flag without being mistaken for one.
+
+///|
+fn tail_args(args : Array[String], from : Int32) -> Array[String] {
+  let out : Array[String] = []
+  for i = from; i < args.length(); i = i + 1 {
+    out.push(args[i])
+  }
+  out
+}
+
+///|
+/// Turn a nonempty list of parse errors into the single line `dispatch` prints.
+fn invalid(errors : Array[String]) -> Command {
+  Invalid(errors.join("; "))
+}
+
 ///|
 /// Parse `argv` into a command for the caller to execute.
 ///
@@ -183,6 +274,11 @@ fn parse_clean_scope(args : Array[String]) -> CleanScope {
 /// `parse_command(["fus"])` is the same as `parse_command(["fus", "build"])`.
 /// Passing subcommand arguments without the program name (`["check"]`) builds
 /// instead, because `check` lands in the program-name slot.
+///
+/// Unknown options and missing values are reported as `Invalid`, never
+/// silently ignored. Positional arguments are collected by `parse_options_result`
+/// so `fus theme eject --root site my-theme` writes `site/my-theme` rather than
+/// swallowing `--root` as the destination.
 pub fn parse_command(args : Array[String]) -> Command {
   let command = if args.length() > 1 { args[1] } else { "build" }
   match command {
@@ -190,50 +286,68 @@ pub fn parse_command(args : Array[String]) -> Command {
       Help(if args.length() > 2 { Some(args[2]) } else { None })
     "-v" | "--version" | "version" => Version
     "init" | "new" => {
-      // `fus init --root my-site` means the same as `fus init my-site`; without
-      // this, `--root` was taken as the directory name and created `./--root`.
-      let (opts, _) = parse_options(args, @build.default_options())
-      let dir = if args.length() > 2 && !args[2].has_prefix("-") {
-        args[2]
+      let parsed = parse_options_result(
+        tail_args(args, 2),
+        @build.default_options(),
+      )
+      if !parsed.errors.is_empty() {
+        invalid(parsed.errors)
       } else {
-        opts.root
+        let dir = if parsed.positionals.length() > 0 {
+          parsed.positionals[0]
+        } else {
+          parsed.options.root
+        }
+        Init(dir)
       }
-      Init(dir)
     }
     "clean" => {
-      let (opts, _) = parse_options(args, @build.default_options())
-      Clean(opts, parse_clean_scope(args))
+      let parsed = parse_options_result(
+        tail_args(args, 2),
+        @build.default_options(),
+      )
+      if !parsed.errors.is_empty() {
+        invalid(parsed.errors)
+      } else {
+        Clean(parsed.options, parse_clean_scope(args))
+      }
     }
-    "theme" => {
-      let (opts, _) = parse_options(args, @build.default_options())
+    "theme" =>
       if args.length() < 3 {
         Unknown("theme")
       } else if args[2] == "eject" {
-        let dir = if args.length() > 3 && !args[3].has_prefix("-") {
-          args[3]
+        let parsed = parse_options_result(
+          tail_args(args, 3),
+          @build.default_options(),
+        )
+        if !parsed.errors.is_empty() {
+          invalid(parsed.errors)
         } else {
-          "themes/fus"
+          let dir = if parsed.positionals.length() > 0 {
+            parsed.positionals[0]
+          } else {
+            "themes/fus"
+          }
+          ThemeEject(parsed.options, dir)
         }
-        ThemeEject(opts, dir)
       } else {
         Unknown("theme \{args[2]}")
       }
-    }
-    "serve" => {
-      let (opts, port) = parse_options(args, @build.default_options())
-      Serve(opts, port)
-    }
-    "run" => {
-      let (opts, port) = parse_options(args, @build.default_options())
-      Run(opts, port)
-    }
-    "check" => {
-      let (opts, _) = parse_options(args, @build.default_options())
-      Check(opts)
-    }
-    "build" => {
-      let (opts, _) = parse_options(args, @build.default_options())
-      Build(opts)
+    "serve" | "run" | "check" | "build" => {
+      let parsed = parse_options_result(
+        tail_args(args, 2),
+        @build.default_options(),
+      )
+      if !parsed.errors.is_empty() {
+        invalid(parsed.errors)
+      } else {
+        match command {
+          "serve" => Serve(parsed.options, parsed.port)
+          "run" => Run(parsed.options, parsed.port)
+          "check" => Check(parsed.options)
+          _ => Build(parsed.options)
+        }
+      }
     }
     other => Unknown(other)
   }
@@ -283,6 +397,11 @@ pub async fn dispatch(args : Array[String]) -> Outcome {
     Unknown(other) => {
       println("Unknown command: \{other}")
       help()
+      Fail
+    }
+    Invalid(reason) => {
+      println("error: \{reason}")
+      println("Run `fus help` for the command list.")
       Fail
     }
   }

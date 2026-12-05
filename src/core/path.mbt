@@ -27,6 +27,15 @@ pub fn normalize_slashes(path : StringView) -> String {
 }
 
 ///|
+/// Whether a path is absolute: a leading `/`, a Windows drive (`C:`), or a
+/// UNC path (`//server`). Used to resolve a `--config` override against the
+/// site root only when it is actually relative.
+pub fn is_absolute(path : StringView) -> Bool {
+  let p = normalize_slashes(path)
+  p.has_prefix("/") || (p.length() >= 2 && p[1] == ':')
+}
+
+///|
 /// Remove trailing slashes, keeping a lone `/`.
 ///
 /// Site URLs are joined with page URLs, and every page URL starts with `/`: a
