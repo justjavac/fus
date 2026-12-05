@@ -37,7 +37,7 @@ Run everything from the module root.
 | Eject the theme | `moon run src/fus -- theme eject _build/theme-check --root examples/sample` → 9 files under an ignored path (the DIR must follow `eject`, before flags); ejecting into `examples/sample/themes/` would change what that site builds |
 | Packaging sanity | `moon package --list` |
 
-`FUS_DEBUG=1` prints each build stage. A second build of an unchanged site must
+`FUS_DEBUG=1` prints each build stage with its duration. A second build of an unchanged site must
 report `0 writes, N cached`.
 
 ## Layout

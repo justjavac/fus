@@ -61,7 +61,7 @@ moon build --target native --release
 ```
 
 `moon check` must report zero warnings: the module builds with `--deny-warn`.
-Set `FUS_DEBUG=1` to print build stage names while developing.
+Set `FUS_DEBUG=1` to print each build stage with its duration while developing.
 
 ## Common workflows
 

@@ -38,6 +38,41 @@ fn put_field(root : Json, key : String, value : Json) -> Unit {
   }
 }
 
+// Shared context keys injected into every page by `load_page`. They are not
+// front matter: including them in a collection summary would give every page a
+// copy of the whole site graph (config, data, translations) to convert for the
+// template engine, turning a build with N pages into O(N^2) deep conversions.
+
+///|
+fn is_shared_context_key(key : StringView) -> Bool {
+  key == "site" ||
+  key == "data" ||
+  key == "config" ||
+  key == "strings" ||
+  key == "langs" ||
+  key == "translations"
+}
+
+// Build the page summary stored in a collection: front matter plus the derived
+// page fields, without the shared site context or the raw body. `content` is
+// kept as null so it is safe to read but never carries markup around.
+
+///|
+fn collection_item(data : Json) -> Json {
+  let out : Map[String, Json] = Map([])
+  match data {
+    Json::Object(map) =>
+      for key, value in map {
+        if is_shared_context_key(key) {
+          continue
+        }
+        out.set(key, if key == "content" { Json::null() } else { value })
+      }
+    _ => ()
+  }
+  Json::object(out)
+}
+
 ///|
 /// Derive `all`, named and tag collections from the page set.
 ///
@@ -54,13 +89,14 @@ pub fn build_collections(pages : Array[Page]) -> Json {
       bool_field(page.data, "skipCollection") {
       continue
     }
-    all.push(@core.set(page.data, "content", Json::null()))
+    let item = collection_item(page.data)
+    all.push(item)
     let collection = str_field(page.data, "collection", "")
     if collection != "" && collection != "." {
-      push_item(named, collection, page.data)
+      push_item(named, collection, item)
     }
     for tag in list_field(page.data, "tags") {
-      push_item(tagged, @core.slugify(tag), page.data)
+      push_item(tagged, @core.slugify(tag), item)
     }
   }
   sort_pages(all)

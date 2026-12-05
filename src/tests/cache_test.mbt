@@ -38,6 +38,28 @@ async test "cache: editing a page updates lists rendered on other pages" {
 }
 
 ///|
+async test "cache: a forced build does not invalidate the next ordinary build" {
+  let root = "_build/cache-force-flag"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Cache\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  let forced = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+  })
+  inspect(forced.skipped, content="0")
+  let second = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  // `force` is a build flag, not site content. Leaving it in the cache key made
+  // every ordinary build after a forced one re-render the whole site.
+  inspect(second.skipped > 0, content="true")
+  inspect(second.writes, content="0")
+}
+
+///|
 async test "cache: deleting a static asset removes the stale copy" {
   let root = "_build/cache-deleted-asset"
   @tests.reset_dir(root)
