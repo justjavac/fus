@@ -142,6 +142,7 @@ pub async fn build_site_with(
   // names the files.
   let shellless : Array[String] = []
   let missing_layouts : Array[String] = []
+  let template_errors : Array[String] = []
   for page in pages {
     let out_path = @core.join_path(output_root, page.dest)
     let fresh = page_hash_of(page)
@@ -177,6 +178,12 @@ pub async fn build_site_with(
       _ => ()
     }
     let output = render_page(body_html, ctx, cfg, env, theme, 0)
+    // A template that fails to compile renders as an HTML comment. Shipping
+    // that comment silently left a broken page in CI green builds; surface it
+    // as a warning naming the page instead.
+    if has_template_error(output) {
+      template_errors.push(page.src)
+    }
     let output = if shrink { minify_html(output) } else { output }
     if @core.write_if_changed(out_path, output) {
       writes += 1
@@ -257,6 +264,9 @@ pub async fn build_site_with(
         contents,
       )
       let output = render_page(body_html, ctx, cfg, env, theme, 0)
+      if has_template_error(output) {
+        template_errors.push("\{page.src} (page \{p + 1})")
+      }
       let output = if shrink { minify_html(output) } else { output }
       if @core.write_if_changed(out_path, output) {
         writes += 1
@@ -382,6 +392,11 @@ pub async fn build_site_with(
   if !deferred_plugins.is_empty() && cfg.plugins_set {
     warnings.push(
       "\{deferred_plugins.join(", ")} not written: they need `site.url`. Set it in the configuration to publish absolute links.",
+    )
+  }
+  if !template_errors.is_empty() {
+    warnings.push(
+      "template errors in \{template_errors.length()} page(s): \{template_errors.join(", ")}. The pages were written with a visible error comment; fix the template syntax.",
     )
   }
   BuildResult::{
@@ -654,6 +669,16 @@ fn page_hash_of(page : Page) -> String {
   @core.hash(
     "\{cache_stringify(page.data)}\{page.body}\{str_field(page.data, "layout", "")}",
   )
+}
+
+// Both template engines render a compile/render failure as an HTML comment so
+// one bad template cannot abort the whole build. Detect that marker before the
+// output is written so the build can report it instead of shipping it silently.
+//
+
+///|
+fn has_template_error(output : String) -> Bool {
+  output.contains("<!-- template error") || output.contains("<!-- liquid error")
 }
 
 // Build the template context of one page: front matter stays available as flat

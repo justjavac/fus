@@ -75,15 +75,23 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
   let address = @socket.Addr::parse("127.0.0.1:\{port}") catch {
     err => fail("invalid listen address: \{err}")
   }
-  let watcher = @fs.Watcher(cfg.root, ignored_paths=fn(path) {
-    let p = @core.normalize_slashes(path)
-    p == cfg.dest ||
-    @core.has_prefix(p, "\{cfg.dest}/") ||
-    p == cfg.output_dir ||
-    @core.has_prefix(p, "\{cfg.output_dir}/") ||
-    p == "_build" ||
-    @core.has_prefix(p, "_build/")
-  })
+  // The watcher already coalesces bursts (20ms quiet window, 200ms cap). A
+  // longer quiet window matches how editors save: several writes within one
+  // keystroke or formatter pass become a single rebuild instead of four.
+  let watcher = @fs.Watcher(
+    cfg.root,
+    debounce_timeout=120,
+    max_debounce_delay=400,
+    ignored_paths=fn(path) {
+      let p = @core.normalize_slashes(path)
+      p == cfg.dest ||
+      @core.has_prefix(p, "\{cfg.dest}/") ||
+      p == cfg.output_dir ||
+      @core.has_prefix(p, "\{cfg.output_dir}/") ||
+      p == "_build" ||
+      @core.has_prefix(p, "_build/")
+    },
+  )
   defer watcher.close()
   // Build once so that a fresh checkout is servable immediately.
   let first = @build.build_site(options)

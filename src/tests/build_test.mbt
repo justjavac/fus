@@ -342,3 +342,27 @@ async test "build: a config without a content directory is a hard error" {
   })
   inspect(@fs.exists("\{root}/_site/index.html"), content="true")
 }
+
+///|
+async test "build: a template syntax error is reported, not shipped silently" {
+  let root = "_build/build-template-error"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Cache\nsrcDir: content\ntemplateEngine: liquid\n",
+  )
+  // An unclosed `if` fails to compile; the engine renders a visible error
+  // comment, and the build must name the page in its warnings.
+  @tests.write_file(
+    "\{root}/content/bad.md",
+    "---\ntitle: Bad\n---\n{% if true %}never closed\n",
+  )
+  let result = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(result.warnings.length() > 0, content="true")
+  let output = @tests.within(90, async fn() {
+    @fs.read_text("\{root}/_site/bad/index.html")
+  })
+  inspect(output.contains("liquid error"), content="true")
+}
