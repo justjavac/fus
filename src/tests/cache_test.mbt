@@ -141,16 +141,20 @@ async test "cache: a prose edit only re-renders the edited page" {
   let root = "_build/cache-prose-granularity"
   @tests.reset_dir(root)
   @tests.write_file(
-    "\{root}/fus.config.yaml", "site:\n  title: Cache\nsrcDir: content\n",
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Cache\nsrcDir: content\n",
   )
   @tests.write_file(
-    "\{root}/content/one.md", "---\ntitle: One\n---\nfirst body\n",
+    "\{root}/content/one.md",
+    "---\ntitle: One\n---\nfirst body\n",
   )
   @tests.write_file(
-    "\{root}/content/two.md", "---\ntitle: Two\n---\nsecond body\n",
+    "\{root}/content/two.md",
+    "---\ntitle: Two\n---\nsecond body\n",
   )
   @tests.write_file(
-    "\{root}/content/three.md", "---\ntitle: Three\n---\nthird body\n",
+    "\{root}/content/three.md",
+    "---\ntitle: Three\n---\nthird body\n",
   )
   let first = @tests.within(90, async fn() {
     @lib.build_site(@lib.make_options(root, None, None, false, false, true))
@@ -159,7 +163,8 @@ async test "cache: a prose edit only re-renders the edited page" {
   // Edit only the body of `one.md`: its title/date/URL are unchanged, so the
   // aggregate signature stays the same and the other two pages are reused.
   @tests.write_file(
-    "\{root}/content/one.md", "---\ntitle: One\n---\nfirst body, edited\n",
+    "\{root}/content/one.md",
+    "---\ntitle: One\n---\nfirst body, edited\n",
   )
   let second = @tests.within(90, async fn() {
     @lib.build_site(@lib.make_options(root, None, None, false, false, true))
