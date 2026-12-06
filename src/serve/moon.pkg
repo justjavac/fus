@@ -2,6 +2,7 @@ import {
   "justjavac/fus/build",
   "justjavac/fus/config",
   "justjavac/fus/core",
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
   "moonbitlang/core/async/http",

@@ -138,8 +138,9 @@ The current supported surface is in [formats.md](formats.md).
   exclusion RSS already had, and its items carry absolute URLs.
 - **`fus check` resolves page URLs the way a build does**, so a multi-language
   site's default-language pages are no longer reported as duplicates.
-- **The dev server sends `Content-Type`** and answers a directory URL without a
-  trailing slash with a redirect instead of dropping the connection.
+- **The dev server sends `Content-Type`**, answers a directory URL without a
+  trailing slash with a redirect, and returns `HEAD` responses without a body
+  instead of dropping the connection.
 - **`fus clean` refuses a `dest` that resolves to the site root or a source
   directory**, and a `dest` inside the content root no longer hides the content
   it contains.
