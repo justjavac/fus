@@ -2,38 +2,16 @@
 
 ///|
 /// Ensure a directory (and all parents) exists. Handles Windows drive prefixes.
+///
+/// The recursive, allow-existing call is atomic at the OS boundary: two tasks
+/// racing to create the same parent no longer fail after both saw it missing.
+/// An existing regular file at `path` is still an error.
 pub async fn ensure_dir(path : StringView) -> Unit {
   let normalized = normalize_slashes(path)
-  if normalized == "" || normalized == "." || @fs.exists(normalized) {
+  if normalized == "" || normalized == "." {
     return
   }
-  let absolute = normalized.has_prefix("/") ||
-    (normalized.length() > 1 && normalized[1] == ':')
-  let parts = normalized.split("/")
-  let acc = StringBuilder(capacity=normalized.length())
-  let mut first = true
-  for part in parts {
-    let seg = part.to_owned()
-    if seg == "" {
-      continue
-    }
-    if first && seg.has_suffix(":") {
-      acc.write_string(seg)
-      first = false
-      continue
-    }
-    if !acc.is_empty() {
-      acc.write_string("/")
-    } else if absolute {
-      acc.write_string("/")
-    }
-    acc.write_string(seg)
-    let dir = acc.to_string()
-    if !@fs.exists(dir) {
-      @fs.mkdir(dir)
-    }
-    first = false
-  }
+  @fs.mkdir(normalized, recursive=true, allow_existing=true)
 }
 
 ///|
