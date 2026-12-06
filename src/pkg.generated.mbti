@@ -99,6 +99,8 @@ pub fn html_escape(StringView) -> String
 
 pub async fn init_site(String) -> Unit
 
+pub async fn init_site_with_force(String, Bool) -> Bool
+
 pub fn is_document(StringView) -> Bool
 
 pub fn is_excluded(StringView, @config.Config, Array[String]) -> Bool

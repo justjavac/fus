@@ -29,7 +29,7 @@ doc: commands
 | `--dest DIR` | 設定中的 `dest` | build、run、serve、check、clean | 覆寫輸出目錄 |
 | `--config FILE` | `fus.config.yaml` | build、run、serve、check、clean | 覆寫設定檔 |
 | `--port N` | `8000` | run、serve | HTTP 監聽埠 |
-| `--force` | 關 | build、run、serve | 忽略增量快取 |
+| `--force` | 關 | build、run、serve、init | 忽略增量快取；對 `init` 表示覆寫既有網站 |
 | `--drafts` | 關 | build、run、serve、check | 納入 `draft: true` 的頁面 |
 | `-q`、`--quiet` | 關 | build | 不輸出建置摘要 |
 
@@ -88,8 +88,8 @@ fus init my-site
 
 建立目錄、設定檔、一個版面槽位（`_layouts/head.jinja`）、一個 include、一個資料檔與
 五個 Markdown 頁面。網站由內建主題渲染，所以開箱即有文件骨架、樣式表與 SEO 標籤；
-這個槽位示範如何只增加其中一塊，而不替換整個骨架。既有檔案只在內容不同時才會被
-覆寫，所以 `init` 可以安全地重複執行。
+這個槽位示範如何只增加其中一塊，而不替換整個骨架。既有網站會被保留，除非傳入
+`--force`；使用 `--force` 時，只有內容不同才會被覆寫。
 
 ## theme eject
 
@@ -112,7 +112,7 @@ fus clean --output        # 保留快取
 fus clean --cache         # 保留輸出
 ```
 
-內容來源永遠不會被動到。
+內容來源永遠不會被動到：`dest` 指向網站根或來源目錄時會被拒絕。
 
 ## 結束碼
 

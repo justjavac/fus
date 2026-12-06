@@ -30,7 +30,7 @@ argument builds the site in the current directory.
 | `--dest DIR` | config `dest` | build, run, serve, check, clean | Output directory override |
 | `--config FILE` | `fus.config.yaml` | build, run, serve, check, clean | Configuration file override |
 | `--port N` | `8000` | run, serve | HTTP listen port |
-| `--force` | off | build, run, serve | Ignore the incremental cache |
+| `--force` | off | build, run, serve, init | Ignore the incremental cache; overwrite an existing site for `init` |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
 | `-q`, `--quiet` | off | build | Suppress the build summary |
 
@@ -95,8 +95,8 @@ Creates the directories, configuration, one layout slot (`_layouts/head.jinja`),
 an include, a data file and five Markdown pages. The site renders through the
 built-in theme, so it starts with the document shell, a stylesheet and the SEO
 tags; the slot shows how to add to one piece without replacing the shell.
-Existing files are only rewritten when their content differs, so `init` is safe
-to re-run.
+An existing site is kept unless `--force` is passed; with `--force`, files are
+only rewritten when their content differs.
 
 ## theme eject
 
@@ -120,7 +120,8 @@ fus clean --output        # keep the cache
 fus clean --cache         # keep the output
 ```
 
-Content sources are never touched.
+Content sources are never touched: a `dest` that resolves to the root or a
+source directory is refused.
 
 ## Exit codes
 

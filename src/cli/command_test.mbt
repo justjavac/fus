@@ -6,7 +6,7 @@ fn command_name(command : @cli.Command) -> String {
   match command {
     @cli.Help(_) => "help"
     @cli.Version => "version"
-    @cli.Init(_) => "init"
+    @cli.Init(_, _) => "init"
     @cli.ThemeEject(_, _) => "theme eject"
     @cli.Clean(_, _) => "clean"
     @cli.Serve(_, _) => "serve"
@@ -43,7 +43,10 @@ test "cli: init and new are the same command with a default directory" {
     content="init",
   )
   match @cli.parse_command(["fus", "init"]) {
-    @cli.Init(root) => inspect(root, content=".")
+    @cli.Init(root, force) => {
+      inspect(root, content=".")
+      inspect(force, content="false")
+    }
     _ => ()
   }
 }
@@ -238,11 +241,17 @@ test "cli: positional arguments work in any order relative to flags" {
     other => inspect(command_name(other), content="theme eject")
   }
   match @cli.parse_command(["fus", "init", "--root", "my-site"]) {
-    @cli.Init(dir) => inspect(dir, content="my-site")
+    @cli.Init(dir, force) => {
+      inspect(dir, content="my-site")
+      inspect(force, content="false")
+    }
     other => inspect(command_name(other), content="init")
   }
   match @cli.parse_command(["fus", "init", "--force", "site-a"]) {
-    @cli.Init(dir) => inspect(dir, content="site-a")
+    @cli.Init(dir, force) => {
+      inspect(dir, content="site-a")
+      inspect(force, content="true")
+    }
     other => inspect(command_name(other), content="init")
   }
 }
@@ -250,16 +259,19 @@ test "cli: positional arguments work in any order relative to flags" {
 ///|
 test "cli: init takes its directory from --root as well as a positional" {
   match @cli.parse_command(["fus", "init", "--root", "my-site"]) {
-    @cli.Init(dir) => inspect(dir, content="my-site")
+    @cli.Init(dir, _) => inspect(dir, content="my-site")
     _ => inspect("not init", content="my-site")
   }
   // A positional directory still wins, and no argument means the current one.
   match @cli.parse_command(["fus", "init", "site-a", "--root", "site-b"]) {
-    @cli.Init(dir) => inspect(dir, content="site-a")
+    @cli.Init(dir, _) => inspect(dir, content="site-a")
     _ => inspect("not init", content="site-a")
   }
   match @cli.parse_command(["fus", "init", "--force"]) {
-    @cli.Init(dir) => inspect(dir, content=".")
+    @cli.Init(dir, force) => {
+      inspect(dir, content=".")
+      inspect(force, content="true")
+    }
     _ => inspect("not init", content=".")
   }
 }

@@ -52,7 +52,7 @@ fast filesystem.
 | `justjavac/fus/theme` | the built-in theme: `.mtpl` layouts compiled by `justjavac/template`, the stylesheet, and the Jinja copy `theme eject` writes |
 | `justjavac/fus/build` | `build_site`, `seo_of`, scanning, collections, pagination, cache, plugins, theme resolution (`resolve_theme`, `page_shell`) |
 | `justjavac/fus/check` | `check_site` and the `CheckReport` model |
-| `justjavac/fus/cli` | `parse_command`, `parse_options`, `dispatch`, `init_site`, `eject_theme`, `build_command`, `check_command`, `clean_site`, help text |
+| `justjavac/fus/cli` | `parse_command`, `parse_options`, `dispatch`, `init_site`, `init_site_with_force`, `eject_theme`, `build_command`, `check_command`, `clean_site`, help text |
 | `justjavac/fus/fus` | The executable: `main` calls `@cli.dispatch` and hands a `Serve` outcome to `justjavac/fus/serve` |
 | `justjavac/fus/serve` | HTTP server and file watcher |
 

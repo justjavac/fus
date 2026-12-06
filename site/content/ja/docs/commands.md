@@ -30,7 +30,7 @@ doc: commands
 | `--dest DIR` | 設定の `dest` | build、run、serve、check、clean | 出力ディレクトリの上書き |
 | `--config FILE` | `fus.config.yaml` | build、run、serve、check、clean | 設定ファイルの上書き |
 | `--port N` | `8000` | run、serve | HTTP の待ち受けポート |
-| `--force` | オフ | build、run、serve | 増分キャッシュを無視する |
+| `--force` | オフ | build、run、serve、init | 増分キャッシュを無視する。`init` では既存サイトを上書きする |
 | `--drafts` | オフ | build、run、serve、check | `draft: true` のページを含める |
 | `-q`、`--quiet` | オフ | build | ビルドの要約を出さない |
 
@@ -94,8 +94,8 @@ fus init my-site
 ディレクトリ、設定、レイアウトのスロット 1 つ（`_layouts/head.jinja`）、include、
 データファイル、Markdown ページ 5 つを作ります。サイトは内蔵テーマで描画されるため、
 最初から文書の骨格、スタイルシート、SEO タグが揃います。このスロットは、骨格全体を
-置き換えずに一部だけ足す方法を示します。既存のファイルは内容が違うときだけ書き換える
-ので、`init` は何度実行しても安全です。
+置き換えずに一部だけ足す方法を示します。既存のサイトは `--force` を渡さない限り保持され、
+`--force` を渡した場合も内容が違うファイルだけが書き換えられます。
 
 ## theme eject
 
@@ -119,7 +119,7 @@ fus clean --output        # キャッシュは残す
 fus clean --cache         # 出力は残す
 ```
 
-コンテンツのソースには一切触れません。
+コンテンツのソースには一切触れません。`dest` がサイトルートやソースディレクトリを指す場合は拒否されます。
 
 ## 終了コード
 

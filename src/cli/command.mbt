@@ -20,7 +20,8 @@ pub(all) enum CleanScope {
 pub enum Command {
   Help(String?)
   Version
-  Init(String)
+  /// Directory and whether an existing site may be replaced.
+  Init(String, Bool)
   ThemeEject(@build.BuildOptions, String)
   Clean(@build.BuildOptions, CleanScope)
   Serve(@build.BuildOptions, Int32)
@@ -72,7 +73,7 @@ fn command_help(name : String) -> String {
     "check" =>
       "fus check [--root DIR] [--config FILE] [--drafts]\n\nValidates the site without writing output: configuration syntax, missing\ncontent/layout directories, unclosed front matter, missing layouts, layout\ncycles, missing includes, duplicate permalinks, unknown plugins and drafts.\nExits with status 1 when an error is found."
     "init" =>
-      "fus init [DIR]\n\nCreates a complete example site at DIR (default `.'): configuration, one layout\nslot that adds to the built-in theme, an include, a data file and Markdown pages\nwith pagination. Existing files are only rewritten when their content differs."
+      "fus init [DIR] [--force]\n\nCreates a complete example site at DIR (default `.'): configuration, one layout\nslot that adds to the built-in theme, an include, a data file and Markdown pages\nwith pagination. An existing site is kept unless --force is passed; with --force,\nfiles are only rewritten when their content differs."
     "clean" =>
       "fus clean [--root DIR] [--dest DIR] [--config FILE] [--cache] [--output]\n\nRemoves the generated output and the incremental cache. `--output` keeps the\ncache, `--cache` keeps the output. Content sources are never touched; a dest\nthat resolves to the site root or a source directory is refused."
     "theme" =>
@@ -298,7 +299,7 @@ pub fn parse_command(args : Array[String]) -> Command {
         } else {
           parsed.options.root
         }
-        Init(dir)
+        Init(dir, parsed.options.force)
       }
     }
     "clean" => {
@@ -368,10 +369,12 @@ pub async fn dispatch(args : Array[String]) -> Outcome {
       print_version()
       Done
     }
-    Init(root) => {
-      init_site(root)
-      Done
-    }
+    Init(root, force) =>
+      if init_site_with_force(root, force) {
+        Done
+      } else {
+        Fail
+      }
     ThemeEject(opts, dir) => if eject_theme(opts, dir) { Done } else { Fail }
     Clean(opts, scope) => if clean_site(opts, scope) { Done } else { Fail }
     Build(opts) =>
@@ -408,7 +411,45 @@ pub async fn dispatch(args : Array[String]) -> Outcome {
 }
 
 ///|
-/// Scaffold a complete example site at `root`.
+/// Scaffold a complete example site at `root`, unless it already looks like a
+/// site and the caller did not pass `--force`.
+///
+/// Returns false without writing anything when the guard fires. Embedders that
+/// own their own target directory can call `init_site` directly.
+pub async fn init_site_with_force(root : String, force : Bool) -> Bool {
+  if !force && existing_site(root) {
+    println(
+      "Refusing to replace \{root}: it already looks like a Fus site. Pass --force to overwrite, or choose an empty directory.",
+    )
+    return false
+  }
+  init_site(root)
+  true
+}
+
+// Whether `root` already holds a config or a file the scaffold writes. A bare
+// README or an unrelated file is not a site, so creating there still works.
+
+///|
+async fn existing_site(root : String) -> Bool {
+  let names = [
+    "fus.config.yaml", "fus.config.yml", "fus.config.json", "fus.config.toml", "fus.config.ini",
+    "_layouts/head.jinja", "_includes/hello.jinja", "_data/site.yaml", "content/index.md",
+    "content/blog/hello-fus.md", "content/blog/second-post.md", "content/blog/third-post.md",
+    "content/blog/index.md",
+  ]
+  for name in names {
+    if @fs.exists(@core.join_path(root, name)) {
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// Write the scaffold files into `root`, replacing only files whose content
+/// differs. This is idempotent and does not guard an existing site; the CLI
+/// calls `init_site_with_force` for that.
 pub async fn init_site(root : String) -> Unit {
   @core.ensure_dir(root) |> ignore
   @core.ensure_dir("\{root}/_layouts") |> ignore

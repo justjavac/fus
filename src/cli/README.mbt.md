@@ -15,6 +15,8 @@ directory. `parse_options(args, options)` folds `--root`, `--dest`, `--config`,
 Keeping the table in a library rather than in `main` is what lets tests and
 embedders drive the CLI without starting a process.
 
-`init_site(root)` writes the sample site, `build_command` and `check_command`
-print the summaries, and `clean_site(options, scope)` deletes output and/or
-cache. All of them are re-exported by `justjavac/fus`.
+`init_site(root)` writes the sample site idempotently, while
+`init_site_with_force(root, force)` adds the CLI's existing-site guard.
+`build_command` and `check_command` print the summaries, and
+`clean_site(options, scope)` deletes output and/or cache. All of them are
+re-exported by `justjavac/fus`.
