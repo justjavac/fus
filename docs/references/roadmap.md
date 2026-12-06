@@ -140,8 +140,9 @@ The current supported surface is in [formats.md](formats.md).
   site's default-language pages are no longer reported as duplicates.
 - **The dev server sends `Content-Type`** and answers a directory URL without a
   trailing slash with a redirect instead of dropping the connection.
-- **`fus clean` refuses a `dest` that resolves to the site root**, and a `dest`
-  inside the content root no longer hides the content it contains.
+- **`fus clean` refuses a `dest` that resolves to the site root or a source
+  directory**, and a `dest` inside the content root no longer hides the content
+  it contains.
 - **Smaller fixes.** Same-second asset edits are noticed; `--port abc` warns
   instead of serving on port 0; `init --root X` no longer creates `./--root`;
   the scaffold declares `lang="en"` and dates in English; `robots.txt` names a

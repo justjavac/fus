@@ -74,7 +74,7 @@ fn command_help(name : String) -> String {
     "init" =>
       "fus init [DIR]\n\nCreates a complete example site at DIR (default `.'): configuration, one layout\nslot that adds to the built-in theme, an include, a data file and Markdown pages\nwith pagination. Existing files are only rewritten when their content differs."
     "clean" =>
-      "fus clean [--root DIR] [--dest DIR] [--config FILE] [--cache] [--output]\n\nRemoves the generated output and the incremental cache. `--output` keeps the\ncache, `--cache` keeps the output. Content sources are never touched; a dest\nthat resolves to the site root is refused."
+      "fus clean [--root DIR] [--dest DIR] [--config FILE] [--cache] [--output]\n\nRemoves the generated output and the incremental cache. `--output` keeps the\ncache, `--cache` keeps the output. Content sources are never touched; a dest\nthat resolves to the site root or a source directory is refused."
     "theme" =>
       "fus theme eject [DIR] [--root DIR] [--force]\n\nWrites the built-in theme as files under DIR (default `themes/fus`): the shell,\nthe article layout, the head slot, the header/menu/footer/pagination includes\nand the stylesheet. This is a copy, not a link: Fus keeps improving the compiled\ntheme, and the ejected files do not change with it. After an upgrade, eject into\nan empty directory and diff. An existing non-empty DIR is kept unless --force."
     "help" =>
@@ -507,9 +507,10 @@ pub async fn clean_site(
   )
   let output = cfg.output_path()
   let cache = cfg.cache_path()
-  if unsafe_output(options.root, output) {
+  let config_file = @config.resolve_config_path(options.root, options.config)
+  if unsafe_output(cfg, config_file, output) {
     println(
-      "Refusing to clean \{output}: it resolves to the site root or above. Fix `dest` first.",
+      "Refusing to clean \{output}: it resolves to the site root or a source directory. Fix `dest` first.",
     )
     return false
   }
@@ -530,22 +531,59 @@ pub async fn clean_site(
   true
 }
 
-// Whether deleting `output` would take the site root (or a parent) with it.
+// Whether deleting `output` would take the site root, a source directory or
+// the configuration file with it.
 //
-// `dest: .` and `dest: ./` both resolve, through `join_path`, to `<root>/.`,
-// which is the root once the `.` segments are dropped.
+// `dest: .` resolves to the root, and `dest: content` resolves to the pages
+// themselves: both used to be erased by `fus clean`. Any configured input
+// directory is protected, whether it is the output itself or its parent.
 
 ///|
-fn unsafe_output(root : String, output : String) -> Bool {
-  match canonical_path(output) {
-    None => true
-    Some(out) =>
-      if out == "" {
-        true
-      } else {
-        out == canonical_path(root).unwrap_or("")
-      }
+fn unsafe_output(
+  cfg : @config.Config,
+  config_file : String,
+  output : String,
+) -> Bool {
+  let out = match canonical_path(output) {
+    None => return true
+    Some(path) => path
   }
+  if out == "" {
+    return true
+  }
+  let root = canonical_path(cfg.root).unwrap_or("")
+  if root == "" || out == root || contains_path(out, root) {
+    return true
+  }
+  let sources = [
+    cfg.source_path(),
+    @core.join_path(cfg.root, cfg.layouts_dir),
+    @core.join_path(cfg.root, cfg.includes_dir),
+    @core.join_path(cfg.root, cfg.data_dir),
+    @core.join_path(cfg.root, cfg.static_dir),
+    config_file,
+  ]
+  for path in sources {
+    match canonical_path(path) {
+      Some(p) if p != "" && (p == out || contains_path(out, p)) => return true
+      _ => ()
+    }
+  }
+  let theme = cfg.theme_path()
+  if theme != "" {
+    match canonical_path(theme) {
+      Some(p) if p != "" && (p == out || contains_path(out, p)) => return true
+      _ => ()
+    }
+  }
+  false
+}
+
+// Whether `child` sits inside `parent` after canonicalisation.
+
+///|
+fn contains_path(parent : String, child : String) -> Bool {
+  child.has_prefix("\{parent}/")
 }
 
 // Collapse `.` segments and reject any `..`, or None when the path climbs out.

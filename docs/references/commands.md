@@ -158,9 +158,10 @@ Paths come from the loaded configuration, so a custom `dest` such as
 and data files are never touched. When nothing exists the command prints
 `Nothing to clean`.
 
-A `dest` that resolves to the site root (`dest: .`, `./` or a `..` segment) is
-refused with exit status 1 rather than deleted, so a wrong output path cannot
-erase the sources.
+A `dest` that resolves to the site root (`dest: .`, `./` or a `..` segment), or
+to a configured source directory (`dest: content`, `_layouts`, `_data` and so
+on), is refused with exit status 1 rather than deleted, so a wrong output path
+cannot erase the sources.
 
 ## help
 
@@ -195,7 +196,7 @@ alternative to `--root X`. A relative `--config` path is resolved against
 | --- | --- |
 | `check` | `1` when an error was found, `0` otherwise |
 | `theme eject` | `1` when the target already has files and `--force` is absent |
-| `clean` | `1` when `dest` resolves to the site root, `0` otherwise |
+| `clean` | `1` when `dest` resolves to the site root or a source directory, `0` otherwise |
 | `build`, `run`, `serve` | `1` when the configuration file is missing, empty or unparsable, `0` otherwise; other build problems are printed rather than raised |
 | `init` | `0` |
 | unknown command | `1`, after printing the command list |
