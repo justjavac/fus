@@ -62,3 +62,43 @@ async test "clean: --dest . is refused too" {
   inspect(ok, content="false")
   inspect(@fs.exists("\{root}/content/index.md"), content="true")
 }
+
+///|
+async test "clean: refuses a dest that points at the content source" {
+  let root = "_build/clean-content"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Clean\nsrcDir: content\ndest: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  let ok = @tests.within(90, async fn() {
+    @lib.clean_site(
+      @lib.make_options(root, None, None, false, false, true),
+      @lib.CleanScope::OutputAndCache,
+    )
+  })
+  inspect(ok, content="false")
+  inspect(@fs.exists("\{root}/content/index.md"), content="true")
+  inspect(@fs.exists("\{root}/fus.config.yaml"), content="true")
+}
+
+///|
+async test "clean: refuses a dest that covers a layout directory" {
+  let root = "_build/clean-layouts"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Clean\nsrcDir: content\nlayouts: _layouts\ndest: _layouts\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.write_file("\{root}/_layouts/base.jinja", "keep me\n")
+  let ok = @tests.within(90, async fn() {
+    @lib.clean_site(
+      @lib.make_options(root, None, None, false, false, true),
+      @lib.CleanScope::OutputOnly,
+    )
+  })
+  inspect(ok, content="false")
+  inspect(@fs.exists("\{root}/_layouts/base.jinja"), content="true")
+}
