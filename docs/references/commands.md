@@ -107,8 +107,8 @@ Warnings never fail the command.
 
 ## init
 
-Creates directories and files only when their content differs; running it
-again is safe. `new` is an alias.
+Creates directories and files only when their content differs. An existing
+site is kept unless `--force` is passed; `new` is an alias.
 
 ```bash
 fus init my-site
@@ -178,7 +178,7 @@ fus help check
 | `--dest DIR` | config `dest` | build, run, serve, check, clean | Output directory override |
 | `--config FILE` | `fus.config.yaml` | build, run, serve, check, clean | Config file override; `.json` also accepted |
 | `--port N` | `8000` | run, serve | HTTP listen port |
-| `--force` | off | build, run, serve, theme eject | Ignore the incremental cache; for `theme eject`, overwrite the target |
+| `--force` | off | build, run, serve, init, theme eject | Ignore the incremental cache; for `init` and `theme eject`, overwrite the target |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
 | `--output` | off | clean | Remove only the output directory |
 | `--cache` | off | clean | Remove only `.fus-cache` |
@@ -198,7 +198,7 @@ alternative to `--root X`. A relative `--config` path is resolved against
 | `theme eject` | `1` when the target already has files and `--force` is absent |
 | `clean` | `1` when `dest` resolves to the site root or a source directory, `0` otherwise |
 | `build`, `run`, `serve` | `1` when the configuration file is missing, empty or unparsable, `0` otherwise; other build problems are printed rather than raised |
-| `init` | `0` |
+| `init` | `1` when an existing site is kept without `--force`, `0` otherwise |
 | unknown command | `1`, after printing the command list |
 
 When a build appears to succeed but the output looks wrong, run `check` first,

@@ -29,7 +29,7 @@ doc: commands
 | `--dest DIR` | 配置里的 `dest` | build, run, serve, check, clean | 覆盖输出目录 |
 | `--config FILE` | `fus.config.yaml` | build、run、serve、check、clean | 覆盖配置文件 |
 | `--port N` | `8000` | run, serve | HTTP 端口 |
-| `--force` | 关 | build, run, serve | 忽略增量缓存 |
+| `--force` | 关 | build, run, serve, init | 忽略增量缓存；对 `init` 表示覆盖已有站点 |
 | `--drafts` | 关 | build, run, serve, check | 包含 `draft: true` 的页面 |
 | `-q`, `--quiet` | 关 | build | 不打印构建摘要 |
 
@@ -87,8 +87,8 @@ fus init my-site
 
 生成目录、配置、一个布局槽位（`_layouts/head.jinja`）、一个 include、一个数据文件和
 五个 Markdown 页面。站点由内置主题渲染，因此开箱即有文档骨架、样式表与 SEO 标签；
-这个槽位演示如何只增加其中一块，而不替换整个骨架。只有内容不同才重写，因此 `init`
-可以重复执行。
+这个槽位演示如何只增加其中一块，而不替换整个骨架。已有站点会被保留，除非传入
+`--force`；使用 `--force` 时，只有内容不同才重写。
 
 ## theme eject
 
@@ -110,7 +110,7 @@ fus clean --output        # 保留缓存
 fus clean --cache         # 保留输出
 ```
 
-内容源文件永远不会被删除。
+内容源文件永远不会被删除：`dest` 指向站点根或源文件目录时会被拒绝。
 
 ## 退出码
 

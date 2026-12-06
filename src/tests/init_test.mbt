@@ -49,3 +49,39 @@ async test "init: the scaffold is a site that builds" {
   inspect(post.contains("\"@type\":\"BlogPosting\""), content="true")
   inspect(@fs.exists("\{root}/_site/blog/page/2/index.html"), content="true")
 }
+
+///|
+async test "init: keeps an existing site unless --force is passed" {
+  let root = "_build/init-guard"
+  @tests.reset_dir(root)
+  @lib.init_site(root)
+  @tests.write_file("\{root}/fus.config.yaml", "site:\n  title: Hand edited\n")
+  let refused = @tests.within(90, async fn() {
+    @lib.init_site_with_force(root, false)
+  })
+  inspect(refused, content="false")
+  let kept = @tests.within(90, async fn() {
+    @fs.read_text("\{root}/fus.config.yaml")
+  })
+  inspect(kept.contains("Hand edited"), content="true")
+  let forced = @tests.within(90, async fn() {
+    @lib.init_site_with_force(root, true)
+  })
+  inspect(forced, content="true")
+  let rewritten = @tests.within(90, async fn() {
+    @fs.read_text("\{root}/fus.config.yaml")
+  })
+  inspect(rewritten.contains("My Fus Site"), content="true")
+}
+
+///|
+async test "init: an unrelated file in an empty directory is not a site" {
+  let root = "_build/init-unrelated"
+  @tests.reset_dir(root)
+  @tests.write_file("\{root}/README.md", "just notes\n")
+  let ok = @tests.within(90, async fn() {
+    @lib.init_site_with_force(root, false)
+  })
+  inspect(ok, content="true")
+  inspect(@fs.exists("\{root}/fus.config.yaml"), content="true")
+}

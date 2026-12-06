@@ -145,7 +145,8 @@ The current supported surface is in [formats.md](formats.md).
   it contains.
 - **Smaller fixes.** Same-second asset edits are noticed; `--port abc` warns
   instead of serving on port 0; `init --root X` no longer creates `./--root`;
-  the scaffold declares `lang="en"` and dates in English; `robots.txt` names a
+  `init` keeps an existing site unless `--force` is passed; the scaffold declares
+  `lang="en"` and dates in English; `robots.txt` names a
   sitemap only when the build writes one; the bundled themes pass JSON-LD
   through the `json` filter instead of double-escaping it.
 - **Language names cover script variants.** `display_name` knows `zh-Hans` and

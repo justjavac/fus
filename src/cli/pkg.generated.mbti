@@ -20,6 +20,8 @@ pub fn help(topic? : String?) -> Unit
 
 pub async fn init_site(String) -> Unit
 
+pub async fn init_site_with_force(String, Bool) -> Bool
+
 pub fn parse_command(Array[String]) -> Command
 
 pub fn parse_options(Array[String], @build.BuildOptions) -> (@build.BuildOptions, Int32)
@@ -41,7 +43,7 @@ pub(all) enum CleanScope {
 pub enum Command {
   Help(String?)
   Version
-  Init(String)
+  Init(String, Bool)
   ThemeEject(@build.BuildOptions, String)
   Clean(@build.BuildOptions, CleanScope)
   Serve(@build.BuildOptions, Int32)
