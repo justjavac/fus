@@ -59,6 +59,95 @@ pub fn content_type(path : StringView) -> String {
 }
 
 ///|
+/// The headers, status and body a static file request should produce.
+///
+/// Planning is separate from writing so the method-aware body rule can be
+/// tested without opening a socket. A `HEAD` plan always has an empty body:
+/// the HTTP sender rejects any bytes written in response to `HEAD`, which used
+/// to drop the connection instead of returning headers.
+pub struct ResponsePlan {
+  status : Int32
+  reason : String
+  headers : Map[@http.CaseInsensitiveString, String]
+  body : Bytes
+}
+
+///|
+/// Resolve one request path inside `output` without sending anything.
+pub async fn plan_response(
+  path : String,
+  meth : @http.RequestMethod,
+  output : String,
+) -> ResponsePlan {
+  let (path_only, query) = match path.find("?") {
+    Some(i) => (@core.slice(path, 0, i), @core.slice(path, i, path.length()))
+    None => (path, "")
+  }
+  let clean = if @core.has_prefix(path_only, "/") {
+    @core.slice(path_only, 1, path_only.length())
+  } else {
+    path_only
+  }
+  if !safe_request_path(clean) {
+    return not_found(path, meth)
+  }
+  let relative = if clean == "" {
+    "index.html"
+  } else if @core.has_suffix(clean, "/") {
+    "\{clean}index.html"
+  } else {
+    clean
+  }
+  let target = @core.join_path(output, relative)
+  if !@fs.exists(target) {
+    return not_found(path, meth)
+  }
+  // A directory requested without its trailing slash: redirect instead of
+  // reading a directory, which used to drop the connection. The slash also
+  // keeps relative links inside the page working.
+  if @fs.kind(target) == Directory {
+    return ResponsePlan::{
+      status: 301,
+      reason: "Moved Permanently",
+      headers: Map([
+        (@http.CaseInsensitiveString("Location"), "\{path_only}/\{query}"),
+      ]),
+      body: Bytes::make(0, b'\x00'),
+    }
+  }
+  let body = if meth == @http.Head {
+    Bytes::make(0, b'\x00')
+  } else {
+    @fs.read_binary(target)
+  }
+  ResponsePlan::{
+    status: 200,
+    reason: "OK",
+    headers: Map([
+      (@http.CaseInsensitiveString("Content-Type"), content_type(relative)),
+    ]),
+    body,
+  }
+}
+
+// A 404 whose body is omitted for HEAD, where writing bytes is a protocol
+// error in the server library.
+
+///|
+fn not_found(path : String, meth : @http.RequestMethod) -> ResponsePlan {
+  ResponsePlan::{
+    status: 404,
+    reason: "Not Found",
+    headers: Map([]),
+    body: if meth == @http.Head {
+      Bytes::make(0, b'\x00')
+    } else {
+      @utf8.encode("Not found: \{path}")
+    },
+  }
+}
+
+///|
 /// Build once, watch the site root and serve the output over HTTP.
 /// 
 /// Any change under the site root triggers an incremental rebuild; the output
@@ -114,48 +203,11 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
     )
     @http.Server(address).run_forever(
       async fn(request, conn) {
-        let path = request.path
-        let (path_only, query) = match path.find("?") {
-          Some(i) =>
-            (@core.slice(path, 0, i), @core.slice(path, i, path.length()))
-          None => (path, "")
+        let plan = plan_response(request.path, request.meth, output)
+        conn.send_response(plan.status, plan.reason, extra_headers=plan.headers)
+        if !plan.body.is_empty() {
+          conn.write(plan.body)
         }
-        let clean = if @core.has_prefix(path_only, "/") {
-          @core.slice(path_only, 1, path_only.length())
-        } else {
-          path_only
-        }
-        if !safe_request_path(clean) {
-          conn.send_response(404, "Not Found")
-          conn.text.write("Not found: \{path}")
-          return
-        }
-        let relative = if clean == "" {
-          "index.html"
-        } else if @core.has_suffix(clean, "/") {
-          "\{clean}index.html"
-        } else {
-          clean
-        }
-        let target = @core.join_path(output, relative)
-        if !@fs.exists(target) {
-          conn.send_response(404, "Not Found")
-          conn.text.write("Not found: \{path}")
-          return
-        }
-        // A directory requested without its trailing slash: redirect instead of
-        // reading a directory, which used to drop the connection. The slash also
-        // keeps relative links inside the page working.
-        if @fs.kind(target) == Directory {
-          conn.send_response(301, "Moved Permanently", extra_headers={
-            "Location": "\{path_only}/\{query}",
-          })
-          return
-        }
-        conn.send_response(200, "OK", extra_headers={
-          "Content-Type": content_type(relative),
-        })
-        conn.write(@fs.read_binary(target))
       },
       allow_failure=true,
     )

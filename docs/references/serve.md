@@ -30,7 +30,10 @@ listens, so a freshly cloned site is servable without running `build` first.
 | `/style.css` | `_site/style.css` |
 | unknown path | `404 Not Found` |
 
-Query strings are stripped before resolving the path.
+Query strings are stripped before resolving the path. A directory requested
+without its trailing slash gets a `301` redirect. `HEAD` returns the same status
+and headers as `GET` but no body, so link checkers and probes can read metadata
+without downloading the page.
 
 ## Watcher behaviour
 

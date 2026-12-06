@@ -18,6 +18,37 @@ test "serve: safe_request_path rejects traversal and encoded separators" {
 }
 
 ///|
+async test "serve: HEAD plans carry headers but no body" {
+  let root = "_build/serve-plan"
+  @fs.remove(root, recursive=true, allow_missing=true) |> ignore
+  @fs.mkdir(root, recursive=true)
+  @fs.write_text("\{root}/index.html", "hello")
+
+  let get = @serve.plan_response("/", @http.Get, root)
+  inspect(get.status, content="200")
+  inspect(get.body.length(), content="5")
+  inspect(
+    get.headers.get(@http.CaseInsensitiveString("Content-Type")).unwrap_or(""),
+    content="text/html; charset=utf-8",
+  )
+
+  let head = @serve.plan_response("/", @http.Head, root)
+  inspect(head.status, content="200")
+  inspect(head.body.is_empty(), content="true")
+  inspect(
+    head.headers.get(@http.CaseInsensitiveString("Content-Type")).unwrap_or(""),
+    content="text/html; charset=utf-8",
+  )
+
+  let missing = @serve.plan_response("/missing", @http.Head, root)
+  inspect(missing.status, content="404")
+  inspect(missing.body.is_empty(), content="true")
+  let missing_get = @serve.plan_response("/missing", @http.Get, root)
+  inspect(missing_get.status, content="404")
+  inspect(missing_get.body.is_empty(), content="false")
+}
+
+///|
 test "serve: content_type covers pages, assets and unknown files" {
   inspect(@serve.content_type("index.html"), content="text/html; charset=utf-8")
   inspect(

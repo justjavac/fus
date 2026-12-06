@@ -3,10 +3,13 @@ package "justjavac/fus/serve"
 
 import {
   "justjavac/fus/build",
+  "moonbitlang/core/async/http",
 }
 
 // Values
 pub fn content_type(StringView) -> String
+
+pub async fn plan_response(String, @http.RequestMethod, String) -> ResponsePlan
 
 pub fn safe_request_path(StringView) -> Bool
 
@@ -15,6 +18,12 @@ pub async fn serve_site(@build.BuildOptions, Int32) -> Unit
 // Errors
 
 // Types and methods
+pub struct ResponsePlan {
+  status : Int32
+  reason : String
+  headers : Map[@http.CaseInsensitiveString, String]
+  body : Bytes
+}
 
 // Type aliases
 
