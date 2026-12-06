@@ -76,6 +76,61 @@ jobs:
           grep -q '<time datetime="2026-12-01">' "$tmp/site/_site/blog/hello-fus/index.html"
           grep -q 'class="pagination"' "$tmp/site/_site/blog/index.html"
 
+      # Every registered config format must drive the same pipeline: a format
+      # that only parses in a unit test still breaks real sites if discovery or
+      # --config resolution misses it.
+      - name: Config format matrix
+        run: |
+          BIN=_build/native/release/build/fus/fus.exe
+          tmp="$(mktemp -d)"
+          for ext in yaml yml json toml ini; do
+            site="$tmp/site-$ext"
+            mkdir -p "$site/content"
+            printf '%s\n' '---' 'title: Home' '---' 'home' > "$site/content/index.md"
+            case "$ext" in
+              yaml|yml) printf 'site:\n  title: Format %s\n' "$ext" > "$site/fus.config.$ext" ;;
+              json) printf '{"site":{"title":"Format %s"}}\n' "$ext" > "$site/fus.config.$ext" ;;
+              toml) printf '[site]\ntitle = "Format %s"\n' "$ext" > "$site/fus.config.$ext" ;;
+              ini) printf '[site]\ntitle=Format %s\n' "$ext" > "$site/fus.config.$ext" ;;
+            esac
+            "$BIN" check --root "$site"
+            "$BIN" build --root "$site" --quiet
+            test -f "$site/_site/index.html"
+          done
+
+      # Paths are joined and normalized everywhere from scanning to permalinks;
+      # spaces and non-ASCII characters must survive all of those joins.
+      - name: Spaces and Unicode in site paths
+        run: |
+          BIN=_build/native/release/build/fus/fus.exe
+          tmp="$(mktemp -d)"
+          site="$tmp/my site 日本語"
+          mkdir -p "$site/content"
+          printf '%s\n' '---' 'title: Home' '---' 'home' > "$site/content/index.md"
+          printf 'site:\n  title: Unicode\n' > "$site/fus.config.yaml"
+          "$BIN" build --root "$site" --quiet
+          test -f "$site/_site/index.html"
+          grep -q 'home' "$site/_site/index.html"
+
+      # A cold build of 400 pages followed by an unchanged build is the cache
+      # regression case: the second run must write nothing and reuse entries.
+      - name: Incremental cache at 400 pages
+        run: |
+          BIN=_build/native/release/build/fus/fus.exe
+          tmp="$(mktemp -d)"
+          site="$tmp/perf"
+          mkdir -p "$site/content/posts"
+          printf 'site:\n  title: Perf\n' > "$site/fus.config.yaml"
+          for i in $(seq 1 400); do
+            printf -- '---\ntitle: Post %s\n---\nbody %s\n' "$i" "$i" > "$site/content/posts/post-$i.md"
+          done
+          "$BIN" build --root "$site" --quiet
+          second="$("$BIN" build --root "$site")"
+          echo "$second"
+          echo "$second" | grep -q '0 writes'
+          echo "$second" | grep -q 'cached'
+          test "$(find "$site/_site" -type f | wc -l)" -ge 400
+
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
@@ -98,3 +153,33 @@ jobs:
         run: |
           moon update
           moon test --target native
+
+  windows:
+    name: test (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+          "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Toolchain
+        shell: bash
+        run: |
+          moon version --all
+          moon update
+
+      - name: Check, test and smoke build
+        shell: bash
+        run: |
+          moon check --target native --deny-warn
+          moon test --target native
+          moon build --target native --release
+          BIN=_build/native/release/build/fus/fus.exe
+          "$BIN" check --root examples/sample
+          "$BIN" build --root examples/sample --quiet
+          test -f examples/sample/_site/index.html
