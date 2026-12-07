@@ -376,6 +376,26 @@ pub async fn check_site_with(
       }
     }
   }
+  // Everything the build may write, used to validate internal links. Generated
+  // pagination pages are accepted by pattern because their count depends on
+  // the pages collected below.
+  let outputs : Map[String, Bool] = Map([])
+  for rel, _ in site_files {
+    outputs.set(rel, true)
+  }
+  if theme == @build.BuiltinTheme {
+    for entry in @theme.assets() {
+      let (rel, _) = entry
+      outputs.set(rel, true)
+    }
+  }
+  for plugin in cfg.plugins {
+    if plugin_enabled(cfg, plugin) {
+      for rel in @build.plugin_outputs(plugin) {
+        outputs.set(rel, true)
+      }
+    }
+  }
   // Layouts and includes: theme files are defaults, site files override them.
   let layout_root = @core.join_path(cfg.root, cfg.layouts_dir)
   let include_root = @core.join_path(cfg.root, cfg.includes_dir)
@@ -531,6 +551,7 @@ pub async fn check_site_with(
   // Pages: front matter, layouts, permalinks and duplicates.
   let prefixes = @build.content_prefixes(cfg)
   let permalinks : Map[String, String] = Map([])
+  let link_checks : Array[(String, String, Array[String])] = []
   let mut pages = 0
   let mut assets = 0
   if @fs.exists(source_root) {
@@ -589,13 +610,18 @@ pub async fn check_site_with(
       } else {
         let dest = @build.url_to_dest(url)
         match permalinks.get(dest) {
-          Some(other) =>
+          Some(other) => {
+            outputs.set(dest, true)
             report_issue(
               issues,
               Error,
               "\{rel}: output \{dest} collides with \{other}",
             )
-          None => permalinks.set(dest, rel)
+          }
+          None => {
+            permalinks.set(dest, rel)
+            outputs.set(dest, true)
+          }
         }
       }
       if @build.str_field(front, "title", "") == "" {
@@ -608,9 +634,17 @@ pub async fn check_site_with(
           "\{rel}: draft, excluded unless --drafts is passed",
         )
       }
-      scan_includes(without_code_spans(without_fences(without_raw(body))), fn(
-        target,
-      ) {
+      let clean_body = without_code_spans(without_fences(without_raw(body)))
+      if url != "" {
+        let targets : Array[String] = []
+        for target in collect_links(clean_body) {
+          if !is_external_link(target) && !is_template_link(target) {
+            targets.push(target)
+          }
+        }
+        link_checks.push((rel, url, targets))
+      }
+      scan_includes(clean_body, fn(target) {
         if includes_ready && !include_names.contains(target) {
           report_issue(
             issues,
@@ -627,6 +661,27 @@ pub async fn check_site_with(
   if @fs.exists(static_root) {
     for _ in @core.collect_files(static_root, fn(_) { false }) {
       assets += 1
+    }
+  }
+  // Validate links only after every page has contributed its output path, so a
+  // page may link forward to one that is scanned later.
+  for entry in link_checks {
+    let (rel, url, targets) = entry
+    for target in targets {
+      let mut found = false
+      for dest in link_dest_candidates(url, target) {
+        if outputs.get(dest) is Some(_) || is_pagination_dest(dest) {
+          found = true
+          break
+        }
+      }
+      if !found {
+        report_issue(
+          issues,
+          Error,
+          "\{rel}: broken internal link \"\{target}\"",
+        )
+      }
     }
   }
   let mut errors = 0

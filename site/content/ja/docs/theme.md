@@ -44,7 +44,7 @@ theme: ../shared/themes/blog
 `fus theme eject` はそのコピーを作ります。文書の骨格、記事のレイアウト、head スロット、
 include のスロット 4 つ、スタイルシートが `themes/fus/` に並びます。これはリンクではなく
 スナップショットです。組み込みテーマは改良され続けますが、コピーは追随しません。更新時は
-空のディレクトリに eject して 2 つを diff してください。[コマンド](commands/#theme-eject)
+空のディレクトリに eject して 2 つを diff してください。[コマンド](../commands/#theme-eject)
 を参照。
 
 `theme: none` でテーマを切ります。この場合、レイアウトを指定しないページは断片として

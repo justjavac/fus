@@ -452,3 +452,96 @@ async test "check: named generators that need site.url are reported" {
   })
   inspect(quiet.warnings, content="0")
 }
+
+///|
+async test "check: internal links to pages and assets resolve" {
+  let root = "_build/check-links-good"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/content/blog")
+  @tests.ensure_dir("\{root}/static")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Links\nsrcDir: content\nlayout: base\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.jinja",
+    "<html><body>{{ body }}</body></html>",
+  )
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Home\nlayout: base\n---\n[about](/about/) [asset](/logo.png) [external](https://example.com/x)\n\n```md\n[not a link](/nope/)\n```\n",
+  )
+  @tests.write_file(
+    "\{root}/content/about.md",
+    "---\ntitle: About\nlayout: base\n---\nabout\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/index.md",
+    "---\ntitle: Blog\nlayout: base\n---\n[post](post/)\n",
+  )
+  @tests.write_file(
+    "\{root}/content/blog/post.md",
+    "---\ntitle: Post\nlayout: base\n---\npost\n",
+  )
+  @tests.write_file("\{root}/static/logo.png", "png")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="0")
+  inspect(report.warnings, content="0")
+}
+
+///|
+async test "check: a broken internal link is an error" {
+  let root = "_build/check-links-bad"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Links\nsrcDir: content\nlayout: base\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.jinja",
+    "<html><body>{{ body }}</body></html>",
+  )
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Home\nlayout: base\n---\n[missing](/missing/)\n",
+  )
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="1")
+  inspect(
+    report.issues[0].message.contains("broken internal link"),
+    content="true",
+  )
+}
+
+///|
+async test "check: template expressions in link targets are not broken links" {
+  // The URL is decided at render time, so the read-only pass cannot resolve it.
+  // Reporting it makes every site with a templated menu fail `fus check`.
+  let root = "_build/check-links-template"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Links\nsrcDir: content\nlayout: base\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.jinja",
+    "<html><body>{{ body }}</body></html>",
+  )
+  @tests.write_file(
+    "\{root}/content/index.md",
+    "---\ntitle: Home\nlayout: base\n---\n[gallery]({{ page.base | safe }}/themes/) [conditional]({% if page.tag %}/tags/{% endif %})\n\n<a href=\"{{ page.base | safe }}/docs/\">docs</a> [about](/about/)\n",
+  )
+  @tests.write_file(
+    "\{root}/content/about.md",
+    "---\ntitle: About\nlayout: base\n---\nabout\n",
+  )
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.errors, content="0")
+  inspect(report.warnings, content="0")
+}

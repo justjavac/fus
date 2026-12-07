@@ -76,8 +76,9 @@ fus check --root my-site
 # Checked 7 pages, 2 assets: 0 errors, 1 warnings
 ```
 
-`check` 与构建共用扫描器，permalink 与忽略规则不会和真实构建产生偏差。发现
-错误时退出码为 1，可以直接当作 CI 门禁。
+`check` 与构建共用扫描器，permalink 与忽略规则不会和真实构建产生偏差。它还会
+检查 Markdown 与 HTML 中的站内断链，忽略代码示例和外部 URL。发现错误时退出码
+为 1，可以直接当作 CI 门禁。
 
 ## init
 

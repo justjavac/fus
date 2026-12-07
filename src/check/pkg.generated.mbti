@@ -12,6 +12,16 @@ pub async fn check_site(@build.BuildOptions) -> CheckReport
 
 pub async fn check_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry) -> CheckReport
 
+pub fn collect_links(StringView) -> Array[String]
+
+pub fn is_external_link(StringView) -> Bool
+
+pub fn is_pagination_dest(StringView) -> Bool
+
+pub fn is_template_link(StringView) -> Bool
+
+pub fn link_dest_candidates(StringView, StringView) -> Array[String]
+
 // Errors
 
 // Types and methods
