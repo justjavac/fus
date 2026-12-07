@@ -4,6 +4,7 @@ import {
   "justjavac/fus/markdown",
   "bobzhang/minijinja",
   "moonbit-community/liquid",
+  "moonbitlang/core/json",
 }
 
 supported_targets = "native"

@@ -106,6 +106,25 @@ Selection rules:
 - `env.add(name, source)` feeds every registered engine, so a file can be
   reached by `include "name"`, `include "name.plain"` and `layout: name`.
 
+## Adding a site filter
+
+A filter is a pure function from the piped value plus its arguments to a Json
+value. Register it on `TemplateEnv` and it becomes available to both built-in
+engines:
+
+```moonbit
+let env = @fus.TemplateEnv::new()
+
+@fus.register_filter(env, "shout", fn(args) {
+  @fus.jstr(@fus.as_str(args[0]).to_upper())
+})
+```
+
+In Jinja: `{{ page.title | shout }}`. In Liquid: `{{ page.title | shout }}`.
+The built-in filters (`slugify`, `date`, `markdown`, `url`, `truncate`,
+`json`) are registered the same way, so both engines share their output.
+Custom filters are HTML-escaped by Jinja; Liquid never escapes output.
+
 ## Wiring a custom build
 
 `build_site` uses the built-in registries. `build_site_with` takes yours:
@@ -135,9 +154,10 @@ build.
 
 ## Limits
 
-- Site filters (`slugify`, `date`, `markdown`, `url`, `truncate`, `json`) are
-  registered on the built-in Jinja engine only. Liquid templates do not see
-  them, and there is no public `add_filter` hook yet ([roadmap.md](roadmap.md)).
+- Liquid 0.2.0 has no native custom-filter hook. Site filters are applied by
+  rewriting the template into placeholders before rendering; `{% raw %}` blocks
+  are left untouched. Very large Liquid templates pay one extra compile per
+  filtered expression.
 - A plugin is still a name in `plugins: [...]` and a branch in
   `src/build/plugins.mbt`. There is no plugin registry.
 - `ContentFormat.render` has no access to the page context; if a format needs

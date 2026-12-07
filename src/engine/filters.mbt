@@ -1,104 +1,99 @@
-// Site filters registered on the Jinja environment.
+// Site filters shared by both template engines.
 //
-// These are the pieces a site needs beyond the Jinja standard library: slugs,
-// dates, Markdown-in-a-field, site URLs, truncation and JSON for `<script>`.
-
-// Register every site filter, ignoring a name clash with a built-in.
+// A filter is a pure `(Array[Json]) -> Json` function. The first argument is
+// the piped value; the rest are filter arguments. Keeping the logic here means
+// Jinja and Liquid produce the same text for `slugify`, `date`, `markdown`,
+// `url`, `truncate` and `json`, and a site can add its own filter through
+// `TemplateEnv::register_filter`.
 
 ///|
-fn register_builtin_filters(jinja : @minijinja.Environment) -> Unit {
-  jinja.add_filter("slugify", filter_slugify)
-  jinja.add_filter("date", filter_date)
-  jinja.add_filter("markdown", filter_markdown)
-  jinja.add_filter("url", filter_url)
-  jinja.add_filter("truncate", filter_truncate)
-  jinja.add_filter("json", filter_json)
+/// A site filter: the piped value followed by its arguments.
+pub type FilterFn = (Array[Json]) -> Json
+
+// The built-in filter table.
+
+///|
+pub fn builtin_filters() -> Map[String, FilterFn] {
+  let filters : Map[String, FilterFn] = Map([])
+  filters.set("slugify", fn(args) {
+    @core.jstr(@core.slugify(arg_text(args, 0, "")))
+  })
+  filters.set("date", fn(args) {
+    @core.jstr(
+      @core.format_date(arg_text(args, 0, ""), arg_text(args, 1, "long")),
+    )
+  })
+  filters.set("markdown", fn(args) {
+    @core.jstr(@markdown.render_markdown(arg_text(args, 0, "")))
+  })
+  filters.set("url", fn(args) {
+    @core.jstr(@core.to_url(arg_text(args, 0, "")))
+  })
+  filters.set("truncate", fn(args) {
+    let text = arg_text(args, 0, "")
+    let limit = match args.get(1) {
+      Some(value) => @core.as_int(value)
+      None => 100
+    }
+    if limit > 3 && text.length() > limit {
+      @core.jstr("\{@core.slice(text, 0, limit - 3)}...")
+    } else {
+      @core.jstr(text)
+    }
+  })
+  filters.set("json", fn(args) {
+    let value = match args.get(0) {
+      Some(item) => item
+      None => @json.Json::null()
+    }
+    // Keep the JSON value intact while preventing `</script>` from ending the
+    // host tag; JavaScript decodes the escapes when the script runs.
+    let text = @json.Json::stringify(value)
+      .replace_all(old="<", new="\\u003c")
+      .replace_all(old=">", new="\\u003e")
+      .replace_all(old="&", new="\\u0026")
+    @core.jstr(text)
+  })
+  filters
 }
 
-// URL slug from any value.
+// Read the n-th argument as text, with a fallback for missing values.
 
 ///|
-fn filter_slugify(
-  state : @minijinja.State,
-  args : Array[@minijinja.Value],
-) -> @minijinja.Value raise @minijinja.TemplateError {
-  let input = @minijinja.Args::new(state, args)
-  @minijinja.Value::from_string(@core.slugify(input.str()))
-}
-
-// Format an ISO date; the optional argument is `long`, `short` or a pattern.
-
-///|
-fn filter_date(
-  state : @minijinja.State,
-  args : Array[@minijinja.Value],
-) -> @minijinja.Value raise @minijinja.TemplateError {
-  let input = @minijinja.Args::new(state, args)
-  let value = input.str()
-  let style = match input.opt_str() {
-    Some(s) => s
-    None => "long"
-  }
-  @minijinja.Value::from_string(@core.format_date(value, style))
-}
-
-// Render a string as Markdown and mark the result safe.
-
-///|
-fn filter_markdown(
-  state : @minijinja.State,
-  args : Array[@minijinja.Value],
-) -> @minijinja.Value raise @minijinja.TemplateError {
-  let input = @minijinja.Args::new(state, args)
-  @minijinja.Value::from_safe_string(@markdown.render_markdown(input.str()))
-}
-
-// Turn a file path into a site URL.
-
-///|
-fn filter_url(
-  state : @minijinja.State,
-  args : Array[@minijinja.Value],
-) -> @minijinja.Value raise @minijinja.TemplateError {
-  let input = @minijinja.Args::new(state, args)
-  @minijinja.Value::from_string(@core.to_url(input.str()))
-}
-
-// Shorten a string to `n` characters with an ellipsis.
-
-///|
-fn filter_truncate(
-  state : @minijinja.State,
-  args : Array[@minijinja.Value],
-) -> @minijinja.Value raise @minijinja.TemplateError {
-  let input = @minijinja.Args::new(state, args)
-  let text = input.str()
-  let limit = match input.opt_i32() {
-    Some(n) => n
-    None => 100
-  }
-  if limit > 3 && text.length() > limit {
-    @minijinja.Value::from_string("\{@core.slice(text, 0, limit - 3)}...")
-  } else {
-    @minijinja.Value::from_string(text)
+fn arg_text(args : Array[Json], index : Int32, fallback : String) -> String {
+  match args.get(index) {
+    Some(value) => @core.as_str(value)
+    None => fallback
   }
 }
 
-// Serialise any value to JSON text, safe for embedding in a `<script>` block.
+// Register one filter on a MiniJinja environment. The bridge converts
+// MiniJinja values to Json, calls the shared filter, and converts the result
+// back. `markdown` and `json` are trusted HTML; everything else is escaped.
 
 ///|
-fn filter_json(
-  state : @minijinja.State,
-  args : Array[@minijinja.Value],
-) -> @minijinja.Value raise @minijinja.TemplateError {
-  let input = @minijinja.Args::new(state, args)
-  let value = input.value()
-  let text = value.to_json_string() catch { _ => "null" }
-  // Keep the JSON value intact while preventing `</script>` from ending the
-  // host tag; escapes are decoded by JavaScript when the script runs.
-  let escaped = text
-    .replace_all(old="<", new="\\u003c")
-    .replace_all(old=">", new="\\u003e")
-    .replace_all(old="&", new="\\u0026")
-  @minijinja.Value::from_safe_string(escaped)
+pub fn register_jinja_filter(
+  jinja : @minijinja.Environment,
+  name : String,
+  filters : Map[String, FilterFn],
+) -> Unit {
+  jinja.add_filter(name, fn(
+    _state : @minijinja.State,
+    values : Array[@minijinja.Value],
+  ) -> @minijinja.Value {
+    let args : Array[Json] = []
+    for value in values {
+      let text = value.to_json_string() catch { _ => "null" }
+      args.push(@json.parse(text) catch { _ => @json.Json::null() })
+    }
+    let result = match filters.get(name) {
+      Some(filter) => filter(args)
+      None => @json.Json::null()
+    }
+    if name == "markdown" || name == "json" {
+      @minijinja.Value::from_safe_string(@core.as_str(result))
+    } else {
+      @minijinja.Value::from_json(result)
+    }
+  })
 }

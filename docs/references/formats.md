@@ -11,7 +11,9 @@ What Fus reads and writes today. Anything not listed here is unsupported — the
 | Liquid | optional, per file | Any `.liquid` template is rendered by Liquid; `templateEngine: liquid` makes it the default |
 | Vento, Nunjucks, Handlebars, Mustache, EJS, Pug, JSX | unsupported | See [roadmap.md](roadmap.md) |
 
-Syntax, tags and filters: [templates.md](templates.md).
+The six site filters are registered on both engines; a site can add its own
+with `TemplateEnv::register_filter`. Syntax, tags and filters:
+[templates.md](templates.md).
 
 ## Page formats
 

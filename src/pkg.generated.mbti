@@ -165,6 +165,8 @@ pub fn print_version() -> Unit
 
 pub async fn read_text_or(StringView, String) -> String
 
+pub fn register_filter(@engine.TemplateEnv, StringView, (Array[@json.Json]) -> @json.Json) -> Unit
+
 pub fn render_body(String, StringView, @json.Json, @engine.TemplateEnv, @content.ContentRegistry) -> String
 
 pub fn render_builtin(StringView, @json.Json, String, (StringView) -> String) -> (String, String)?
@@ -263,6 +265,8 @@ pub using @content {type ContentFormat}
 pub using @content {type ContentRegistry}
 
 pub using @engine {type EngineKind}
+
+pub type FilterFn = (Array[@json.Json]) -> @json.Json
 
 pub using @formats {type FormatRegistry}
 
