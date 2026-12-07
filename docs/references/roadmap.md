@@ -6,6 +6,24 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.10)
+
+- **Concurrent builds no longer race on directories.** `ensure_dir` uses one
+  recursive `mkdir` that tolerates a directory another task created; a file at
+  the target path still fails.
+- **`clean` protects sources.** A `dest` that resolves to `content`, `_layouts`,
+  `_includes`, `_data`, `static`, the theme directory or the config file is
+  refused instead of deleted.
+- **`init` keeps existing sites.** `init`/`new` refuse to overwrite a scaffold
+  unless `--force` is passed; embedders keep the idempotent `init_site` entry
+  point.
+- **The dev server answers `HEAD` correctly.** Responses are planned before
+  sending, so `HEAD` carries the same headers as `GET` without a body; real
+  HTTP tests cover GET, HEAD and 404.
+- **CI covers the gaps.** Added a Windows job plus checks for all five config
+  formats, paths with spaces and Unicode, and the 400-page incremental-cache
+  benchmark.
+
 ## Recently done (0.1.9)
 
 - **Readmes in five languages.** `README.md` is the English page at the
