@@ -117,7 +117,11 @@ async fn write_embedded_assets(
 //
 
 ///|
-fn bytes_hash(bytes : Bytes) -> String {
+/// A short content hash of binary data, used as a cache key for assets.
+///
+/// The dev server uses it too: a copied asset changes the reload version only
+/// when its bytes differ.
+pub fn bytes_hash(bytes : Bytes) -> String {
   // 31-bit seed/multiplier keep every intermediate inside Int's signed range.
   let mut hash = 216613626
   for byte in bytes {

@@ -37,6 +37,14 @@ The current supported surface is in [formats.md](formats.md).
   includes, data, assets and config defaults resolve along the chain, parent
   first, so a small theme can layer over a shared one. `check` reads the same
   chain, so an inherited layout is no longer reported as missing.
+- **Incremental watch.** `fus serve` plans every watcher burst instead of
+  rebuilding blindly: a burst that cannot reach the output runs nothing at all,
+  a changed static file is copied to its own output path, and everything else
+  goes through the cached build. `git commit`, editor swap files and
+  `node_modules` no longer cost a scan. The decision lives in
+  `plan_rebuild` (`src/serve/watch.mbt`) and is unit-tested; the live-reload
+  version now hashes the manifest *and* the fast-copy stamp, so a stylesheet
+  edit still reloads the browser.
 
 ## Recently done (0.1.10)
 
@@ -286,16 +294,17 @@ The current supported surface is in [formats.md](formats.md).
 
 ## P2 — build and performance
 
-- **Incremental watch.** `serve` rebuilds the whole site on every change; it
-  should rebuild only the pages whose inputs changed.
 - **Parallel rendering.** Pages are rendered sequentially; the work is
   independent and `async` is already in place.
-- **Asset fingerprinting and bundling.** No `style.abc123.css`, no CSS/JS
-  minification, no bundling. Only HTML is minified today.
-- **Image processing** (resize, format conversion).
+- **Bundling and CSS/JS minification.** Assets can be fingerprinted
+  (`assetHash`), but nothing concatenates or minifies them; only HTML is.
+- **Image processing beyond the intrinsic size.** `imageDimensions` writes what
+  the header already says; resizing or converting would need a codec, which the
+  build deliberately does not link.
 - **A real plugin API.** `plugins:` is a list of built-in names
-  (`sitemap`, `rss`, `feed`, `jsonfeed`, `robots`, `llms`, `minify`); there is no
-  registry for outputs yet. Formats and engines are extensible, plugins are not.
+  (`sitemap`, `rss`, `feed`, `jsonfeed`, `robots`, `llms`, `search`,
+  `minify`); there is no registry for outputs yet. Formats and engines are
+  extensible, plugins are not.
 
 ## Candidate dependencies
 

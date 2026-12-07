@@ -157,6 +157,7 @@ pub using @build {
   bool_field,
   list_field,
   minify_html,
+  bytes_hash,
   type ThemeSource,
   resolve_theme,
   theme_path,

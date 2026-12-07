@@ -3,6 +3,8 @@ package "justjavac/fus/serve"
 
 import {
   "justjavac/fus/build",
+  "justjavac/fus/config",
+  "moonbitlang/core/async/fs",
   "moonbitlang/core/async/http",
 }
 
@@ -17,6 +19,8 @@ pub fn live_reload_script() -> String
 
 pub fn plan_live_reload(String, @http.RequestMethod, StringView) -> ResponsePlan?
 
+pub fn plan_rebuild(Array[@fs.FsEvent], @config.Config) -> Rebuild
+
 pub async fn plan_response(String, @http.RequestMethod, String) -> ResponsePlan
 
 pub fn safe_request_path(StringView) -> Bool
@@ -28,6 +32,12 @@ pub async fn version_of(StringView) -> String
 // Errors
 
 // Types and methods
+pub(all) enum Rebuild {
+  Nothing
+  Assets(Array[(String, String)])
+  Full
+}
+
 pub struct ResponsePlan {
   status : Int32
   reason : String

@@ -49,15 +49,19 @@ fus build --root my-site
 fus run --root my-site --port 8000
 ```
 
-`run` 先构建一次，然后在输出目录上启动 HTTP 服务器，同时监听站点根目录。任何
-改动都会触发增量构建：
+`run` 先构建一次，然后在输出目录上启动 HTTP 服务器，同时监听站点根目录。每一批事件都会先被判断再决定做什么：
 
 ```text
 [fus] rebuilt 7 pages in 2 ms
+[fus] copied 1 asset(s); no rebuild needed
 ```
 
-监听会忽略配置的输出目录、`.fus-cache` 与 `_build`，生成的文件不会造成重建死循环。
-站点根目录下的其他目录仍会被监听；内容扫描另有 `ignore` 选项控制跳过哪些路径。
+到达不了输出的改动——编辑器的 swap 文件、`.git` 的索引、`node_modules`——什么都不做。
+改动静态文件时只把它拷到对应的输出路径；打开 `assetHash` 或 `imageDimensions` 时会退回
+完整构建，因为页面会用到文件的名字或固有尺寸。其余改动走增量缓存构建。
+
+监听会忽略配置的输出目录、`.fus-cache`、`_build`、`node_modules`、`.git`、`.hg` 与
+`.svn`。内容扫描另有 `ignore` 选项，它控制的是另一份名单。
 
 | 请求 | 返回文件 |
 | --- | --- |

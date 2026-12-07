@@ -52,16 +52,22 @@ fus run --root my-site --port 8000
 ```
 
 `run` builds once, starts an HTTP server on the output directory and watches the
-site root. Any change triggers an incremental rebuild:
+site root. Every burst of events is planned before anything runs:
 
 ```text
 [fus] rebuilt 7 pages in 2 ms
+[fus] copied 1 asset(s); no rebuild needed
 ```
 
-The watcher ignores the configured output directory, `.fus-cache` and `_build`,
-so generated files cannot cause a rebuild loop. Other directories under the site
-root are watched like content; the separate `ignore` option controls which paths
-the content scanner skips.
+A change that cannot reach the output — an editor swap file, the `.git` index,
+`node_modules` — writes nothing at all. A changed static file is copied to its
+own output path; with `assetHash` or `imageDimensions` on, it falls back to the
+build instead, because pages derive from the file's name or its intrinsic size.
+Everything else runs the cached build.
+
+The watcher skips the configured output directory, `.fus-cache`, `_build`,
+`node_modules`, `.git`, `.hg` and `.svn`. The separate `ignore` option controls
+which paths the content scanner skips, which is not the same list.
 
 | Request | File served |
 | --- | --- |
