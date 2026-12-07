@@ -39,9 +39,10 @@ raw HTML in a page passes through.
 | Supported | Not supported by the renderer |
 | --- | --- |
 | ATX and Setext headings, with `id` anchors | |
-| Paragraphs, thematic breaks, hard breaks | Footnotes |
-| Fenced and indented code blocks, with `hl-*` spans from the built-in tokenizer | Tables of contents |
-| Block quotes, nested ordered/unordered lists | Emoji shortcodes |
+| Paragraphs, thematic breaks, hard breaks | |
+| Footnotes with numbered backlinks | |
+| Shortcodes and a generated table of contents | Emoji shortcodes |
+| Fenced and indented code blocks, with `hl-*` spans from the built-in tokenizer | |
 | GFM tables with alignment | |
 | GFM task lists | |
 | Strikethrough (`~~text~~`) | |
@@ -51,6 +52,50 @@ raw HTML in a page passes through.
 
 Heading anchors are added after rendering: `## Hello World` becomes
 `<h2 id="hello-world">`, and repeats get `-2`, `-3`.
+
+### Footnotes
+
+A definition starts with `[^label]:` and may continue on indented lines.
+References become numbered links, and the notes are collected into a
+`<section class="footnotes">` after the body. Repeated references reuse the
+number and the first one gets an `id` for the backlink.
+
+```markdown
+Fus is small[^size], and fast[^speed].
+
+[^size]: One native executable.
+[^speed]: Incremental builds cache unchanged pages.
+```
+
+Footnote syntax inside fenced code, inline code and `{% raw %}` blocks is left
+alone, so a docs page can show the syntax verbatim.
+
+### Shortcodes
+
+Shortcodes are expanded before the template engine sees the body, which keeps
+`{{< ... >}}` from being read as a Jinja expression. Calls outside code fences,
+inline code and `{% raw %}` blocks are replaced with HTML.
+
+| Call | Output |
+| --- | --- |
+| `{{< toc >}}` | A `<nav class="fus-toc">` list of headings |
+| `{{< note >}}...{{< /note >}}` | An `<aside class="admonition note">`; the body is Markdown |
+| `{{< warning >}}`, `{{< tip >}}` | The same, with their own class |
+| `{{< figure src="a.png" alt="A" caption="Fig" >}}` | A `<figure>` with an escaped `img` and rendered caption |
+| `{{< details summary="More" >}}...{{< /details >}}` | A `<details>` block |
+
+Attributes are `key="value"` pairs; quoted values may contain spaces. Unknown
+names are left in the page unchanged. Embedders can add or replace one with
+`TemplateEnv::register_shortcode`; the function receives attributes and an
+optional Markdown body and returns trusted HTML.
+
+### Tables of contents
+
+`render_markdown_with(text, shortcodes, max_level)` returns the HTML and an
+array of `TocEntry` values (`level`, `id`, `text`), using the same de-duplicated
+anchors as the headings. `render_toc(entries, max_level)` formats them as a
+flat ordered list with `fus-toc-l2`, `fus-toc-l3`, … classes for indentation.
+The `{{< toc >}}` shortcode uses the same formatter, with `max_level = 6`.
 
 ### Highlighted languages
 
@@ -152,7 +197,7 @@ Every table above is the output of a registry, not a hard-coded list:
 | --- | --- | --- |
 | `FormatRegistry` | YAML/JSON/TOML/INI parsers used by config, `_data` and front matter | `register("csv", parse_csv)` |
 | `ContentRegistry` | the page pipeline (Markdown, HTML) and the default `pageExtensions` | `register(ContentFormat::new("adoc", ["adoc"], render_adoc))` |
-| `TemplateEnv` | the engines and the extensions that select them | `register(TemplateEngine::custom(...))` |
+| `TemplateEnv` | the engines, site filters and shortcodes | `register(TemplateEngine::custom(...))`, `register_shortcode("name", fn)` |
 
 `build_site` uses `builtin()` for all three; `build_site_with` takes your values.
 [extending.md](extending.md) has worked examples.

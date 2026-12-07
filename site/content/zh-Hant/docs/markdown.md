@@ -20,6 +20,33 @@ doc: markdown
 
 重複的標題會加上數字後綴，與多數靜態網站產生器一致：`intro`、`intro-2`、`intro-3`。
 
+## 腳註、短代碼與目錄
+
+腳註用 `[^label]` 引用，定義放在獨立一行。Fus 依照首次出現的順序編號，加入返回連結，
+並把註釋集中放在本文末尾：
+
+```markdown
+Fus 很小[^size]，也很快[^speed]。
+
+[^size]: 只有一個原生執行檔。
+[^speed]: 增量組建會快取未變動的頁面。
+```
+
+短代碼會在模板引擎之前展開，因此它的定界符不會被誤讀為模板運算式。內建短代碼
+有 `toc`、`note`、`warning`、`tip`、`figure` 與 `details`：
+
+{% raw %}
+```text
+{{< toc >}}
+{{< note >}}這裡可以是 **Markdown** 本文。{{< /note >}}
+{{< figure src="logo.png" alt="Logo" caption="網站標誌" >}}
+```
+{% endraw %}
+
+`toc` 短代碼會依頁面標題產生導覽清單，連結與標題錨點使用相同的 id。嵌入者可以用
+`TemplateEnv::register_shortcode` 註冊更多短代碼。圍籬程式碼、行內程式碼與 raw
+區塊中的內容會原樣保留，所以本頁才能展示這些語法本身。
+
 ## 程式碼高亮
 
 只要寫上 fence 標籤。Fus 會把區塊切成 token 並輸出 `hl-*` 類別——沒有 JavaScript、

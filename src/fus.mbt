@@ -85,8 +85,16 @@ pub using @formats {
 }
 
 ///|
-/// Markdown rendering.
-pub using @markdown {render_markdown}
+/// Markdown rendering, shortcodes and tables of contents.
+pub using @markdown {
+  type MarkdownOutput,
+  type ShortcodeFn,
+  type ShortcodeRegistry,
+  type TocEntry,
+  render_markdown,
+  render_markdown_with,
+  render_toc,
+}
 
 ///|
 /// Translations for multi-language sites.
@@ -105,6 +113,7 @@ pub using @engine {
   type TemplateEnv,
   engine_kind,
   register_filter,
+  register_shortcode,
   render_source,
   render_source_of,
   render_template,
