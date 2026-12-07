@@ -78,7 +78,8 @@ fus check --root my-site
 ```
 
 `check` 與建置共用同一個掃描器，所以它的 permalink 與 ignore 規則不會和真正的建置
-走鐘。發現錯誤時結束碼為 1，因此可以直接當成 CI 的關卡。
+走鐘。它也會檢查 Markdown 與 HTML 中的站內斷鏈，並忽略程式碼範例與外部 URL。
+發現錯誤時結束碼為 1，因此可以直接當成 CI 的關卡。
 
 ## init
 

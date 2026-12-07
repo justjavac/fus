@@ -88,11 +88,21 @@ It reports:
 | Front matter opens with `---` but never closes | error |
 | Page or layout names a layout that does not exist | error |
 | Two pages resolve to the same output path | error |
+| Internal link points to a page or asset that will not be written | error |
 | Layout chain loops back on itself | error |
 | `include "name"` target missing | warning |
 | Unknown plugin name | warning |
 | Page without a `title` | warning |
 | Draft page, when `--drafts` is absent | warning |
+
+Internal links are Markdown `[label](target)` and HTML `href`/`src` targets in
+page bodies. Code fences, inline code and `{% raw %}` blocks are ignored, so
+documentation can show examples without false positives. Targets containing
+template expressions (`{{ ... }}` or `{% ... %}`) are skipped because their
+destination is only known at render time. External schemes (`http:`, `https:`,
+`mailto:`, `tel:`, `data:`), protocol-relative URLs, fragments and query strings
+are not fetched. `.md` targets accept both the clean URL and a `.html` sibling,
+and generated pagination pages count as existing outputs.
 
 Output looks like this:
 

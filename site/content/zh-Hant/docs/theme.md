@@ -38,7 +38,7 @@ theme: ../shared/themes/blog
 
 `fus theme eject` 幫你產生這份副本：文件骨架、文章版面、head 槽位、四個 include 槽位與
 樣式表會落到 `themes/fus/`。它是快照而不是連結——編譯版主題會持續改進，副本不會——所以
-升級時把它 eject 到空目錄，再 diff 兩份。見[指令](commands/#theme-eject)。
+升級時把它 eject 到空目錄，再 diff 兩份。見[指令](../commands/#theme-eject)。
 
 `theme: none` 關掉主題。此時頁面沒有指定版面就只輸出片段，`fus build` 與 `fus check` 都會
 提醒——沒有 `<html>` 包住通常是失誤。真的想要裸片段時寫 `layout: none`；正文本身以

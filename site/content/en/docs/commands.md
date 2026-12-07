@@ -82,8 +82,9 @@ fus check --root my-site
 ```
 
 `check` shares the scanner with the build, so its permalink and ignore rules
-cannot drift from a real build. It exits with status 1 when an error is found,
-which makes it a usable CI gate.
+cannot drift from a real build. It also reports broken internal links in Markdown
+and HTML, ignoring code samples and external URLs. It exits with status 1 when
+an error is found, which makes it a usable CI gate.
 
 ## init
 

@@ -45,7 +45,7 @@ to neither a directory nor a built-in theme is an error in `fus check`.
 head slot, the four include slots and the stylesheet land in `themes/fus/`. It is
 a snapshot, not a link — the compiled theme keeps improving and the copy does
 not — so upgrade by ejecting into an empty directory and diffing the two. See
-[Commands](commands/#theme-eject).
+[Commands](../commands/#theme-eject).
 
 `theme: none` turns the theme off. Pages then render as fragments unless they
 name a layout, and both `fus build` and `fus check` say so: a page with no
