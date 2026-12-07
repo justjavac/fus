@@ -35,6 +35,17 @@ without its trailing slash gets a `301` redirect. `HEAD` returns the same status
 and headers as `GET` but no body, so link checkers and probes can read metadata
 without downloading the page.
 
+## Live reload
+
+While the dev server is running, HTML responses carry a small inline script
+before `</body>`. It polls `/__fus/version` every 800 ms and reloads the page
+when the version changes; the endpoint returns the hash of `.fus-cache/manifest.json`
+with `Cache-Control: no-store`. Only the in-memory response is modified — the
+generated files stay clean, and `fus build` never injects the script.
+
+CSS, JavaScript, images, redirects and `404` pages are untouched. `HEAD` still
+has no body. `/__fus/version` also answers `HEAD` without a body.
+
 ## Watcher behaviour
 
 Any change under the site root triggers an incremental rebuild, printed as:

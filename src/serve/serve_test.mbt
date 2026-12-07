@@ -116,6 +116,132 @@ async test "serve: HTTP GET and HEAD agree on status and headers" {
 }
 
 ///|
+async test "serve: version_of hashes the manifest and survives unreadable paths" {
+  let root = "_build/serve-version"
+  @fs.remove(root, recursive=true, allow_missing=true) |> ignore
+  @fs.mkdir(root, recursive=true)
+  let manifest = "\{root}/manifest.json"
+  @fs.write_text(manifest, "{\"pages\":1}")
+  let first = @serve.version_of(manifest)
+  inspect(first.is_empty(), content="false")
+  @fs.write_text(manifest, "{\"pages\":2}")
+  inspect(@serve.version_of(manifest) != first, content="true")
+  // The cache directory itself, and a missing file, are not valid manifests.
+  inspect(@serve.version_of(root), content="0")
+  inspect(@serve.version_of("\{root}/missing.json"), content="0")
+}
+
+///|
+test "serve: the version endpoint is uncached and HEAD has no body" {
+  match
+    @serve.plan_live_reload(
+      "\{@serve.live_reload_path}?from=test",
+      @http.Get,
+      "v42",
+    ) {
+    Some(plan) => {
+      inspect(plan.status, content="200")
+      inspect(@utf8.decode(plan.body), content="v42")
+      inspect(
+        plan.headers
+        .get(@http.CaseInsensitiveString("Cache-Control"))
+        .unwrap_or(""),
+        content="no-store",
+      )
+    }
+    None => inspect("no version plan", content="version plan")
+  }
+  match @serve.plan_live_reload(@serve.live_reload_path, @http.Head, "v42") {
+    Some(plan) => inspect(plan.body.is_empty(), content="true")
+    None => inspect("no version plan", content="version plan")
+  }
+  match @serve.plan_live_reload("/", @http.Get, "v42") {
+    Some(_) => inspect("unexpected version plan", content="no plan")
+    None => inspect("no plan", content="no plan")
+  }
+}
+
+///|
+async test "serve: the reload script is injected into HTML, once, before body close" {
+  let root = "_build/serve-live-plan"
+  @fs.remove(root, recursive=true, allow_missing=true) |> ignore
+  @fs.mkdir(root, recursive=true)
+  @fs.write_text("\{root}/index.html", "<html><body>hello</body></html>")
+  @fs.write_text("\{root}/app.css", "body{}")
+
+  let html = @serve.plan_response("/", @http.Get, root)
+  let injected = @serve.inject_live_reload(html)
+  let text = @utf8.decode(injected.body)
+  inspect(text.contains("fus-live-reload"), content="true")
+  inspect(text.contains("</script></body>"), content="true")
+  let twice = @serve.inject_live_reload(injected)
+  inspect(twice.body.length(), content="\{injected.body.length()}")
+
+  let css = @serve.plan_response("/app.css", @http.Get, root)
+  let untouched = @serve.inject_live_reload(css)
+  inspect(untouched.body.length(), content="\{css.body.length()}")
+}
+
+///|
+async test "serve: live reload works over HTTP" {
+  let root = "_build/serve-live-http"
+  @fs.remove(root, recursive=true, allow_missing=true) |> ignore
+  @fs.mkdir(root, recursive=true)
+  @fs.write_text("\{root}/index.html", "<html><body>hello</body></html>")
+
+  let server = @http.Server(@socket.Addr::parse("127.0.0.1:0"))
+  let base = "http://\{server.local_addr().to_string()}"
+  @async.with_task_group(async fn(group) {
+    group.spawn_bg(
+      async fn() {
+        server.run_forever(
+          async fn(request, conn) {
+            let version = "v1"
+            let plan = match
+              @serve.plan_live_reload(request.path, request.meth, version) {
+              Some(live) => live
+              None =>
+                @serve.inject_live_reload(
+                  @serve.plan_response(request.path, request.meth, root),
+                )
+            }
+            conn.send_response(
+              plan.status,
+              plan.reason,
+              extra_headers=plan.headers,
+            )
+            if !plan.body.is_empty() {
+              conn.write(plan.body)
+            }
+          },
+          allow_failure=true,
+        )
+      },
+      no_wait=true,
+      allow_failure=true,
+    )
+
+    let client = @http.Client()
+    let (page, page_body) = client.get("\{base}/")
+    inspect(page.code, content="200")
+    let html = @utf8.decode(page_body.binary())
+    inspect(html.contains("fus-live-reload"), content="true")
+    inspect(html.contains("/__fus/version"), content="true")
+
+    let (version, version_body) = client.get("\{base}/__fus/version")
+    inspect(version.code, content="200")
+    inspect(@utf8.decode(version_body.binary()), content="v1")
+    inspect(
+      version.headers
+      .get(@http.CaseInsensitiveString("Cache-Control"))
+      .unwrap_or(""),
+      content="no-store",
+    )
+    client.close()
+  })
+}
+
+///|
 test "serve: content_type covers pages, assets and unknown files" {
   inspect(@serve.content_type("index.html"), content="text/html; charset=utf-8")
   inspect(
