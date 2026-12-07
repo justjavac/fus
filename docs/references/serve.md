@@ -40,25 +40,50 @@ without downloading the page.
 While the dev server is running, HTML responses carry a small inline script
 before `</body>`. It polls `/__fus/version` every 800 ms and reloads the page
 when the version changes; the endpoint returns the hash of `.fus-cache/manifest.json`
-with `Cache-Control: no-store`. Only the in-memory response is modified — the
-generated files stay clean, and `fus build` never injects the script.
+combined with the hash of `.fus-cache/asset-revision`, which the fast asset copy
+writes. The response is `Cache-Control: no-store`. Only the in-memory response is
+modified — the generated files stay clean, and `fus build` never injects the
+script.
 
 CSS, JavaScript, images, redirects and `404` pages are untouched. `HEAD` still
 has no body. `/__fus/version` also answers `HEAD` without a body.
 
 ## Watcher behaviour
 
-Any change under the site root triggers an incremental rebuild, printed as:
+Every watcher burst is planned before anything runs, because most of what an
+editor or a VCS writes cannot reach the output:
+
+| Burst | Action |
+| --- | --- |
+| Nothing that affects the site | nothing at all — no scan, no build |
+| Only static files changed | those files are copied to their output paths |
+| Pages, templates, data, config or the page set | the cached build |
+
+Paths that are always irrelevant are scratch files an editor leaves behind
+(`.swp`, `~`, `.bak`, `.tmp`, `#x#`, dotfiles) and the trees the watcher already
+skips: the output directory, `.fus-cache`, `_build`, `node_modules`, `.git`,
+`.hg` and `.svn`. `git commit` therefore no longer triggers a rebuild.
+
+A page edit reports:
 
 ```text
 [fus] rebuilt 5 pages in 2 ms
 ```
 
-The watcher ignores the configured output directory, `.fus-cache` and `_build`,
-so generated files do not cause rebuild loops. Other directories under the site
-root — including `.git` and `node_modules` if you keep them there — are watched
-like content. A 120 ms quiet window (400 ms cap) coalesces the burst of events
-a single editor save usually produces, so it triggers one rebuild. Rebuilds
+and an asset edit reports the copy instead of a rebuild:
+
+```text
+[fus] copied 1 asset(s); no rebuild needed
+```
+
+A static file is copied on its own only when nothing derives from its name or
+bytes: with `assetHash` on, every page links the hashed name, and with
+`imageDimensions` on, a page may render its intrinsic size, so those two fall
+back to the build. A rename or a removal always does.
+
+`plan_rebuild` is the whole decision, and it is unit-tested on its own; the
+watcher only supplies the events. A 120 ms quiet window (400 ms cap) coalesces
+the burst a single editor save produces, so it triggers one action. Rebuilds
 reuse the cache ([caching.md](caching.md)).
 
 ## Options

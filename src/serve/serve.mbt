@@ -162,6 +162,9 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
   )
   let output = cfg.output_path()
   let version_path = @core.join_path(cfg.cache_path(), "manifest.json")
+  // A fast-path asset copy does not touch the manifest, so the live-reload
+  // endpoint reads a second stamp that only that path writes.
+  let revision_path = @core.join_path(cfg.cache_path(), "asset-revision")
   let address = @socket.Addr::parse("127.0.0.1:\{port}") catch {
     err => fail("invalid listen address: \{err}")
   }
@@ -179,7 +182,15 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
       p == cfg.output_dir ||
       @core.has_prefix(p, "\{cfg.output_dir}/") ||
       p == "_build" ||
-      @core.has_prefix(p, "_build/")
+      @core.has_prefix(p, "_build/") ||
+      p == "node_modules" ||
+      @core.has_prefix(p, "node_modules/") ||
+      p == ".git" ||
+      @core.has_prefix(p, ".git/") ||
+      p == ".hg" ||
+      @core.has_prefix(p, ".hg/") ||
+      p == ".svn" ||
+      @core.has_prefix(p, ".svn/")
     },
   )
   defer watcher.close()
@@ -193,18 +204,34 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
     group.spawn_bg(
       async fn() {
         while true {
-          watcher.wait_any()
-          let result = @build.build_site(options)
-          println(
-            "[fus] rebuilt \{result.pages} pages in \{result.elapsed_ms} ms",
-          )
+          let events = watcher.wait()
+          // Most bursts cannot reach the output at all: an editor swap file, a
+          // `git` index rewrite, a formatter's backup. Planning the rebuild from
+          // the events keeps those from scanning the whole site, and lets a
+          // changed stylesheet be copied on its own instead of re-rendering
+          // every page.
+          match plan_rebuild(events, cfg) {
+            Nothing => ()
+            Assets(files) => {
+              let written = sync_assets(files, cfg, output, revision_path)
+              if written > 0 {
+                println("[fus] copied \{written} asset(s); no rebuild needed")
+              }
+            }
+            Full => {
+              let result = @build.build_site(options)
+              println(
+                "[fus] rebuilt \{result.pages} pages in \{result.elapsed_ms} ms",
+              )
+            }
+          }
         }
       },
       allow_failure=true,
     )
     @http.Server(address).run_forever(
       async fn(request, conn) {
-        let version = version_of(version_path)
+        let version = "\{version_of(version_path)}\{version_of(revision_path)}"
         let plan = match plan_live_reload(request.path, request.meth, version) {
           Some(live) => live
           None =>
@@ -220,4 +247,48 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
       allow_failure=true,
     )
   })
+}
+
+///|
+/// Copy changed static files to their output paths without running the build.
+///
+/// Returns how many files were written. The manifest is deliberately not
+/// rewritten: the next full build hashes the file, finds the same content and
+/// skips the write. `asset-revision` is bumped only when a file really changed,
+/// so the live-reload endpoint reloads the browser for a real edit and stays
+/// quiet for a save that wrote identical bytes.
+async fn sync_assets(
+  files : Array[(String, String)],
+  cfg : @config.Config,
+  output : String,
+  revision_path : String,
+) -> Int32 {
+  let mut written = 0
+  let fingerprint = StringBuilder(capacity=128)
+  for entry in files {
+    let (dir, rel) = entry
+    let source = @core.join_path(@core.join_path(cfg.root, dir), rel)
+    let content = @fs.read_binary(source) catch { _ => continue }
+    let target = @core.join_path(output, rel)
+    let previous = if @fs.exists(target) {
+      @fs.read_binary(target) catch {
+        _ => b""
+      }
+    } else {
+      b""
+    }
+    if previous == content {
+      continue
+    }
+    @core.ensure_dir(@core.dirname(target)) |> ignore
+    @fs.write_binary(target, content)
+    written += 1
+    fingerprint.write_string(rel)
+    fingerprint.write_string(@build.bytes_hash(content))
+  }
+  if written > 0 {
+    @core.ensure_dir(cfg.cache_path()) |> ignore
+    @fs.write_text(revision_path, fingerprint.to_string())
+  }
+  written
 }

@@ -27,6 +27,8 @@ pub fn builtin_assets() -> Array[(String, String)]
 
 pub fn builtin_layout(StringView) -> Bool
 
+pub fn bytes_hash(Bytes) -> String
+
 pub fn content_prefixes(@config.Config) -> Array[String]
 
 pub fn date_from_name(StringView) -> String

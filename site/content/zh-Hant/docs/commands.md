@@ -49,16 +49,20 @@ fus build --root my-site
 fus run --root my-site --port 8000
 ```
 
-`run` 先建置一次，接著在輸出目錄上啟動 HTTP 伺服器，並監看網站根目錄。任何變更都會觸發
-增量重建：
+`run` 先建置一次，接著在輸出目錄上啟動 HTTP 伺服器，並監看網站根目錄。每一批事件都會
+先被判斷，再決定要做什麼：
 
 ```text
 [fus] rebuilt 7 pages in 2 ms
+[fus] copied 1 asset(s); no rebuild needed
 ```
 
-監看器會忽略設定中的輸出目錄、`.fus-cache` 與 `_build`，因此產生的檔案不會造成重建
-迴圈。網站根目錄下的其他目錄會像內容一樣被監看；要控制內容掃描器跳過哪些路徑，請用
-另一個 `ignore` 選項。
+到不了輸出的變更——編輯器的 swap 檔、`.git` 的索引、`node_modules`——什麼都不做。變更
+靜態檔案時只把它複製到對應的輸出路徑；開啟 `assetHash` 或 `imageDimensions` 時會退回
+完整建置，因為頁面會用到檔案的名稱或固有尺寸。其餘變更走增量快取建置。
+
+監看器會忽略設定中的輸出目錄、`.fus-cache`、`_build`、`node_modules`、`.git`、`.hg`
+與 `.svn`。內容掃描另有 `ignore` 選項，它控制的是另一份清單。
 
 | 請求 | 提供的檔案 |
 | --- | --- |

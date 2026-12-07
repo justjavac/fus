@@ -40,6 +40,8 @@ pub fn builtin_assets() -> Array[(String, String)]
 
 pub fn builtin_layout(StringView) -> Bool
 
+pub fn bytes_hash(Bytes) -> String
+
 pub fn catalog(@json.Json, StringView, StringView) -> @json.Json
 
 pub fn char_at(StringView, Int32) -> Char
