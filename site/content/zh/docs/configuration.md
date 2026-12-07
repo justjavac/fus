@@ -51,6 +51,12 @@ plugins: [sitemap, robots]
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | 视为页面的扩展名 |
 | `ignore` | array | `_site`、`.git`、`.fus-cache`、`_build`、`node_modules`、`.DS_Store` | 扫描时跳过的前缀 |
 | `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | 要运行的生成器；`[]` 全部关闭，`minify` 需显式启用 |
+| `taxonomies` | array | `[]` | 当作标签用的 front matter 字段，会生成词条页与索引页 |
+| `assetHash` | bool | `false` | 把 CSS/JS 改名为 `name.<hash>.ext` 并改写引用 |
+| `imageDimensions` | bool | `false` | 从图片头部读出宽高，写到本地 `<img>` 上 |
+| `alternateOutputs` | array | `[]` | 在页面旁额外写出的表示：`md`、`txt` |
+| `docsVersions` | array | `[]` | `docs/` 下的版本文档目录，用于版本切换器 |
+| `docsLatest` | string | `""` | 切换器标记为当前的版本；默认取列表最后一项 |
 | `i18n` | map | — | 多语言站点的语言声明 |
 
 ## 优先级
@@ -90,9 +96,118 @@ plugins: [sitemap, robots]
 | `jsonfeed` | `feed.json`（JSON Feed 1.1） |
 | `robots` | `robots.txt`；`sitemap` 运行且设置了 `site.url` 时才写入 Sitemap 行 |
 | `llms` | `llms.txt`（纯文本索引）与 `llms-full.txt`（原始正文） |
+| `search` | `search.json`，每页一条文档：`url`、`title`、`description`、`lang`、`tags`、`body` |
 | `minify` | 压缩 `.html` 空白，保留 `<pre>` 内部；需要显式启用，因为它会改写每个页面的字节 |
 
 有两种情况不会写出文件，都会给出提示：站点自己已经发布了同名文件——`static/robots.txt` 按原样输出，`robots` 插件被跳过；以及缺少 `site.url` 时，`sitemap`、`rss`、`jsonfeed` 会被跳过，因为它们依赖绝对链接。
+
+## 分类法
+
+`taxonomies` 指定哪些 front matter 字段当作标签使用。`fus build` 会为每个名字，
+从带有该字段的页面派生出页面：
+
+| 输出 | 来源 |
+| --- | --- |
+| `/<name>/` | 全部词条的索引，带条目数 |
+| `/<name>/<term>/` | 归入某个词条的所有页面 |
+| `/<lang>/<name>/…` | 同上两项，带语言前缀 |
+
+```yaml
+taxonomies: [tags, categories]
+```
+
+```yaml
+---
+title: 构建缓存
+tags: [moonbit, build]
+---
+```
+
+取值可以是单个字符串或列表；显示标签保留原始写法，URL 使用 slug
+（`MoonBit 0.6` → `/tags/moonbit-0-6/`）。派生页在其它方面都是普通页面：
+会用站点布局、计入页面总数、和其它页面一样走缓存。每个页面还会得到
+`page.taxonomies`，即「分类名 → 该页带的词条」：
+
+```jinja
+{% for term in page.taxonomies.tags %}
+  <a href="{{ page.base | safe }}{{ term.url | safe }}">{{ term.label }}</a>
+{% endfor %}
+```
+
+默认是 `[]`，也就是不配置就不生成任何东西。
+
+## 资源指纹
+
+```yaml
+assetHash: true
+```
+
+打开后，`static/` 下的每个 `.css`、`.js` 会写成 `name.<hash>.ext`
+（hash 取内容哈希的前 8 位），同时渲染结果里所有 `/<路径>` 引用会被改写成新名字。
+这样长缓存头才安全：文件变了名字就变，文件没变 URL 就不变。
+
+其它类型原样拷贝——它们的名字通常本身有意义（`favicon.ico`、`CNAME`），
+或者由构建看不到的加载器解析。默认关闭，因为它会改变每个输出路径。
+
+## 图片尺寸
+
+```yaml
+imageDimensions: true
+```
+
+本地 `<img>` 会从图片头部读出 `width` 与 `height` 写到标签上，让浏览器在下载前
+就预留空间，避免页面跳动。支持 PNG、JPEG、GIF、WebP、BMP；不引入编解码库，
+构建仍是单个原生二进制，也不会解码图片。远程地址（`https://…`）、`data:`
+开头以及构建找不到的文件保持原样。
+
+## 附加输出
+
+```yaml
+alternateOutputs: [md, txt]
+```
+
+页面会在 HTML 旁边多写一份纯文本和/或 Markdown 副本：`/blog/post/` 同时发布
+`/blog/post.md` 与 `/blog/post.txt`。副本就是页面源文件本身，所以 LLM 或
+`curl` 拿到的是正文而不是主题外壳。只接受 `md` 与 `txt`，其它值会被忽略。
+
+每个页面会暴露这些链接，布局里可以放一个「查看源码」：
+
+```jinja
+{% for alt in page.alternates %}
+  <a href="{{ page.root | safe }}{{ alt.url | safe }}">{{ alt.format }}</a>
+{% endfor %}
+```
+
+派生页与分页页会被跳过：词条页没有可复制的源文件。
+
+## 文档版本
+
+```yaml
+docsVersions: [v1, v2]
+docsLatest: v2
+```
+
+文档树可以在 `content/docs/<version>/…` 下并排放置多个版本，版本目录就是 URL 的
+一部分，与磁盘一致：`content/docs/v2/guide.md` 输出为 `/docs/v2/guide/`。
+
+每个文档页面随后带上切换所需字段：
+
+| 字段 | 值 |
+| --- | --- |
+| `page.version` | 该页所属版本（`v2`） |
+| `page.versionPath` | 版本目录下的路径（`guide`） |
+| `page.latest` | 是否为最新版本 |
+| `page.versions` | 全部版本，含 `code`、`url`、`active` |
+
+```jinja
+{% for v in page.versions %}
+  <a href="{{ page.root | safe }}{{ v.url | safe }}"
+     {% if v.active %}aria-current="true"{% endif %}>{{ v.code }}</a>
+{% endfor %}
+```
+
+`docsLatest` 默认取 `docsVersions` 的最后一项。不在 `docs/` 下的页面，
+或位于不在列表中的目录下，不会得到版本字段。
 
 ## 语言设置
 

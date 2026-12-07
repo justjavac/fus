@@ -45,7 +45,6 @@ pub async fn build_site_with(
   let source_root = cfg.source_path()
   let output_root = cfg.output_path()
   let theme = resolve_theme(cfg)
-  let theme_root = theme_path(theme)
   let themed = match theme {
     NoTheme => false
     _ => true
@@ -81,9 +80,9 @@ pub async fn build_site_with(
     shared_sources.write_string(theme_signature())
   }
   debug_step("loading layouts")
-  load_templates(cfg, env, shared_sources, theme_root)
+  load_templates(cfg, env, shared_sources, cfg.theme_roots)
   debug_step("loading data")
-  let data = load_data(cfg, shared_sources, formats, theme_root)
+  let data = load_data(cfg, shared_sources, formats, cfg.theme_roots)
   let site_ctx = @core.merge(cfg.globals, cfg.site_data)
   let base_ctx = @core.set(site_ctx, "site", site_ctx)
   let base_ctx = @core.set(base_ctx, "data", data)
@@ -108,6 +107,44 @@ pub async fn build_site_with(
     } else {
       assets.push((source_root, rel))
     }
+  }
+  // Taxonomy pages are derived from the scanned pages, so they are added before
+  // the aggregate signature: changing a tag must invalidate /tags/ as well as
+  // the page that carries it.
+  let taxonomy = build_taxonomies(pages, cfg, base_ctx)
+  for page in taxonomy.pages {
+    pages.push(page)
+  }
+  // Assets are planned before pages render: a fingerprinted CSS/JS name has to
+  // be known when the HTML is rewritten, not after it has been written.
+  for theme_root in cfg.theme_roots {
+    let theme_static = @core.join_path(theme_root, cfg.static_dir)
+    for rel in @core.collect_files(theme_static, fn(_) { false }) {
+      assets.push((theme_static, rel))
+    }
+  }
+  let static_root = @core.join_path(cfg.root, cfg.static_dir)
+  for rel in @core.collect_files(static_root, fn(_) { false }) {
+    assets.push((static_root, rel))
+  }
+  let use_embedded = theme == BuiltinTheme &&
+    !env.sources.contains("base") &&
+    !pages.is_empty()
+  let embedded_assets : Array[(String, String)] = if use_embedded {
+    @theme.assets()
+  } else {
+    []
+  }
+  let asset_plan = plan_assets(assets, embedded_assets, cfg)
+  for (rel, target) in asset_plan.entries() {
+    if rel != target {
+      shared_sources.write_string(rel)
+      shared_sources.write_string(target)
+    }
+  }
+  for (rel, size) in asset_plan.image_entries() {
+    shared_sources.write_string(rel)
+    shared_sources.write_string("\{size.width}x\{size.height}")
   }
   // Only the fields another page can display belong in the aggregate. The raw
   // body is deliberately absent: a prose edit changes only the edited page's
@@ -156,7 +193,12 @@ pub async fn build_site_with(
       continue
     }
     let ctx = page_context(
-      page, collections, cfg, lang_index, needs_collections,
+      page,
+      collections,
+      cfg,
+      lang_index,
+      taxonomy.links,
+      needs_collections,
     )
     let body_html = @content.render_body(
       page.body,
@@ -185,6 +227,12 @@ pub async fn build_site_with(
       template_errors.push(page.src)
     }
     let output = if shrink { minify_html(output) } else { output }
+    let output = rewrite_asset_urls(output, asset_plan)
+    let output = rewrite_image_dimensions(
+      output,
+      asset_plan.images,
+      cfg.base_path,
+    )
     if @core.write_if_changed(out_path, output) {
       writes += 1
     }
@@ -234,6 +282,7 @@ pub async fn build_site_with(
           html: page.html,
           output: "",
           paginated: true,
+          generated: true,
           skip: false,
         })
         continue
@@ -255,7 +304,12 @@ pub async fn build_site_with(
       let ctx = @core.set(page.data, "collections", scoped)
       let ctx = @core.set(ctx, "page", page.data)
       let ctx = @core.set(ctx, "pagination", pagination)
-      let ctx = attach_languages(ctx, cfg, lang_index)
+      let ctx = attach_taxonomy_links(
+        attach_languages(ctx, cfg, lang_index),
+        page,
+        taxonomy.links,
+      )
+      let ctx = attach_alternates(ctx, page, cfg)
       let body_html = @content.render_body(
         page.body,
         page.src,
@@ -268,6 +322,12 @@ pub async fn build_site_with(
         template_errors.push("\{page.src} (page \{p + 1})")
       }
       let output = if shrink { minify_html(output) } else { output }
+      let output = rewrite_asset_urls(output, asset_plan)
+      let output = rewrite_image_dimensions(
+        output,
+        asset_plan.images,
+        cfg.base_path,
+      )
       if @core.write_if_changed(out_path, output) {
         writes += 1
       }
@@ -280,24 +340,19 @@ pub async fn build_site_with(
         html: page.html,
         output,
         paginated: true,
+        generated: true,
         skip: false,
       })
     }
   }
   debug_step("assets")
-  // Theme assets are copied first; same-named site files win in `copy_assets`.
-  if theme_root != "" {
-    let theme_static = @core.join_path(theme_root, cfg.static_dir)
-    for rel in @core.collect_files(theme_static, fn(_) { false }) {
-      assets.push((theme_static, rel))
-    }
-  }
-  let static_root = @core.join_path(cfg.root, cfg.static_dir)
-  for rel in @core.collect_files(static_root, fn(_) { false }) {
-    assets.push((static_root, rel))
-  }
   let (asset_count, asset_skipped, asset_writes) = copy_assets(
-    assets, output_root, cached_files, new_files, cache_valid,
+    assets,
+    output_root,
+    cached_files,
+    new_files,
+    cache_valid,
+    asset_plan.targets,
   )
   skipped += asset_skipped
   writes += asset_writes
@@ -307,17 +362,44 @@ pub async fn build_site_with(
   // `base` links its own CSS. Whether a page was rendered is not a signal —
   // a fully cached build renders nothing and must still claim the file, or the
   // stale-output pass deletes a stylesheet the site uses.
-  if theme == BuiltinTheme && !env.sources.contains("base") && !pages.is_empty() {
+  if !embedded_assets.is_empty() {
     let (count, extra_skipped, extra_writes) = write_embedded_assets(
-      @theme.assets(),
+      embedded_assets,
       output_root,
       cached_files,
       new_files,
       cache_valid,
+      asset_plan.targets,
     )
     asset_total += count
     skipped += extra_skipped
     writes += extra_writes
+  }
+  debug_step("alternate outputs")
+  // Write source representations after assets so an asset with the same name
+  // wins, just as it does for every other generated file.
+  for page in pages {
+    if page.generated || page.paginated {
+      continue
+    }
+    for format in cfg.alternate_outputs {
+      if format != "md" && format != "txt" {
+        continue
+      }
+      let dest_rel = alternate_dest(page.url, format)
+      if new_files.contains(dest_rel) {
+        continue
+      }
+      let digest = @core.hash(
+        "alternate:\{dest_rel}:\{page_hash_of(page)}:\{shared_hash}",
+      )
+      new_files.set(dest_rel, @core.jstr(digest))
+      let out_path = @core.join_path(output_root, dest_rel)
+      let text = @core.trim(page.body) + "\n"
+      if @core.write_if_changed(out_path, text) {
+        writes += 1
+      }
+    }
   }
   debug_step("plugins")
   let all_outputs : Array[Page] = []

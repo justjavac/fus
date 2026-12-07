@@ -11,6 +11,7 @@ fn page_context(
   collections : Json,
   cfg : @config.Config,
   index : Map[String, Map[String, String]],
+  taxonomy : Map[String, Json],
   use_collections : Bool,
 ) -> Json {
   let lang = str_field(page.data, "lang", "")
@@ -23,7 +24,11 @@ fn page_context(
   let ctx = @core.set(page.data, "collections", scoped)
   let ctx = @core.set(ctx, "page", page.data)
   if page_size <= 0 {
-    return attach_languages(ctx, cfg, index)
+    return attach_alternates(
+      attach_taxonomy_links(attach_languages(ctx, cfg, index), page, taxonomy),
+      page,
+      cfg,
+    )
   }
   let list = @core.as_array(
     @core.get(scoped, str_field(page.data, "collectionSrc", "all")),
@@ -38,7 +43,57 @@ fn page_context(
     "pagination",
     make_pagination(first, 1, page_size, list.length(), page.url, total_pages),
   )
-  attach_languages(ctx, cfg, index)
+  attach_alternates(
+    attach_taxonomy_links(attach_languages(ctx, cfg, index), page, taxonomy),
+    page,
+    cfg,
+  )
+}
+
+// Expose the taxonomy terms of a page both as `taxonomies` and under `page`.
+// A page with no tags is left untouched, so templates can check one key
+// without paying for an empty object everywhere.
+
+///|
+fn attach_taxonomy_links(
+  ctx : Json,
+  page : Page,
+  taxonomy : Map[String, Json],
+) -> Json {
+  match taxonomy.get(page.src) {
+    Some(links) => {
+      let page_data = @core.set(@core.get(ctx, "page"), "taxonomies", links)
+      let ctx = @core.set(ctx, "taxonomies", links)
+      @core.set(ctx, "page", page_data)
+    }
+    None => ctx
+  }
+}
+
+// Expose the alternate representations this build writes, so a theme can add
+// `<link rel="alternate">` without knowing the config key.
+
+///|
+fn attach_alternates(ctx : Json, page : Page, cfg : @config.Config) -> Json {
+  if cfg.alternate_outputs.is_empty() {
+    return ctx
+  }
+  let list : Array[Json] = []
+  for format in cfg.alternate_outputs {
+    list.push(
+      @core.jobj([
+        ("format", @core.jstr(format)),
+        ("url", @core.jstr(alternate_url(page.url, format))),
+      ]),
+    )
+  }
+  let page_data = @core.set(
+    @core.get(ctx, "page"),
+    "alternates",
+    @core.jarr(list),
+  )
+  let ctx = @core.set(ctx, "alternates", @core.jarr(list))
+  @core.set(ctx, "page", page_data)
 }
 
 // Keep only the collection names, each represented by a one-item placeholder

@@ -198,6 +198,76 @@ pub fn page_url(cfg : @config.Config, front : Json, rel : StringView) -> String 
 }
 
 ///|
+/// The URL of an alternate representation of a page (`/post/` -> `/post.md`).
+///
+/// Alternate outputs sit next to the page rather than inside its directory, so
+/// a reader can fetch the source with one predictable suffix.
+pub fn alternate_url(url : StringView, format : StringView) -> String {
+  let mut path = url.to_owned()
+  if path.has_prefix("/") {
+    path = @core.slice(path, 1, path.length())
+  }
+  while path.has_suffix("/") {
+    path = @core.slice(path, 0, path.length() - 1)
+  }
+  let rel = if path == "" {
+    "index.\{format}"
+  } else {
+    let ext = @core.extname(path)
+    if ext == "" {
+      "\{path}.\{format}"
+    } else {
+      "\{@core.strip_ext(path)}.\{format}"
+    }
+  }
+  if url.has_prefix("/") {
+    "/\{rel}"
+  } else {
+    rel
+  }
+}
+
+///|
+/// Output-relative path for an alternate representation.
+pub fn alternate_dest(url : StringView, format : StringView) -> String {
+  let path = alternate_url(url, format)
+  if path.has_prefix("/") {
+    @core.slice(path, 1, path.length())
+  } else {
+    path
+  }
+}
+
+///|
+/// Split `docs/<version>/...` into the configured version and the tail below
+/// it. Returns `None` for pages outside a configured version directory.
+pub fn docs_version_of(
+  page_rel : StringView,
+  cfg : @config.Config,
+) -> (String, String)? {
+  if cfg.docs_versions.is_empty() {
+    return None
+  }
+  let (head, rest) = match
+    @core.split_once(@core.normalize_slashes(page_rel), '/') {
+    Some(pair) => pair
+    None => return None
+  }
+  if head != "docs" {
+    return None
+  }
+  let (version, tail) = match @core.split_once(rest, '/') {
+    Some(pair) => pair
+    None => return None
+  }
+  if cfg.docs_versions.contains(version) {
+    Some((version, tail))
+  } else {
+    None
+  }
+}
+
+///|
 /// Translate a site URL into an output-relative file path.
 pub fn url_to_dest(url : StringView) -> String {
   let path = if url.has_prefix("/") {

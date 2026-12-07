@@ -27,6 +27,12 @@ the common case never converts the whole site graph for every page.
 A page can opt out with `skipCollection: true`. Archive pages (`paginate` set)
 are excluded from collections by default.
 
+Collections are for reading inside a page. For a browsable URL per term, use
+`taxonomies` instead: it derives `<name>/` and `<name>/<term>/` pages from the
+same front matter and injects `page.taxonomies` into every page. The two are
+independent — a site can group by tag in a template and also publish `/tags/`
+([configuration.md](configuration.md#taxonomies)).
+
 ## Pagination
 
 Set `paginate` on an archive page:

@@ -11,6 +11,10 @@ import {
 }
 
 // Values
+pub fn alternate_dest(StringView, StringView) -> String
+
+pub fn alternate_url(StringView, StringView) -> String
+
 pub fn bool_field(@json.Json, StringView) -> Bool
 
 pub fn build_collections(Array[Page]) -> @json.Json
@@ -28,6 +32,8 @@ pub fn content_prefixes(@config.Config) -> Array[String]
 pub fn date_from_name(StringView) -> String
 
 pub fn default_options() -> BuildOptions
+
+pub fn docs_version_of(StringView, @config.Config) -> (String, String)?
 
 pub fn is_document(StringView) -> Bool
 
@@ -114,6 +120,7 @@ pub struct Page {
   html : String
   output : String
   paginated : Bool
+  generated : Bool
   skip : Bool
 }
 

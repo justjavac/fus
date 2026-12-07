@@ -1,6 +1,33 @@
 // Generator overrides: a template named after a plugin owns its output.
 
 ///|
+async test "plugin: search writes a language-tagged document index" {
+  let root = "_build/plugin-search"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Search\nsrcDir: content\nplugins: [search]\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.write_file(
+    "\{root}/content/post.md",
+    "---\ntitle: Post\ndescription: A post\ntags: [Fus]\n---\npost body\n",
+  )
+  @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+    |> ignore
+  })
+  let index = @tests.within(60, async fn() {
+    @fs.read_text("\{root}/_site/search.json")
+  })
+  inspect(index.contains("\"documents\""), content="true")
+  inspect(index.contains("\"url\": \"/post/\""), content="true")
+  inspect(index.contains("\"body\": \"post body\""), content="true")
+  inspect(index.contains("\"tags\""), content="true")
+  inspect(index.contains("<html"), content="false")
+}
+
+///|
 async test "plugin: a site can replace the sitemap" {
   // The default sitemap is built in code; `_includes/sitemap.jinja` replaces the
   // whole file and receives the same page list, so the site controls the order

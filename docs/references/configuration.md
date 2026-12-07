@@ -38,6 +38,12 @@ a default, so `site:` plus `content/` is a complete site.
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | Extensions treated as pages |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | Path prefixes skipped while scanning |
 | `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | Generators to run; the default set minus `minify`, and `[]` turns them all off |
+| `taxonomies` | array | `[]` | Front-matter list fields that produce term pages and a term index |
+| `assetHash` | bool | `false` | Rename CSS and JavaScript to `name.<hash>.ext` and rewrite the links |
+| `imageDimensions` | bool | `false` | Add `width`/`height` to local `<img>` tags, read from the image header |
+| `alternateOutputs` | array | `[]` | Extra representations written next to each page: `md`, `txt` |
+| `docsVersions` | array | `[]` | Version directories under `docs/`, for the version switcher |
+| `docsLatest` | string | `""` | Version the switcher marks current; defaults to the last entry |
 | `i18n` | map | — | Languages of a multi-language site; see [i18n.md](i18n.md) |
 
 `dest`, `dataDir` and the default ignore list are extended automatically so
@@ -102,6 +108,30 @@ even `fus.config.yaml`) with the same keys. It is merged underneath the site's
 file, so a theme can default `layout`, `permalink` or `templateEngine` and still
 lose to anything the site states explicitly.
 
+### Theme inheritance
+
+A theme may `extends` another theme, so a site can layer a small theme over a
+shared one instead of copying it:
+
+```yaml
+# themes/acme-docs/theme.yaml
+extends: base        # themes/base
+```
+
+`Config.theme_roots` holds the resolved chain, absolute, from the root parent to
+the active child. Layouts, includes, data and static assets all resolve along
+that chain, parent first, so the child overrides by name and a file only the
+parent has still resolves. Each `theme.yaml` merges in the same order before the
+site's own file. A relative `extends` (`..`, `./shared`) resolves against the
+theme directory, a bare name means `themes/<name>` at the root, and `none` ends
+the chain. A cycle stops at the first repeated directory. `check` reads the same
+chain ([`src/check/check.mbt`](../../src/check/check.mbt)), so an inherited
+layout is never reported as missing.
+
+`theme_roots` is empty for `theme: none` and for the built-in theme: the built-in
+theme has no directory, and a name that selects it normalises to `themes/<name>`
+that does not exist.
+
 Pages that need no layout do not get one: a body that already opens with
 `<!doctype` or `<html>` is treated as a complete document and is never wrapped.
 
@@ -147,6 +177,58 @@ into it with `layout: post`. Slots belong to the compiled `base` only — a site
 that writes its own `base.jinja` includes a fragment with
 `{% include "menu.jinja" %}` instead.
 
+## Taxonomies
+
+`taxonomies` names front-matter fields that behave as tags. For each name the
+build derives `<lang>/<name>/` (the term index) and `<lang>/<name>/<slug>/` (one
+term) from the pages that carry it, and injects `page.taxonomies` — a map from
+taxonomy name to that page's terms — into every page context.
+
+A value can be a string or a list; the visible label keeps its spelling and the
+URL uses `slugify`. Generated pages are `Page` values with `generated: true`, so
+collections, the search index and alternate outputs skip them, while the cache
+and the page count treat them as ordinary pages. Because they are appended
+before the aggregate signature is computed, editing a tag invalidates both the
+page and its term page.
+
+The default is `[]`: a site that does not list a taxonomy generates nothing.
+
+## Fingerprinted assets
+
+`assetHash` renames `.css` and `.js` files under `static/` to
+`<stem>.<hash>.<ext>` (first eight characters of the content hash) and rewrites
+`/<rel>` references in the rendered HTML. `plan_assets` runs before rendering so
+the mapping exists when a page is rewritten; the same map is handed to
+`copy_assets` and `write_embedded_assets`, and `rewrite_asset_urls` applies it.
+Only those two extensions are renamed: other names carry meaning
+(`favicon.ico`, `CNAME`) or are resolved by a loader the build cannot see.
+
+Off by default, because it changes every output path.
+
+## Image dimensions
+
+`imageDimensions` adds `width`/`height` to local `<img>` tags from the image
+header. PNG, JPEG, GIF, WebP and BMP are read without a codec
+([`src/build/images.mbt`](../../src/build/images.mbt)), so the build stays one
+native binary and decodes nothing. Remote URLs, `data:` URIs and files the build
+cannot find are left alone; `assetBase` is honoured when matching `/rel`.
+
+## Alternate outputs
+
+`alternateOutputs: [md, txt]` writes a copy of the page source next to its HTML:
+`/post/` also publishes `/post.md` and `/post.txt`. Only `md` and `txt` are
+accepted. Generated and paginated pages are skipped, and a file the site already
+writes wins. Each page exposes `page.alternates` (`format`, `url`) for a layout
+that wants a "view source" link.
+
+## Versioned documentation
+
+`docsVersions: [v1, v2]` with `docsLatest: v2` lets `content/docs/<version>/…`
+hold several releases. The version directory stays in the URL. Every page below
+a configured version gets `page.version`, `page.versionPath` (the path inside
+the version), `page.latest` and `page.versions` (`code`, `url`, `active`).
+`docsLatest` defaults to the last entry of `docsVersions`.
+
 ## Metadata notes
 
 - `site.url` is used by `sitemap`, `rss`, `robots` and `llms`. When absent it is set to
@@ -161,5 +243,5 @@ that writes its own `base.jinja` includes a fragment with
 
 - URL placeholders and page fields: [content.md](content.md)
 - `paginate` behaviour: [collections.md](collections.md)
-- Plugin names: [plugins.md](plugins.md)
+- Plugin names: [plugins.md](plugins.md), including the `search` index
 - Languages, translations and switchers: [i18n.md](i18n.md)

@@ -166,6 +166,33 @@ templateEngine: minijinja
 
 Site values win. You can still override `layout` in a page's front matter.
 
+## Extend another theme
+
+A theme can build on another one instead of copying it. `theme.yaml` accepts
+`extends`, and the chain is read from the parent down to the child:
+
+```yaml
+# themes/acme-docs/theme.yaml
+extends: base          # themes/base
+```
+
+```text
+themes/base/           # layouts, includes, data, static
+themes/acme-docs/      # extends base, overrides one include
+```
+
+A file the child does not provide still resolves through its parent, and the
+oldest ancestor has the lowest priority: the child's `_includes/note.jinja`
+replaces the parent's, while a layout only the parent has is still found.
+`_data` merges per key down the chain, `static/` is copied parent first, and
+each `theme.yaml` is merged in the same order before the site's own config.
+
+A relative `extends` (`..`, `./shared`) resolves against the theme directory; a
+bare name means `themes/<name>` at the site root, and `extends: none` ends the
+chain. A cycle stops at the first repeated directory, so a mistaken graph cannot
+loop forever. `fus check` reads the same chain, so a layout inherited from a
+parent is never reported as missing.
+
 ## Authoring a theme
 
 1. Keep content out of the theme. Text belongs in `_data/i18n/<code>.yaml` and

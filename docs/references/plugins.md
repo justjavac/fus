@@ -23,7 +23,38 @@ the same "write only if changed" check.
 | `jsonfeed` | `feed.json` | JSON Feed 1.1 with urls and summaries, newest first; needs `site.url` |
 | `robots` | `robots.txt` | `Allow: /`, plus a Sitemap line when `sitemap` runs and `site.url` is set |
 | `llms` | `llms.txt`, `llms-full.txt` | Plain-text index grouped by docs/blog/pages, plus raw markdown bodies for LLM retrieval; site-relative links when `site.url` is absent |
+| `search` | `search.json` | One document per page: `url`, `title`, `description`, `lang`, `tags`, `body` |
 | `minify` | in-place | Strips redundant whitespace from generated `.html`; opt-in, because it rewrites every page's bytes |
+
+## The search index
+
+`search` writes `search.json`, a client-side index with no server or index
+format of its own:
+
+```json
+{
+  "version": 1,
+  "documents": [
+    {
+      "url": "/blog/caching/",
+      "title": "Build caching",
+      "description": "...",
+      "lang": "en",
+      "tags": ["build"],
+      "body": "raw markdown source"
+    }
+  ]
+}
+```
+
+`body` is the page source, not rendered HTML, so there is no theme chrome or
+navigation to strip and a client can tokenize it however it likes. Paginated
+listings, taxonomy pages and skipped pages are absent — they are derived output
+or duplicates. `tags` comes from the page's `tags` front matter, so a site that
+uses a different field for `taxonomies` still wants `tags` for search.
+
+The file is written through the same "write only if changed" path as every other
+plugin output, so a search client can poll it or fetch it once per page load.
 
 ## When a generator writes nothing
 

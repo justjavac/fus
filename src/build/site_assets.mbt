@@ -9,6 +9,7 @@ async fn copy_assets(
   cached_files : Json,
   new_files : Map[String, Json],
   cache_valid : Bool,
+  targets : Map[String, String],
 ) -> (Int32, Int32, Int32) {
   // A site asset replaces a same-named theme asset. Resolve that before
   // checking the cache; otherwise the theme copy can be written first and the
@@ -22,15 +23,21 @@ async fn copy_assets(
   let mut writes = 0
   for rel, asset_root in selected {
     let source = @core.join_path(asset_root, rel)
-    let target = @core.join_path(output_root, rel)
+    // A fingerprinted asset is written under its hashed name, so stale-output
+    // cleanup removes the previous hash after a change.
+    let target_rel = match targets.get(rel) {
+      Some(mapped) => mapped
+      None => rel
+    }
+    let target = @core.join_path(output_root, target_rel)
     // Hash the file's bytes, not its mtime. `touch` changes mtime without
     // changing content, which used to invalidate the asset and force a re-read
     // on every watcher event. A content hash is stable across checkouts and
     // editor save patterns, so only a real change costs work.
     let content = @fs.read_binary(source) catch { _ => continue }
-    let asset_hash = "asset:\{rel}:\{bytes_hash(content)}"
-    new_files.set(rel, @core.jstr(asset_hash))
-    let cached = match @core.get(cached_files, rel) {
+    let asset_hash = "asset:\{target_rel}:\{bytes_hash(content)}"
+    new_files.set(target_rel, @core.jstr(asset_hash))
+    let cached = match @core.get(cached_files, target_rel) {
       Json::String(s) => s
       _ => ""
     }
@@ -65,27 +72,32 @@ async fn write_embedded_assets(
   cached_files : Json,
   new_files : Map[String, Json],
   cache_valid : Bool,
+  targets : Map[String, String],
 ) -> (Int32, Int32, Int32) {
   let mut count = 0
   let mut skipped = 0
   let mut writes = 0
   for (rel, text) in files {
+    let target_rel = match targets.get(rel) {
+      Some(mapped) => mapped
+      None => rel
+    }
     // A site file of the same name was copied already and owns the manifest
     // entry; writing the built-in copy would overwrite it.
-    let claimed = match new_files.get(rel) {
+    let claimed = match new_files.get(target_rel) {
       Some(_) => true
       None => false
     }
     if claimed {
       continue
     }
-    let digest = @core.hash("builtin:\{rel}:\{text}")
-    new_files.set(rel, @core.jstr(digest))
-    let cached = match @core.get(cached_files, rel) {
+    let digest = @core.hash("builtin:\{target_rel}:\{text}")
+    new_files.set(target_rel, @core.jstr(digest))
+    let cached = match @core.get(cached_files, target_rel) {
       Json::String(s) => s
       _ => ""
     }
-    let target = @core.join_path(output_root, rel)
+    let target = @core.join_path(output_root, target_rel)
     if cache_valid && cached == digest && @fs.exists(target) {
       skipped += 1
       continue

@@ -1,0 +1,135 @@
+// Asset fingerprinting. Only CSS and JavaScript are renamed: those are the
+// files a page references directly, so rewriting the rendered HTML is enough.
+// Images and fonts keep their names because CSS `url(...)` references are not
+// rewritten here.
+
+///|
+priv struct AssetPlan {
+  targets : Map[String, String]
+  images : Map[String, ImageSize]
+}
+
+///|
+fn fingerprint_ext(rel : StringView) -> Bool {
+  let ext = @core.extname(rel).to_lower()
+  ext == ".css" || ext == ".js"
+}
+
+///|
+fn fingerprinted_name(rel : String, digest : String) -> String {
+  if !fingerprint_ext(rel) {
+    return rel
+  }
+  let ext = @core.extname(rel)
+  "\{@core.strip_ext(rel)}.\{digest}\{ext}"
+}
+
+///|
+/// Build the original -> output asset map before pages render, so HTML can be
+/// rewritten without a second pass over the output directory.
+async fn plan_assets(
+  files : Array[(String, String)],
+  embedded : Array[(String, String)],
+  cfg : @config.Config,
+) -> AssetPlan {
+  let selected : Map[String, String] = Map([])
+  for (root, rel) in files {
+    // A site asset replaces a same-named theme asset; the later entry wins.
+    selected.set(rel, root)
+  }
+  let embedded_only : Map[String, String] = Map([])
+  for (rel, text) in embedded {
+    if !selected.contains(rel) {
+      embedded_only.set(rel, text)
+    }
+  }
+  let targets : Map[String, String] = Map([])
+  let images : Map[String, ImageSize] = Map([])
+  for rel, root in selected {
+    let source = @core.join_path(root, rel)
+    let needs_bytes = cfg.asset_hash ||
+      (cfg.image_dimensions && is_image_name(rel))
+    let bytes = if needs_bytes {
+      @fs.read_binary(source) catch {
+        _ => b""
+      }
+    } else {
+      b""
+    }
+    let digest = if cfg.asset_hash { bytes_hash(bytes) } else { "" }
+    targets.set(
+      rel,
+      if digest == "" {
+        rel
+      } else {
+        fingerprinted_name(rel, digest)
+      },
+    )
+    if cfg.image_dimensions && is_image_name(rel) {
+      match image_size(bytes) {
+        Some((width, height)) => images.set(rel, ImageSize::{ width, height, })
+        None => ()
+      }
+    }
+  }
+  for rel, text in embedded_only {
+    let digest = if cfg.asset_hash { @core.hash(text) } else { "" }
+    targets.set(
+      rel,
+      if digest == "" {
+        rel
+      } else {
+        fingerprinted_name(rel, digest)
+      },
+    )
+  }
+  AssetPlan::{ targets, images, }
+}
+
+///|
+fn AssetPlan::image_entries(self : AssetPlan) -> Array[(String, ImageSize)] {
+  let result : Array[(String, ImageSize)] = []
+  for rel, size in self.images {
+    result.push((rel, size))
+  }
+  result.sort_by(fn(a, b) {
+    let (left, _) = a
+    let (right, _) = b
+    @core.compare_lex(left, right)
+  })
+  result
+}
+
+///|
+/// Rewrite root-relative CSS/JS links in a rendered page. `assetBase` prefixes
+/// (`/sub/style.css`) still contain `/style.css`, so one replacement covers both
+/// absolute and base-prefixed URLs.
+fn AssetPlan::entries(self : AssetPlan) -> Array[(String, String)] {
+  let result : Array[(String, String)] = []
+  for rel, target in self.targets {
+    result.push((rel, target))
+  }
+  result.sort_by(fn(a, b) {
+    let (left, _) = a
+    let (right, _) = b
+    let by_len = right.length() - left.length()
+    if by_len != 0 {
+      by_len
+    } else {
+      @core.compare_lex(left, right)
+    }
+  })
+  result
+}
+
+///|
+fn rewrite_asset_urls(text : String, plan : AssetPlan) -> String {
+  let mut result = text
+  for (rel, target) in plan.entries() {
+    if rel == target {
+      continue
+    }
+    result = result.replace_all(old="/\{rel}", new="/\{target}")
+  }
+  result
+}

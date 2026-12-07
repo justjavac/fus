@@ -52,6 +52,12 @@ every common key explicitly so the table below has a reference point.
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | Extensions treated as pages |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | Prefixes skipped while scanning |
 | `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | Generators to run; `[]` turns them all off, `minify` is opt-in |
+| `taxonomies` | array | `[]` | Front-matter list fields that produce term and index pages |
+| `assetHash` | bool | `false` | Rename CSS and JavaScript to `name.<hash>.ext` and rewrite the links |
+| `imageDimensions` | bool | `false` | Add `width`/`height` to local `<img>` tags, read from the image header |
+| `alternateOutputs` | array | `[]` | Extra representations written next to each page: `md`, `txt` |
+| `docsVersions` | array | `[]` | Version directories under `docs/` for a version switcher |
+| `docsLatest` | string | `""` | Version the switcher marks current; defaults to the last entry |
 | `i18n` | map | — | Languages of a multi-language site |
 
 ## Order of precedence
@@ -95,12 +101,129 @@ All of them run by default except `minify`, so `plugins` narrows that set;
 | `jsonfeed` | `feed.json` (JSON Feed 1.1) |
 | `robots` | `robots.txt`; the sitemap line is added when `sitemap` runs and `site.url` is set |
 | `llms` | `llms.txt` (plain-text index) and `llms-full.txt` (raw page bodies) |
+| `search` | `search.json`, one document per page: `url`, `title`, `description`, `lang`, `tags`, `body` |
 | `minify` | Collapse whitespace in `.html`, leaving `<pre>` intact; opt-in, because it rewrites every page |
 
 Two situations write nothing, and both are reported. A file the site already
 publishes under the same name wins — `static/robots.txt` is served as written
 and the `robots` plugin is skipped. And without `site.url`, `sitemap`, `rss` and
 `jsonfeed` are skipped, because they are built from absolute links.
+
+## Taxonomies
+
+`taxonomies` names the front-matter fields that behave as tags. For each name,
+`fus build` derives pages from the pages that carry it:
+
+| Output | From |
+| --- | --- |
+| `/<name>/` | index of every term, with a count |
+| `/<name>/<term>/` | every page filed under one term |
+| `/<lang>/<name>/…` | the same two, under a language prefix |
+
+```yaml
+taxonomies: [tags, categories]
+```
+
+```yaml
+---
+title: Build caching
+tags: [moonbit, build]
+---
+```
+
+A value may be a single string or a list, and the label keeps its original
+spelling while the URL uses the slug (`MoonBit 0.6` → `/tags/moonbit-0-6/`).
+Generated pages are ordinary pages in every other respect: they take the site
+layout, appear in the page count, and are cached like any other. Each page also
+gets `page.taxonomies`, a map from taxonomy name to the terms it carries:
+
+```jinja
+{% for term in page.taxonomies.tags %}
+  <a href="{{ page.base | safe }}{{ term.url | safe }}">{{ term.label }}</a>
+{% endfor %}
+```
+
+The default is `[]`, so nothing is generated unless the site asks for it.
+
+## Fingerprinted assets
+
+```yaml
+assetHash: true
+```
+
+With `assetHash` on, every `.css` and `.js` file under `static/` is written as
+`name.<hash>.ext`, where the hash is the first eight characters of the file's
+content hash, and every `/<path>` reference to it in the rendered HTML is
+rewritten to match. Long-lived cache headers then become safe: a changed file
+gets a new name, an unchanged one keeps its URL.
+
+Other file types are copied unchanged — their names are usually part of their
+meaning (`favicon.ico`, `CNAME`) or are resolved by a loader the build does not
+see. Off by default, because it changes every output path.
+
+## Image dimensions
+
+```yaml
+imageDimensions: true
+```
+
+Local `<img>` tags get intrinsic `width` and `height` attributes read from the
+image header, which reserves the space before the file loads and keeps the page
+from jumping. PNG, JPEG, GIF, WebP and BMP are read; no codec is involved, so the
+build stays a single native binary and no image is decoded. Remote URLs
+(`https://…`), `data:` URIs and files the build cannot find are left untouched.
+
+## Alternate outputs
+
+```yaml
+alternateOutputs: [md, txt]
+```
+
+Pages get a plain-text and/or Markdown copy next to their HTML:
+`/blog/post/` also publishes `/blog/post.md` and `/blog/post.txt`. The copy is
+the page source as written, so an LLM or a `curl` gets prose instead of theme
+chrome. Only `md` and `txt` are accepted; anything else is ignored.
+
+Each page exposes the links, so a layout can offer "view source":
+
+```jinja
+{% for alt in page.alternates %}
+  <a href="{{ page.root | safe }}{{ alt.url | safe }}">{{ alt.format }}</a>
+{% endfor %}
+```
+
+Generated and paginated pages are skipped: a term page has no source to copy.
+
+## Versioned documentation
+
+```yaml
+docsVersions: [v1, v2]
+docsLatest: v2
+```
+
+A docs tree can keep several releases side by side under
+`content/docs/<version>/…`. The version directory is part of the URL, exactly as
+it is on disk: `content/docs/v2/guide.md` becomes `/docs/v2/guide/`.
+
+Each docs page then carries the switch data:
+
+| Field | Value |
+| --- | --- |
+| `page.version` | the version this page belongs to (`v2`) |
+| `page.versionPath` | the path below the version (`guide`) |
+| `page.latest` | whether this is the latest version |
+| `page.versions` | every version, with `code`, `url`, `active` |
+
+```jinja
+{% for v in page.versions %}
+  <a href="{{ page.root | safe }}{{ v.url | safe }}"
+     {% if v.active %}aria-current="true"{% endif %}>{{ v.code }}</a>
+{% endfor %}
+```
+
+`docsLatest` defaults to the last entry of `docsVersions`. A page outside
+`docs/`, or below a directory that is not in the list, gets no version fields.
+
 
 ## Language settings
 
