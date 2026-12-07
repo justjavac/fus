@@ -67,6 +67,8 @@ pub struct TemplateEnv {
   default_engine : EngineKind
   sources : Map[String, String]
   kinds : Map[String, String]
+  filters : Map[String, FilterFn]
+  filter_hooks : Array[(String) -> Unit]
 }
 
 ///|
@@ -81,14 +83,18 @@ pub fn TemplateEnv::new() -> TemplateEnv {
 /// Both built-in engines are always registered, so `.liquid` files keep working
 /// even when Jinja is the default.
 pub fn TemplateEnv::with_engine(kind : EngineKind) -> TemplateEnv {
+  let filters = builtin_filters()
+  let filter_hooks : Array[(String) -> Unit] = []
   let env = TemplateEnv::{
     engines: [],
     default_engine: kind,
     sources: Map([]),
     kinds: Map([]),
+    filters,
+    filter_hooks,
   }
-  env.register(jinja_engine())
-  env.register(liquid_engine())
+  env.register(jinja_engine(filters, filter_hooks))
+  env.register(liquid_engine(filters))
   env
 }
 
@@ -99,6 +105,48 @@ pub fn TemplateEnv::register(
   engine : TemplateEngine,
 ) -> Unit {
   self.engines.push(engine)
+}
+
+///|
+/// Register a site filter with both built-in engines.
+///
+/// The function receives the piped value followed by any filter arguments and
+/// returns a Json value. Registering an existing name replaces it. Custom
+/// filters are HTML-escaped by Jinja; return `safe_html` content only for
+/// already-sanitised HTML.
+pub fn TemplateEnv::register_filter(
+  self : TemplateEnv,
+  name : StringView,
+  filter : FilterFn,
+) -> Unit {
+  let key = name.to_owned()
+  self.filters.set(key, filter)
+  for hook in self.filter_hooks {
+    hook(key)
+  }
+}
+
+///|
+/// Names of the registered site filters, sorted.
+
+///|
+/// Free-function form of `TemplateEnv::register_filter`, for facades.
+pub fn register_filter(
+  env : TemplateEnv,
+  name : StringView,
+  filter : FilterFn,
+) -> Unit {
+  env.register_filter(name, filter)
+}
+
+///|
+pub fn TemplateEnv::filter_names(self : TemplateEnv) -> Array[String] {
+  let names : Array[String] = []
+  for name, _ in self.filters {
+    names.push(name)
+  }
+  names.sort_by(fn(a, b) { @core.compare_lex(a, b) })
+  names
 }
 
 ///|
@@ -244,8 +292,10 @@ fn render_liquid(
   ctx : Json,
   templates : Map[String, String],
   body_html : String?,
+  filters : Map[String, FilterFn],
 ) -> String {
-  let template = match @liquid.compile(source) {
+  let (rewritten, plans) = rewrite_liquid_filters(source, filters)
+  let template = match @liquid.compile(rewritten) {
     Ok(t) => t
     Err(diags) => return "<!-- liquid error: \{liquid_errors(diags)} -->"
   }
@@ -267,9 +317,49 @@ fn render_liquid(
   for name, text in templates {
     context.register_template(name, text)
   }
+  // Liquid 0.2.0 has no custom-filter hook. Each registered filter was
+  // rewritten into a placeholder; evaluate it here and publish the value as a
+  // context variable before rendering the main template.
+  for plan in plans {
+    let piped = liquid_filter_value(plan.prefix, context)
+    let args : Array[Json] = [piped]
+    for arg in plan.args {
+      args.push(arg)
+    }
+    let result = match filters.get(plan.name) {
+      Some(filter) => filter(args)
+      None => @json.Json::null()
+    }
+    context.set(plan.key, @liquid.string_value(@core.as_str(result)))
+  }
   match template.render(context) {
     Ok(html) => html
     Err(diags) => "<!-- liquid error: \{liquid_errors(diags)} -->"
+  }
+}
+
+// Evaluate the left side of a site filter as a Liquid expression. A bare
+// variable keeps its type (needed by `json`); anything else is rendered to
+// text first.
+
+///|
+fn liquid_filter_value(
+  prefix : String,
+  context : @liquid.LiquidContext,
+) -> Json {
+  match context.get(prefix) {
+    Some(value) => liquid_to_json(value)
+    None => {
+      let expression = "{{ \{prefix} }}"
+      match @liquid.compile(expression) {
+        Ok(t) =>
+          match t.render(context) {
+            Ok(text) => @core.jstr(text)
+            Err(_) => @core.jstr("")
+          }
+        Err(_) => @core.jstr("")
+      }
+    }
   }
 }
 
@@ -278,6 +368,29 @@ fn render_liquid(
 ///|
 fn liquid_errors(diags : Array[@liquid.Diagnostic]) -> String {
   diags.map(fn(d) { d.to_json().stringify() }).join("; ")
+}
+
+// Convert a Liquid value back to plain Json. `LiquidValue::to_json` encodes
+// the enum tag, so filters need this explicit conversion instead.
+
+///|
+fn liquid_to_json(value : @liquid.LiquidValue) -> Json {
+  match value {
+    @liquid.LiquidValue::String(s) => @core.jstr(s)
+    @liquid.LiquidValue::Number(n) => @core.jnum(n)
+    @liquid.LiquidValue::Float(n) => @core.jnum(n)
+    @liquid.LiquidValue::Bool(b) => @core.jbool(b)
+    @liquid.LiquidValue::Array(items) =>
+      @core.jarr(items.map(fn(item) { liquid_to_json(item) }))
+    @liquid.LiquidValue::Object(map) => {
+      let entries : Array[(String, Json)] = []
+      for key, item in map {
+        entries.push((key, liquid_to_json(item)))
+      }
+      @core.jobj(entries)
+    }
+    @liquid.LiquidValue::Null => @json.Json::null()
+  }
 }
 
 // Convert the pipeline's JSON tree into a Liquid value.

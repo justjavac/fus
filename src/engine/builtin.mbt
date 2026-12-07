@@ -12,13 +12,19 @@
 // Markdown.
 
 ///|
-fn jinja_engine() -> TemplateEngine {
+fn jinja_engine(
+  filters : Map[String, FilterFn],
+  hooks : Array[(String) -> Unit],
+) -> TemplateEngine {
   let jinja = @minijinja.Environment::new()
   jinja.set_auto_escape_callback(fn(_name) { @minijinja.Html })
   jinja.set_undefined_behavior(@minijinja.Chainable)
   jinja.set_trim_blocks(true)
   jinja.set_lstrip_blocks(true)
-  register_builtin_filters(jinja)
+  for name, _ in filters {
+    register_jinja_filter(jinja, name, filters)
+  }
+  hooks.push(fn(name : String) { register_jinja_filter(jinja, name, filters) })
   let add_template = fn(name : String, source : String) -> Unit {
     jinja.add_template(name, source) catch {
       _ => ()
@@ -67,13 +73,13 @@ fn jinja_engine() -> TemplateEngine {
 // templates because Liquid resolves `{% include %}` through the render context.
 
 ///|
-fn liquid_engine() -> TemplateEngine {
+fn liquid_engine(filters : Map[String, FilterFn]) -> TemplateEngine {
   let templates : Map[String, String] = Map([])
   let add_template = fn(name : String, source : String) -> Unit {
     templates.set(name, source)
   }
   let render_str = fn(source : String, ctx : Json) -> String {
-    render_liquid(source, ctx, templates, None)
+    render_liquid(source, ctx, templates, None, filters)
   }
   let render_named = fn(
     _name : String,
@@ -82,7 +88,7 @@ fn liquid_engine() -> TemplateEngine {
     body : String?,
   ) -> String {
     let (_front, template) = @formats.split_front_matter(source)
-    render_liquid(template, ctx, templates, body)
+    render_liquid(template, ctx, templates, body, filters)
   }
   TemplateEngine::{
     name: "liquid",

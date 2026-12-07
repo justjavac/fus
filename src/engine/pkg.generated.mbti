@@ -2,11 +2,18 @@
 package "justjavac/fus/engine"
 
 import {
+  "bobzhang/minijinja",
   "moonbitlang/core/json",
 }
 
 // Values
+pub fn builtin_filters() -> Map[String, (Array[@json.Json]) -> @json.Json]
+
 pub fn engine_kind(StringView) -> EngineKind
+
+pub fn register_filter(TemplateEnv, StringView, (Array[@json.Json]) -> @json.Json) -> Unit
+
+pub fn register_jinja_filter(@minijinja.Environment, String, Map[String, (Array[@json.Json]) -> @json.Json]) -> Unit
 
 pub fn render_layout(StringView, @json.Json, StringView, TemplateEnv) -> String
 
@@ -15,6 +22,8 @@ pub fn render_source(StringView, @json.Json, TemplateEnv) -> String
 pub fn render_source_of(StringView, StringView, @json.Json, TemplateEnv) -> String
 
 pub fn render_template(StringView, @json.Json, TemplateEnv) -> String
+
+pub fn rewrite_liquid_filters(StringView, Map[String, (Array[@json.Json]) -> @json.Json]) -> (String, Array[LiquidFilterPlan])
 
 pub fn safe_html(StringView) -> @json.Json
 
@@ -25,6 +34,13 @@ pub fn safe_html(StringView) -> @json.Json
 pub enum EngineKind {
   MiniJinja
   Liquid
+}
+
+pub struct LiquidFilterPlan {
+  key : String
+  name : String
+  prefix : String
+  args : Array[@json.Json]
 }
 
 pub struct TemplateEngine {
@@ -41,14 +57,19 @@ pub struct TemplateEnv {
   default_engine : EngineKind
   sources : Map[String, String]
   kinds : Map[String, String]
+  filters : Map[String, (Array[@json.Json]) -> @json.Json]
+  filter_hooks : Array[(String) -> Unit]
 }
 pub fn TemplateEnv::add(Self, StringView, StringView) -> Unit
 pub fn TemplateEnv::add_with(Self, StringView, StringView, StringView) -> Unit
 pub fn TemplateEnv::engine_names(Self) -> Array[String]
+pub fn TemplateEnv::filter_names(Self) -> Array[String]
 pub fn TemplateEnv::new() -> Self
 pub fn TemplateEnv::register(Self, TemplateEngine) -> Unit
+pub fn TemplateEnv::register_filter(Self, StringView, (Array[@json.Json]) -> @json.Json) -> Unit
 pub fn TemplateEnv::with_engine(EngineKind) -> Self
 
 // Type aliases
+pub type FilterFn = (Array[@json.Json]) -> @json.Json
 
 // Traits

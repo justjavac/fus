@@ -70,7 +70,8 @@ Jinja filters come from minijinja, which implements the standard set: `upper`,
 `abs`, `int`, `float`, `string`, `tojson`, `urlencode`, `indent`, `slice`,
 `batch`, `escape`, `safe` and more.
 
-Fus adds six site-specific filters:
+Fus adds six site-specific filters. They work in both Jinja and Liquid; Liquid
+uses `:` for filter arguments (`{{ d | date: "long" }}`).
 
 | Filter | Effect |
 | --- | --- |
@@ -134,6 +135,7 @@ filters. Only the differences matter in practice:
 | Assignment | `{% set x = 1 %}` | `{% assign x = 1 %}` |
 | Include | `{% include "x" %}` | `{% include "x" %}` |
 | Default value | `{{ x \| default(y) }}` | `{{ x \| default: y }}` |
+| Site filters | `{{ d \| date("long") }}` | `{{ d \| date: "long" }}` |
 
 Liquid does not escape output; values are inserted verbatim.
 

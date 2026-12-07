@@ -100,9 +100,11 @@ pub using @highlight {highlight_code, highlight_html}
 /// Template engines.
 pub using @engine {
   type EngineKind,
+  type FilterFn,
   type TemplateEngine,
   type TemplateEnv,
   engine_kind,
+  register_filter,
   render_source,
   render_source_of,
   render_template,

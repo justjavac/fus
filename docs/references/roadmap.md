@@ -225,14 +225,6 @@ The current supported surface is in [formats.md](formats.md).
 
 ## P1 — template engine
 
-- **Liquid lacks the site filters.** `slugify`, `date`, `markdown`, `url`,
-  `truncate` and `json` are registered on the Jinja environment only. A Liquid
-  layout cannot format a date today. Needs a filter-registration hook in the
-  Liquid adapter, or a documented split of responsibilities.
-- **No public filter API.** The six filters are compiled into the Jinja engine
-  constructor; a site with its own formatter has no way to add one.
-  `TemplateEnv::register_filter(name, fn)` is the missing hook, and it is what a
-  custom engine cannot work around because filters belong to the engine.
 - **Liquid recompiles on every render.** Jinja caches compiled templates in
   `Environment`; the Liquid path calls `@liquid.compile` per page. Cache by
   template name.
