@@ -9,6 +9,7 @@ import {
   "justjavac/fus/content",
   "justjavac/fus/engine",
   "justjavac/fus/formats",
+  "justjavac/fus/markdown",
   "moonbitlang/core/json",
 }
 
@@ -167,6 +168,8 @@ pub async fn read_text_or(StringView, String) -> String
 
 pub fn register_filter(@engine.TemplateEnv, StringView, (Array[@json.Json]) -> @json.Json) -> Unit
 
+pub fn register_shortcode(@engine.TemplateEnv, StringView, (Map[String, String], String) -> String) -> Unit
+
 pub fn render_body(String, StringView, @json.Json, @engine.TemplateEnv, @content.ContentRegistry) -> String
 
 pub fn render_builtin(StringView, @json.Json, String, (StringView) -> String) -> (String, String)?
@@ -175,11 +178,15 @@ pub fn render_layout(StringView, @json.Json, StringView, @engine.TemplateEnv) ->
 
 pub fn render_markdown(StringView) -> String
 
+pub fn render_markdown_with(StringView, @markdown.ShortcodeRegistry, Int32) -> @markdown.MarkdownOutput
+
 pub fn render_source(StringView, @json.Json, @engine.TemplateEnv) -> String
 
 pub fn render_source_of(StringView, StringView, @json.Json, @engine.TemplateEnv) -> String
 
 pub fn render_template(StringView, @json.Json, @engine.TemplateEnv) -> String
+
+pub fn render_toc(Array[@markdown.TocEntry], Int32) -> String
 
 pub async fn resolve_config_path(String, String?) -> String
 
@@ -272,16 +279,24 @@ pub using @formats {type FormatRegistry}
 
 pub using @check {type IssueLevel}
 
+pub using @markdown {type MarkdownOutput}
+
 pub using @cli {type Outcome}
 
 pub using @build {type Page}
 
 pub using @build {type PageShell}
 
+pub type ShortcodeFn = (Map[String, String], String) -> String
+
+pub using @markdown {type ShortcodeRegistry}
+
 pub using @engine {type TemplateEngine}
 
 pub using @engine {type TemplateEnv}
 
 pub using @build {type ThemeSource}
+
+pub using @markdown {type TocEntry}
 
 // Traits

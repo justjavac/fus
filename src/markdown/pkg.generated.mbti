@@ -2,12 +2,37 @@
 package "justjavac/fus/markdown"
 
 // Values
+pub fn expand_footnotes(StringView) -> (String, String)
+
 pub fn render_markdown(StringView) -> String
+
+pub fn render_markdown_with(StringView, ShortcodeRegistry, Int32) -> MarkdownOutput
+
+pub fn render_toc(Array[TocEntry], Int32) -> String
 
 // Errors
 
 // Types and methods
+pub struct MarkdownOutput {
+  html : String
+  toc : Array[TocEntry]
+}
+
+pub struct ShortcodeRegistry {
+  shortcodes : Map[String, (Map[String, String], String) -> String]
+}
+pub fn ShortcodeRegistry::builtin() -> Self
+pub fn ShortcodeRegistry::expand(Self, StringView) -> String
+pub fn ShortcodeRegistry::new() -> Self
+pub fn ShortcodeRegistry::register(Self, StringView, (Map[String, String], String) -> String) -> Unit
+
+pub struct TocEntry {
+  level : Int32
+  id : String
+  text : String
+}
 
 // Type aliases
+pub type ShortcodeFn = (Map[String, String], String) -> String
 
 // Traits

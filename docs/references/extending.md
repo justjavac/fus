@@ -125,6 +125,28 @@ The built-in filters (`slugify`, `date`, `markdown`, `url`, `truncate`,
 `json`) are registered the same way, so both engines share their output.
 Custom filters are HTML-escaped by Jinja; Liquid never escapes output.
 
+## Adding a shortcode
+
+A shortcode is called from a page body as `{{< name key="value" >}}`, optionally
+with a Markdown body between `{{< name >}}` and `{{< /name >}}`. Calls are
+expanded before templating, outside code fences, inline code and `{% raw %}`
+blocks. The function receives the attributes and the body, and returns HTML:
+
+```moonbit
+let env = @fus.TemplateEnv::new()
+
+@fus.register_shortcode(env, "version", fn(_attrs, _body) {
+  @fus.safe_html("<span class=\"version\">0.1.10</span>")
+})
+```
+
+Registering an existing name replaces the built-in. Unknown shortcodes are left
+in the source, so a typo is visible instead of silently disappearing. The
+built-ins are `toc`, `note`, `warning`, `tip`, `figure` and `details`.
+
+For a one-off render outside a site build, pass a `ShortcodeRegistry` to
+`@fus.render_markdown_with` instead of registering on an environment.
+
 ## Wiring a custom build
 
 `build_site` uses the built-in registries. `build_site_with` takes yours:

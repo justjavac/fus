@@ -20,6 +20,33 @@ doc: markdown
 
 重复标题会加数字后缀，和主流静态站点生成器一致：`intro`、`intro-2`、`intro-3`。
 
+## 脚注、短代码与目录
+
+脚注用 `[^label]` 引用，定义独占一行。Fus 按首次出现的顺序编号，添加返回链接，
+并把注释放到正文末尾：
+
+```markdown
+Fus 很小[^size]，也很快[^speed]。
+
+[^size]: 只有一个原生可执行文件。
+[^speed]: 增量构建会缓存未变化的页面。
+```
+
+短代码在模板引擎之前展开，因此它的定界符不会被误读为模板表达式。内置短代码
+有 `toc`、`note`、`warning`、`tip`、`figure` 和 `details`：
+
+{% raw %}
+```text
+{{< toc >}}
+{{< note >}}这里可以是 **Markdown** 正文。{{< /note >}}
+{{< figure src="logo.png" alt="Logo" caption="站点标志" >}}
+```
+{% endraw %}
+
+`toc` 短代码根据页面标题生成导航列表，链接与标题锚点使用相同的 id。嵌入者可以用
+`TemplateEnv::register_shortcode` 注册更多短代码。围栏代码、行内代码和 raw 块中
+的内容会原样保留，所以本页才能展示这些语法本身。
+
 ## 代码高亮
 
 只要围栏写了语言标签，Fus 就会把代码切成 `hl-*` 片段——没有 JS，没有内联颜色，

@@ -22,6 +22,35 @@ because page bodies are trusted content.
 Duplicate headings get a numeric suffix, the way most static site generators do
 it: `intro`, `intro-2`, `intro-3`.
 
+## Footnotes, shortcodes and TOC
+
+Footnotes use a `[^label]` reference and a definition on its own line. Fus
+numbers them by first use, adds backlinks, and collects the notes at the end:
+
+```markdown
+Fus is small[^size], and fast[^speed].
+
+[^size]: One native executable.
+[^speed]: Incremental builds cache unchanged pages.
+```
+
+Shortcodes are expanded before the template engine, so their delimiters are
+never misread as template expressions. The built-ins are `toc`, `note`,
+`warning`, `tip`, `figure` and `details`:
+
+{% raw %}
+```text
+{{< toc >}}
+{{< note >}}A **Markdown** body.{{< /note >}}
+{{< figure src="logo.png" alt="Logo" caption="The logo" >}}
+```
+{% endraw %}
+
+The `toc` shortcode builds a navigation list from the page headings, using the
+same ids as their anchors. Embedders can register more with
+`TemplateEnv::register_shortcode`. Examples inside code fences, inline code or
+raw blocks stay untouched, so this page can show the syntax itself.
+
 ## Code highlighting
 
 A fence tag is all it takes. Fus tokenizes the block and emits `hl-*` classes —

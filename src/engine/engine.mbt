@@ -69,6 +69,7 @@ pub struct TemplateEnv {
   kinds : Map[String, String]
   filters : Map[String, FilterFn]
   filter_hooks : Array[(String) -> Unit]
+  shortcodes : @markdown.ShortcodeRegistry
 }
 
 ///|
@@ -92,6 +93,7 @@ pub fn TemplateEnv::with_engine(kind : EngineKind) -> TemplateEnv {
     kinds: Map([]),
     filters,
     filter_hooks,
+    shortcodes: @markdown.ShortcodeRegistry::builtin(),
   }
   env.register(jinja_engine(filters, filter_hooks))
   env.register(liquid_engine(filters))
@@ -147,6 +149,37 @@ pub fn TemplateEnv::filter_names(self : TemplateEnv) -> Array[String] {
   }
   names.sort_by(fn(a, b) { @core.compare_lex(a, b) })
   names
+}
+
+///|
+/// The registry used to expand shortcodes in page bodies.
+pub fn TemplateEnv::shortcodes(
+  self : TemplateEnv,
+) -> @markdown.ShortcodeRegistry {
+  self.shortcodes
+}
+
+///|
+/// Add or replace a shortcode before templates render a page.
+///
+/// The function receives attributes and an optional Markdown body and returns
+/// trusted HTML. Built-in shortcodes are available by default.
+pub fn TemplateEnv::register_shortcode(
+  self : TemplateEnv,
+  name : StringView,
+  shortcode : @markdown.ShortcodeFn,
+) -> Unit {
+  self.shortcodes.register(name, shortcode)
+}
+
+///|
+/// Free-function form of `TemplateEnv::register_shortcode`, for facades.
+pub fn register_shortcode(
+  env : TemplateEnv,
+  name : StringView,
+  shortcode : @markdown.ShortcodeFn,
+) -> Unit {
+  env.register_shortcode(name, shortcode)
 }
 
 ///|

@@ -137,6 +137,9 @@ pub fn render_body(
   env : @engine.TemplateEnv,
   registry : ContentRegistry,
 ) -> String {
-  let templated = @engine.render_source_of(body, src, ctx, env)
+  // Shortcodes use `{{< ... >}}`, which a template engine would read as an
+  // expression. Expand them while the body is still plain text.
+  let source = env.shortcodes().expand(body)
+  let templated = @engine.render_source_of(source, src, ctx, env)
   registry.render(src, templated)
 }
