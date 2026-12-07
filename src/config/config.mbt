@@ -35,6 +35,20 @@ pub struct Config {
   permalink : String
   default_layout : String
   paginate_size : Int32
+  /// Front-matter fields that produce taxonomy index and term pages.
+  taxonomies : Array[String]
+  /// Rename CSS and JavaScript assets to include a content hash.
+  asset_hash : Bool
+  /// Add intrinsic width/height to local `<img>` tags when the image header
+  /// can be read without a codec dependency.
+  image_dimensions : Bool
+  /// Additional source representations written next to the HTML page, such as
+  /// `md` or `txt`. Empty by default.
+  alternate_outputs : Array[String]
+  /// Version directory names under `docs/`, such as `v1` and `v2`.
+  docs_versions : Array[String]
+  /// The version `docsLatest` links should prefer, or empty for the last entry.
+  docs_latest : String
   plugins : Array[String]
   /// Whether the site wrote a `plugins` key. The default set runs everywhere,
   /// but a skip caused by a missing `site.url` is only worth a warning when the
@@ -50,6 +64,9 @@ pub struct Config {
   /// because a name resolves to a directory on disk *or* to the built-in theme;
   /// `""` means the site opted out.
   theme_name : String
+  /// Absolute theme directories from the root parent to the active child.
+  /// Empty for `theme: none` and for the built-in theme.
+  theme_roots : Array[String]
   site_data : Json
   globals : Json
   raw : Json
@@ -163,6 +180,66 @@ async fn theme_config(path : String, formats : @formats.FormatRegistry) -> Json 
     }
   }
   Json::object(Map([]))
+}
+
+// A parent written as `..` or a path is relative to the child theme; a bare
+// name means `themes/<name>` at the site root.
+
+///|
+fn theme_parent_dir(current : String, parent : StringView) -> String {
+  let text = @core.trim(parent)
+  if text == "" || text == "none" {
+    ""
+  } else if text.has_prefix(".") ||
+    text.has_prefix("/") ||
+    text.find("/") != None {
+    @core.collapse_dots(@core.normalize_slashes(@core.join_path(current, text)))
+  } else {
+    "themes/\{text}"
+  }
+}
+
+// Resolve `extends` recursively, parent first. Cycles stop at the first path
+// already seen, so a mistaken theme graph cannot loop forever.
+
+///|
+async fn theme_chain(
+  root : String,
+  current : String,
+  formats : @formats.FormatRegistry,
+  seen : Map[String, Bool],
+) -> Array[String] {
+  if current == "" || seen.contains(current) {
+    return []
+  }
+  seen.set(current, true)
+  let absolute = @core.join_path(root, current)
+  // `theme: fus` normalises to `themes/fus` even when nothing is there, because
+  // that name also selects the built-in theme. A path that does not exist
+  // contributes nothing, so the chain stays empty for the built-in theme.
+  let exists = @fs.exists(absolute) catch { _ => false }
+  if !exists {
+    return []
+  }
+  let config = theme_config(absolute, formats)
+  let parent = theme_parent_dir(
+    current,
+    string_value(@core.get(config, "extends"), ""),
+  )
+  let parent_exists = if parent == "" {
+    false
+  } else {
+    @fs.exists(@core.join_path(root, parent)) catch {
+      _ => false
+    }
+  }
+  let result = if parent == "" || seen.contains(parent) || !parent_exists {
+    []
+  } else {
+    theme_chain(root, parent, formats, seen)
+  }
+  result.push(absolute)
+  result
 }
 
 // Read the `i18n` block into (default language, language list).
@@ -296,15 +373,14 @@ pub async fn load_config_with(
   // out and keeps the old "render the body only" behaviour.
   let theme_name = theme_value(@core.get(site_raw, "theme"))
   let theme_dir = theme_directory(theme_name)
-  let theme_path = if theme_dir == "" {
-    ""
+  let theme_roots = if theme_dir == "" {
+    []
   } else {
-    @core.join_path(root, theme_dir)
+    theme_chain(root, theme_dir, formats, Map([]))
   }
-  let theme_raw = if theme_path == "" {
-    Json::object(Map([]))
-  } else {
-    theme_config(theme_path, formats)
+  let mut theme_raw = Json::object(Map([]))
+  for path in theme_roots {
+    theme_raw = @core.merge(theme_raw, theme_config(path, formats))
   }
   let raw = @core.merge(theme_raw, site_raw)
   // `content` is the default because every other directory in a site —
@@ -427,6 +503,12 @@ pub async fn load_config_with(
     permalink: string_value(@core.get(raw, "permalink"), "/:path/"),
     default_layout: string_value(@core.get(raw, "layout"), ""),
     paginate_size: @core.as_int(@core.get(raw, "paginate")),
+    taxonomies: string_list(@core.get(raw, "taxonomies"), []),
+    asset_hash: @core.truthy(@core.get(raw, "assetHash")),
+    image_dimensions: @core.truthy(@core.get(raw, "imageDimensions")),
+    alternate_outputs: string_list(@core.get(raw, "alternateOutputs"), []),
+    docs_versions: string_list(@core.get(raw, "docsVersions"), []),
+    docs_latest: string_value(@core.get(raw, "docsLatest"), ""),
     plugins: string_list(@core.get(raw, "plugins"), default_plugins()),
     plugins_set: match @core.get(raw, "plugins") {
       Json::Null => false
@@ -437,6 +519,7 @@ pub async fn load_config_with(
     base_path,
     theme: theme_dir,
     theme_name,
+    theme_roots,
     site_data,
     globals,
     raw,

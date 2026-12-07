@@ -33,6 +33,12 @@ pub struct Config {
   permalink : String
   default_layout : String
   paginate_size : Int32
+  taxonomies : Array[String]
+  asset_hash : Bool
+  image_dimensions : Bool
+  alternate_outputs : Array[String]
+  docs_versions : Array[String]
+  docs_latest : String
   plugins : Array[String]
   plugins_set : Bool
   default_lang : String
@@ -40,6 +46,7 @@ pub struct Config {
   base_path : String
   theme : String
   theme_name : String
+  theme_roots : Array[String]
   site_data : @json.Json
   globals : @json.Json
   raw : @json.Json

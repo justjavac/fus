@@ -162,6 +162,32 @@ templateEngine: minijinja
 
 サイト側の値が勝ちます。ページの front matter で `layout` を上書きすることもできます。
 
+## 別のテーマを継承する
+
+テーマはコピーせずに別のテーマの上に作れます。`theme.yaml` の `extends` を使い、鎖は
+親から子へと読みます。
+
+```yaml
+# themes/acme-docs/theme.yaml
+extends: base          # themes/base
+```
+
+```text
+themes/base/           # レイアウト、include、データ、静的アセット
+themes/acme-docs/      # base を継承し、1 つの include だけ上書き
+```
+
+子が持たないファイルは親から解決され、最も上の祖先の優先度が最も低くなります。
+子の `_includes/note.jinja` は親のものを置き換え、親だけが持つレイアウトも見つかります。
+`_data` は鎖に沿ってキーごとにマージされ、`static/` は親から順にコピーされます。
+各 `theme.yaml` も同じ順で、サイト自身の設定より先にマージされます。
+
+相対パスの `extends`（`..`、`./shared`）はテーマのディレクトリを基準に解決されます。
+名前だけならサイトルートの `themes/<name>`、`extends: none` で鎖は終わります。循環は
+最初に重複したディレクトリで止まるので、間違った依存グラフが無限に再帰することは
+ありません。`fus check` も同じ鎖を読むので、親から継承したレイアウトが見つからないと
+報告されることはありません。
+
 ## テーマを書く
 
 1. コンテンツはテーマに入れない。文言は `_data/i18n/<code>.yaml` に置き、`strings.*`

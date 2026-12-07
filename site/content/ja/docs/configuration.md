@@ -52,6 +52,12 @@ plugins: [sitemap, robots]
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | ページとして扱う拡張子 |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | 走査時に飛ばす接頭辞 |
 | `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | 実行する生成器。`[]` ですべて停止、`minify` は明示的に有効化 |
+| `taxonomies` | array | `[]` | タグとして扱う front matter のフィールド。用語ページと索引ページを生成する |
+| `assetHash` | bool | `false` | CSS/JS を `name.<hash>.ext` に改名し、参照も書き換える |
+| `imageDimensions` | bool | `false` | 画像ヘッダーから幅と高さを読み、ローカルの `<img>` に付ける |
+| `alternateOutputs` | array | `[]` | ページの隣に書き出す別表現: `md`、`txt` |
+| `docsVersions` | array | `[]` | `docs/` 配下のバージョンディレクトリ。切り替え UI 用 |
+| `docsLatest` | string | `""` | 切り替え UI が最新として示すバージョン。既定は一覧の最後 |
 | `i18n` | map | — | 多言語サイトの言語 |
 
 ## 優先順位
@@ -94,12 +100,127 @@ plugins: [sitemap, robots]
 | `jsonfeed` | `feed.json`（JSON Feed 1.1） |
 | `robots` | `robots.txt`。`sitemap` が動き、`site.url` があるときだけ sitemap 行を足す |
 | `llms` | `llms.txt`（プレーンテキストの索引）と `llms-full.txt`（生の本文） |
+| `search` | `search.json`。ページごとに `url`、`title`、`description`、`lang`、`tags`、`body` |
 | `minify` | `.html` の空白を詰める。`<pre>` の中身はそのまま。すべてのページのバイトを書き換えるため明示的に有効化する |
 
 ファイルが書かれない状況が二つあり、いずれも報告されます。サイトが同じ名前のファイルを
 すでに公開している場合——`static/robots.txt` はそのまま出力され、`robots` プラグインは
 スキップされます。そして `site.url` がない場合、`sitemap`、`rss`、`jsonfeed` は絶対リンクに
 依存するためスキップされます。
+
+## タクソノミー
+
+`taxonomies` はタグとして扱う front matter のフィールドを指定します。`fus build` は
+そのフィールドを持つページから、名前ごとにページを導出します。
+
+| 出力 | 由来 |
+| --- | --- |
+| `/<name>/` | すべての用語の索引。件数付き |
+| `/<name>/<term>/` | ひとつの用語に属するページ |
+| `/<lang>/<name>/…` | 上と同じものを言語接頭辞付きで |
+
+```yaml
+taxonomies: [tags, categories]
+```
+
+```yaml
+---
+title: ビルドキャッシュ
+tags: [moonbit, build]
+---
+```
+
+値は単一の文字列でもリストでもかまいません。表示ラベルは元の表記を保ち、URL には
+slug を使います（`MoonBit 0.6` → `/tags/moonbit-0-6/`）。生成されたページは他の点では
+普通のページです。サイトのレイアウトを使い、ページ数に数えられ、他のページと同じく
+キャッシュされます。各ページには `page.taxonomies`（分類名 → そのページが持つ用語）も
+渡ります。
+
+```jinja
+{% for term in page.taxonomies.tags %}
+  <a href="{{ page.base | safe }}{{ term.url | safe }}">{{ term.label }}</a>
+{% endfor %}
+```
+
+既定は `[]` なので、設定しない限り何も生成されません。
+
+## アセットのフィンガープリント
+
+```yaml
+assetHash: true
+```
+
+有効にすると、`static/` 配下の `.css` と `.js` は `name.<hash>.ext` として書き出され
+（hash は内容ハッシュの先頭 8 文字）、レンダリングされた HTML 中の `/<パス>` 参照も
+新しい名前に書き換わります。長いキャッシュヘッダーが安全になります。ファイルが変われば
+名前が変わり、変わらなければ URL も変わりません。
+
+それ以外の種類はそのままコピーされます。名前自体に意味があるもの（`favicon.ico`、
+`CNAME`）や、ビルドからは見えないローダーが解決するものが多いためです。すべての出力
+パスが変わるので、既定は無効です。
+
+## 画像の寸法
+
+```yaml
+imageDimensions: true
+```
+
+ローカルの `<img>` に、画像ヘッダーから読んだ `width` と `height` が付きます。読み込み前
+に領域が確保されるので、ページが跳ねません。PNG、JPEG、GIF、WebP、BMP に対応し、
+コーデックは使いません。ビルドは単一のネイティブバイナリのままで、画像のデコードも
+行いません。リモート URL（`https://…`）、`data:`、見つからないファイルはそのままです。
+
+## 別表現の出力
+
+```yaml
+alternateOutputs: [md, txt]
+```
+
+ページの HTML の隣に、プレーンテキストや Markdown の複製が書き出されます。
+`/blog/post/` は `/blog/post.md` と `/blog/post.txt` も公開します。複製は書かれた
+ままのソースなので、LLM や `curl` はテーマの外枠ではなく本文を得られます。`md` と
+`txt` だけが有効で、それ以外は無視されます。
+
+各ページはリンクを公開するので、レイアウトに「ソースを見る」を置けます。
+
+```jinja
+{% for alt in page.alternates %}
+  <a href="{{ page.root | safe }}{{ alt.url | safe }}">{{ alt.format }}</a>
+{% endfor %}
+```
+
+生成されたページとページネーションのページは対象外です。用語ページには複製する
+ソースがありません。
+
+## ドキュメントのバージョン
+
+```yaml
+docsVersions: [v1, v2]
+docsLatest: v2
+```
+
+ドキュメントツリーは `content/docs/<version>/…` に複数のリリースを並べられます。
+バージョンのディレクトリはディスク上と同じく URL の一部になります。
+`content/docs/v2/guide.md` は `/docs/v2/guide/` になります。
+
+各ドキュメントページには切り替え用のフィールドが付きます。
+
+| フィールド | 値 |
+| --- | --- |
+| `page.version` | このページのバージョン（`v2`） |
+| `page.versionPath` | バージョンの下のパス（`guide`） |
+| `page.latest` | 最新バージョンかどうか |
+| `page.versions` | すべてのバージョン。`code`、`url`、`active` を含む |
+
+```jinja
+{% for v in page.versions %}
+  <a href="{{ page.root | safe }}{{ v.url | safe }}"
+     {% if v.active %}aria-current="true"{% endif %}>{{ v.code }}</a>
+{% endfor %}
+```
+
+`docsLatest` の既定は `docsVersions` の最後の要素です。`docs/` の外にあるページや、
+一覧にないディレクトリの下のページにはバージョンのフィールドが付きません。
 
 ## 言語の設定
 

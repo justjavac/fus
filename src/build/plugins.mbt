@@ -37,6 +37,7 @@ pub fn plugin_outputs(name : StringView) -> Array[String] {
     "jsonfeed" => ["feed.json"]
     "robots" => ["robots.txt"]
     "llms" => ["llms.txt", "llms-full.txt"]
+    "search" => ["search.json"]
     _ => []
   }
 }
@@ -270,6 +271,37 @@ pub async fn run_plugin(
       }
       emit(root, "llms.txt", index, reserved, report)
       emit(root, "llms-full.txt", bodies, reserved, report)
+    }
+    "search" => {
+      // A static, language-tagged index. The body is the Markdown source, not
+      // rendered HTML, so there are no navigation links or theme chrome to
+      // index; clients can tokenize it however they like.
+      let documents : Array[Json] = []
+      for page in pages {
+        if page.paginated || page.generated || page.skip {
+          continue
+        }
+        documents.push(
+          @core.jobj([
+            ("url", @core.jstr(page.url)),
+            ("title", @core.jstr(str_field(page.data, "title", page.url))),
+            ("description", @core.jstr(str_field(page.data, "description", ""))),
+            ("lang", @core.jstr(str_field(page.data, "lang", ""))),
+            (
+              "tags",
+              @core.jarr(
+                list_field(page.data, "tags").map(fn(t) { @core.jstr(t) }),
+              ),
+            ),
+            ("body", @core.jstr(@core.trim(page.body))),
+          ]),
+        )
+      }
+      let index = @core.jobj([
+        ("version", @core.jnum(1.0)),
+        ("documents", @core.jarr(documents)),
+      ])
+      emit(root, "search.json", index.stringify(indent=2), reserved, report)
     }
     "robots" => {
       let base = site_base(site_data)

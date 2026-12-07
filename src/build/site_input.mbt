@@ -16,12 +16,12 @@ async fn load_templates(
   cfg : @config.Config,
   env : @engine.TemplateEnv,
   sources : StringBuilder,
-  theme_root : String,
+  theme_roots : Array[String],
 ) -> Unit {
   let layout_root = @core.join_path(cfg.root, cfg.layouts_dir)
   let include_root = @core.join_path(cfg.root, cfg.includes_dir)
   let roots : Array[String] = []
-  if theme_root != "" {
+  for theme_root in theme_roots {
     roots.push(@core.join_path(theme_root, cfg.layouts_dir))
     roots.push(@core.join_path(theme_root, cfg.includes_dir))
   }
@@ -67,12 +67,14 @@ async fn load_data(
   cfg : @config.Config,
   sources : StringBuilder,
   formats : @formats.FormatRegistry,
-  theme_root : String,
+  theme_roots : Array[String],
 ) -> Json {
-  let from_theme = if theme_root == "" {
-    Json::object(Map([]))
-  } else {
-    read_data_dir(@core.join_path(theme_root, cfg.data_dir), sources, formats)
+  let mut from_theme = Json::object(Map([]))
+  for theme_root in theme_roots {
+    from_theme = @core.merge(
+      from_theme,
+      read_data_dir(@core.join_path(theme_root, cfg.data_dir), sources, formats),
+    )
   }
   let from_site = read_data_dir(
     @core.join_path(cfg.root, cfg.data_dir),
@@ -156,6 +158,41 @@ async fn load_page(
   data = set_str(data, "lang", lang)
   data = set_str(data, "base", cfg.lang_prefix(lang))
   data = set_str(data, "root", cfg.base_path)
+  match docs_version_of(page_rel, cfg) {
+    Some((version, tail)) => {
+      let latest = if cfg.docs_latest != "" {
+        cfg.docs_latest
+      } else {
+        cfg.docs_versions[cfg.docs_versions.length() - 1]
+      }
+      let no_ext = @core.strip_ext(tail)
+      let suffix = if no_ext == "index" || no_ext == "" {
+        ""
+      } else {
+        "\{no_ext}/"
+      }
+      let versions : Array[Json] = []
+      for item in cfg.docs_versions {
+        versions.push(
+          @core.jobj([
+            ("code", @core.jstr(item)),
+            ("label", @core.jstr(item)),
+            (
+              "url",
+              @core.jstr("\{cfg.lang_prefix(lang)}/docs/\{item}/\{suffix}"),
+            ),
+            ("active", @core.jbool(item == version)),
+            ("latest", @core.jbool(item == latest)),
+          ]),
+        )
+      }
+      data = set_str(data, "version", version)
+      data = set_str(data, "versionPath", tail)
+      data = @core.set(data, "latest", @core.jbool(version == latest))
+      data = @core.set(data, "versions", @core.jarr(versions))
+    }
+    None => ()
+  }
   data = @core.set(
     data,
     "strings",
@@ -187,6 +224,7 @@ async fn load_page(
     html: body,
     output: body,
     paginated: false,
+    generated: false,
     skip: false,
   })
 }

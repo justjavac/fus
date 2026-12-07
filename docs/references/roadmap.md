@@ -6,6 +6,38 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (0.1.11)
+
+- **Taxonomies.** `taxonomies: [tags, categories]` derives `/tags/` and
+  `/tags/<term>/` from the front matter of the pages that carry it, per language,
+  and injects `page.taxonomies` into every page. Generated pages are `Page`
+  values with `generated: true`, so collections, the search index and alternate
+  outputs skip them while the cache treats them normally. Default `[]`: nothing
+  is generated unless a site asks.
+- **A search index.** The `search` plugin writes `search.json` with one document
+  per page — `url`, `title`, `description`, `lang`, `tags`, `body`. `body` is the
+  Markdown source, so no theme chrome has to be stripped and the client chooses
+  its own tokenizer. Still no external plugin registry, still no code loaded at
+  build time.
+- **Fingerprinted assets.** `assetHash: true` renames `.css` and `.js` to
+  `name.<hash>.ext` and rewrites the links in the rendered HTML. Assets are
+  planned before the first page renders, because the target name has to exist
+  when a page is rewritten; the same map drives `copy_assets` and the compiled
+  theme's stylesheet. Opt-in, because it changes every output path.
+- **Image dimensions.** `imageDimensions: true` adds `width`/`height` to local
+  `<img>` tags from the PNG, JPEG, GIF, WebP or BMP header. No codec is linked
+  in: the build stays a single native binary and decodes nothing.
+- **Alternate outputs.** `alternateOutputs: [md, txt]` writes the page source
+  next to the HTML (`/post.md`) and exposes `page.alternates`, so an LLM or
+  `curl` gets prose instead of chrome.
+- **Versioned documentation.** `docsVersions` / `docsLatest` turn
+  `content/docs/<version>/…` into a version switcher: every docs page carries
+  `page.version`, `page.versionPath`, `page.latest` and `page.versions`.
+- **Theme inheritance.** A `theme.yaml` may `extends` another theme. Layouts,
+  includes, data, assets and config defaults resolve along the chain, parent
+  first, so a small theme can layer over a shared one. `check` reads the same
+  chain, so an inherited layout is no longer reported as missing.
+
 ## Recently done (0.1.10)
 
 - **Concurrent builds no longer race on directories.** `ensure_dir` uses one

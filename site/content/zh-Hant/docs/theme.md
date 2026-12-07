@@ -145,6 +145,30 @@ templateEngine: minijinja
 
 網站的值優先。你仍然可以在頁面的 front matter 裡覆寫 `layout`。
 
+## 繼承另一個主題
+
+主題可以建立在另一個主題之上，不必複製一份。`theme.yaml` 支援 `extends`，鏈依「父主題在前、子主題在後」讀取：
+
+```yaml
+# themes/acme-docs/theme.yaml
+extends: base          # themes/base
+```
+
+```text
+themes/base/           # 版面、include、資料、靜態資源
+themes/acme-docs/      # 繼承 base，只覆寫一個 include
+```
+
+子主題沒有提供的檔案仍然從父主題解析，最上層的祖先優先順序最低：子主題的
+`_includes/note.jinja` 會取代父主題的，而只有父主題才有的版面照樣找得到。
+`_data` 沿鏈逐鍵合併，`static/` 先複製父主題，每個 `theme.yaml` 也依同樣順序
+合併在網站自己的設定之前。
+
+相對路徑的 `extends`（`..`、`./shared`）相對主題目錄解析；只寫名稱代表網站根下的
+`themes/<name>`，`extends: none` 表示到此為止。出現環時會在第一個重複的目錄停下，
+所以寫錯的相依圖不會無限遞迴；`fus check` 讀的是同一條鏈，從父主題繼承來的版面
+不會被回報成缺少。
+
 ## 撰寫主題
 
 1. 別把內容放進主題。文字屬於 `_data/i18n/<code>.yaml`，透過 `strings.*` 讀取，這樣

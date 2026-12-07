@@ -16,6 +16,8 @@ pub struct Page {
   html : String
   output : String
   paginated : Bool
+  /// A page synthesized by the build (taxonomy pages today), not a source file.
+  generated : Bool
   skip : Bool
 }
 

@@ -137,6 +137,30 @@ templateEngine: minijinja
 
 站点配置优先。页面 front matter 里的 `layout` 仍可继续覆盖。
 
+## 继承另一个主题
+
+主题可以建立在另一个主题之上，不必复制一份。`theme.yaml` 支持 `extends`，链按「父主题在前、子主题在后」读取：
+
+```yaml
+# themes/acme-docs/theme.yaml
+extends: base          # themes/base
+```
+
+```text
+themes/base/           # 布局、include、数据、静态资源
+themes/acme-docs/      # 继承 base，只覆盖一个 include
+```
+
+子主题没有提供的文件仍然从父主题解析，最上层的祖先优先级最低：子主题的
+`_includes/note.jinja` 会替换父主题的，而只有父主题才有的布局照样能找到。
+`_data` 沿链按键合并，`static/` 先拷父主题，每个 `theme.yaml` 也按同样顺序
+合并在站点自己的配置之前。
+
+相对路径的 `extends`（`..`、`./shared`）相对主题目录解析；只写名字表示站点根下的
+`themes/<name>`，`extends: none` 表示到此为止。出现环时会在第一个重复的目录停下，
+所以写错的依赖图不会无限递归；`fus check` 读的是同一条链，从父主题继承来的布局
+不会被报成缺失。
+
 ## 编写主题
 
 1. 主题里不要放正文。文案放进 `_data/i18n/<code>.yaml`，通过 `strings.*` 读取，这样一个主题可以服务所有语言。

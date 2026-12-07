@@ -321,7 +321,6 @@ pub async fn check_site_with(
     }
   }
   let theme = @build.resolve_theme(cfg)
-  let theme_root = @build.theme_path(theme)
   match theme {
     @build.NoTheme =>
       if cfg.theme != "" {
@@ -345,7 +344,9 @@ pub async fn check_site_with(
   // content root, exactly like the build.
   let site_files : Map[String, String] = Map([])
   let asset_roots : Array[String] = []
-  if theme_root != "" {
+  // A theme chain contributes from the root parent down to the active child, so
+  // an asset the child does not override still resolves through its parent.
+  for theme_root in cfg.theme_roots {
     asset_roots.push(@core.join_path(theme_root, cfg.static_dir))
   }
   asset_roots.push(@core.join_path(cfg.root, cfg.static_dir))
@@ -415,7 +416,7 @@ pub async fn check_site_with(
       layout_texts.set(name, "")
     }
   }
-  if theme_root != "" {
+  for theme_root in cfg.theme_roots {
     layout_roots.push(@core.join_path(theme_root, cfg.layouts_dir))
     include_roots.push(@core.join_path(theme_root, cfg.includes_dir))
   }

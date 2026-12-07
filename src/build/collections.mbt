@@ -85,6 +85,7 @@ pub fn build_collections(pages : Array[Page]) -> Json {
   let tagged : Map[String, Array[Json]] = Map([])
   for page in pages {
     if page.paginated ||
+      page.generated ||
       @core.as_int(@core.get(page.data, "paginate")) > 0 ||
       bool_field(page.data, "skipCollection") {
       continue
