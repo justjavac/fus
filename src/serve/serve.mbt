@@ -161,6 +161,7 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
     options.force,
   )
   let output = cfg.output_path()
+  let version_path = @core.join_path(cfg.cache_path(), "manifest.json")
   let address = @socket.Addr::parse("127.0.0.1:\{port}") catch {
     err => fail("invalid listen address: \{err}")
   }
@@ -203,7 +204,14 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
     )
     @http.Server(address).run_forever(
       async fn(request, conn) {
-        let plan = plan_response(request.path, request.meth, output)
+        let version = version_of(version_path)
+        let plan = match plan_live_reload(request.path, request.meth, version) {
+          Some(live) => live
+          None =>
+            inject_live_reload(
+              plan_response(request.path, request.meth, output),
+            )
+        }
         conn.send_response(plan.status, plan.reason, extra_headers=plan.headers)
         if !plan.body.is_empty() {
           conn.write(plan.body)

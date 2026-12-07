@@ -9,11 +9,21 @@ import {
 // Values
 pub fn content_type(StringView) -> String
 
+pub fn inject_live_reload(ResponsePlan) -> ResponsePlan
+
+pub let live_reload_path : String
+
+pub fn live_reload_script() -> String
+
+pub fn plan_live_reload(String, @http.RequestMethod, StringView) -> ResponsePlan?
+
 pub async fn plan_response(String, @http.RequestMethod, String) -> ResponsePlan
 
 pub fn safe_request_path(StringView) -> Bool
 
 pub async fn serve_site(@build.BuildOptions, Int32) -> Unit
+
+pub async fn version_of(StringView) -> String
 
 // Errors
 
