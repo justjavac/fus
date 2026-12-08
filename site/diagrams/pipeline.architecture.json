@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "The Fus build pipeline",
+    "subtitle": "eight stages, one package each",
+    "output": "fus-pipeline.html",
+    "quality_profile": "showcase",
+    "legend": { "mode": "hidden" },
+    "viewBox": [1120, 520]
+  },
+  "components": [
+    { "id": "config", "type": "external", "label": "config", "sublabel": "fus.config.yaml", "pos": [31, 120], "size": [230, 88] },
+    { "id": "templates", "type": "frontend", "label": "templates", "sublabel": "Jinja · Liquid", "pos": [307, 120], "size": [230, 88] },
+    { "id": "data", "type": "database", "label": "data", "sublabel": "YAML · JSON · TOML", "pos": [583, 120], "size": [230, 88] },
+    { "id": "scan", "type": "backend", "label": "scan", "sublabel": "pages → URLs", "pos": [859, 120], "size": [230, 88] },
+    { "id": "collections", "type": "backend", "label": "collections", "sublabel": "taxonomies · pagination", "pos": [31, 352], "size": [230, 88] },
+    { "id": "render", "type": "backend", "label": "render", "sublabel": "page + layout", "pos": [307, 352], "size": [230, 88] },
+    { "id": "assets", "type": "database", "label": "assets", "sublabel": "copy · hash · size", "pos": [583, 352], "size": [230, 88] },
+    { "id": "plugins", "type": "cloud", "label": "plugins", "sublabel": "sitemap · rss · llms", "pos": [859, 352], "size": [230, 88] }
+  ],
+  "connections": [
+    { "id": "config-templates", "from": "config", "to": "templates", "labelSegment": 0 },
+    { "id": "templates-data", "from": "templates", "to": "data", "labelSegment": 0 },
+    { "id": "data-scan", "from": "data", "to": "scan", "labelSegment": 0 },
+    { "id": "scan-collections", "from": "scan", "to": "collections", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "via": [[974, 236], [974, 300], [146, 300], [146, 352]] },
+    { "id": "collections-render", "from": "collections", "to": "render" },
+    { "id": "render-assets", "from": "render", "to": "assets" },
+    { "id": "assets-plugins", "from": "assets", "to": "plugins" }
+  ]
+}

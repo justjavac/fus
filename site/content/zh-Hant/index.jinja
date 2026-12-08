@@ -111,9 +111,8 @@ home: true
       <h2>是流程，不是框架</h2>
       <p>每個階段是一個只做一件事的套件。加一種格式或一個樣板引擎，永遠碰不到建置迴圈。</p>
     </div>
-    <div class="arch-flow">
-      <span>config</span><b>→</b><span>templates</span><b>→</b><span>data</span><b>→</b><span>scan</span><b>→</b>
-      <span>collections</span><b>→</b><span>render</span><b>→</b><span>assets</span><b>→</b><span>plugins</span>
+    <div class="diagram-wrap">
+      {% include "diagram-pipeline.jinja" %}
     </div>
     <p class="arch-note">
       資料格式、頁面格式與樣板引擎都是「值的註冊表」。門面包把這些擴充點暴露給嵌入
@@ -192,6 +191,12 @@ plugins: [sitemap, robots, llms]</code></pre>
 # 7 writes, 0 cached
 # next build: 0 writes, 6 cached</code></pre>
       </div>
+    </div>
+    <div class="section-figure">
+      <div class="diagram-wrap">
+        {% include "diagram-rebuild.jinja" %}
+      </div>
+      <p class="figure-caption">第二次建置會把每個頁面與它的輸入、清單做雜湊比對：沒變的頁面跳過，只有變動的位元組才寫入。</p>
     </div>
   </div>
 </section>

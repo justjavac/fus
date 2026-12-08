@@ -743,27 +743,75 @@ code {
   border-top: 1px solid var(--border);
 }
 
-.arch-flow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 16px;
-}
+/* ---------- Pipeline diagram ---------- */
 
-.arch-flow span {
-  padding: 6px 10px;
+.diagram-wrap {
+  margin: 0 0 20px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--panel);
-  color: var(--text-soft);
-  font-family: var(--font-mono);
-  font-size: 12px;
+  border-radius: var(--radius);
+  background: var(--bg-soft);
 }
 
-.arch-flow b {
-  color: var(--faint);
-  font-weight: 400;
+/* One inline SVG serves both themes: the export's colours were rewritten to
+   these custom properties, and the animation is a dot per edge. */
+.fus-figure {
+  display: block;
+  width: 100%;
+  min-width: 720px;
+  height: auto;
+
+  --dg-bg: var(--bg-soft);
+  --dg-node: var(--panel);
+  --dg-border: var(--border-strong);
+  --dg-line: var(--muted);
+  --dg-text: var(--text);
+  --dg-muted: var(--muted);
+  --dg-faint: var(--faint);
+  --dg-dot: var(--accent);
+  --dg-blue: var(--accent);
+  --dg-violet: #d2a8ff;
+  --dg-green: #7ee787;
+  --dg-amber: #ffa657;
+  --dg-red: #ff7b72;
+}
+
+:root[data-theme="light"] .fus-figure {
+  --dg-violet: #8250df;
+  --dg-green: #116329;
+  --dg-amber: #953800;
+  --dg-red: #cf222e;
+}
+
+.fus-figure [data-node-id] > rect:not(.c-mask) {
+  transition: stroke 0.18s ease;
+}
+
+.fus-figure [data-node-id]:hover > rect:not(.c-mask) {
+  stroke: var(--accent);
+}
+
+.fus-figure .dg-dot {
+  fill: var(--dg-dot);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fus-figure .dg-dot {
+    display: none;
+  }
+}
+
+.section-figure {
+  margin-top: 36px;
+}
+
+.figure-caption {
+  max-width: 72ch;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
 }
 
 .arch-note {
