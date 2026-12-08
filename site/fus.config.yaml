@@ -12,7 +12,10 @@ dataDir: _data
 static: static
 layout: base
 permalink: /:path/
-plugins: [sitemap, robots, llms, minify]
+generate:
+  rss: false
+  jsonfeed: false
+  minify: true
 
 i18n:
   default: en

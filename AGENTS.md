@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Guidance for agents and contributors working **on** Fus. This file is about
-changing the repository. To *use* Fus — CLI, config, templates, plugins — read
+changing the repository. To *use* Fus — CLI, config, templates, generators — read
 [docs/SKILL.md](docs/SKILL.md) and [README.md](README.md).
 
 ## What this project is
@@ -33,7 +33,7 @@ Run everything from the module root.
 | Format | `moon fmt`, verify with `moon fmt --check` |
 | Build the CLI | `moon build --target native --release` → `_build/native/release/build/fus/fus.exe` |
 | Run a command | `moon run src/fus -- check --root examples/sample` |
-| Build the sample site | `moon run src/fus -- build --root examples/sample` (7 writes, then 0 writes / 6 cached) |
+| Build the sample site | `moon run src/fus -- build --root examples/sample` (7 writes, then 0 writes / 7 cached) |
 | Eject the theme | `moon run src/fus -- theme eject _build/theme-check --root examples/sample` → 9 files under an ignored path (the DIR may appear before or after flags); ejecting into `examples/sample/themes/` would change what that site builds |
 | Packaging sanity | `moon package --list` |
 
@@ -54,7 +54,7 @@ src/
 ├── content/           ContentRegistry: page format → HTML
 ├── config/            Config struct, file discovery, normalisation
 ├── theme/             built-in theme: compiled .mtpl layouts + the eject copy
-├── build/             model/scan/collections/cache/plugins/theme plus the
+├── build/             model/scan/collections/cache/generate/theme plus the
 │                      split site pipeline: site.mbt (orchestration),
 │                      site_input (templates/data/pages), site_cache (keys),
 │                      site_context (collections/i18n), site_assets, site_render
@@ -104,7 +104,7 @@ import cycle to reach a helper — move the helper down instead.
 | Change collections or pagination | `src/build/collections.mbt` |
 | Change caching or the manifest | `src/build/cache.mbt`, `src/build/site_cache.mbt` (the two signatures) |
 | Change write order or the build loop | `src/build/site.mbt` |
-| Add a plugin | `src/build/plugins.mbt` + `plugins` docs |
+| Add or change a generator | `src/config/config.mbt` (`generator_names`, `generate_value`) and `src/build/generate.mbt`, then the table in `site/content/en/docs/configuration.md` and `docs/references/generators.md` |
 | Change Markdown output | `src/markdown/markdown.mbt` |
 | Change how code blocks are highlighted | `src/highlight/highlight.mbt` |
 | Change language prefixes, `page.strings` or switchers | `src/build/scan.mbt` (`split_language`), `src/build/site_context.mbt` (`attach_languages`) |
@@ -213,7 +213,7 @@ so a test or embedder passes `["fus", "check"]`, not `["check"]`.
 | `README.mbt.md` | the MoonBit ecosystem: short overview, quick start; this is the `moon.mod` readme | English |
 | `docs/i18n/README.<lang>.md` | the same page for other languages, named by BCP 47 tag (`README.zh-CN.md`) | as named |
 | `docs/SKILL.md` | agents: index of the manual | English |
-| `docs/references/*.md` | deep chapters: overview, operations, formats, commands, configuration (including themes and slots), caching, serve, troubleshooting, content, templates, collections, i18n, plugins, extending, embedding, roadmap | English |
+| `docs/references/*.md` | deep chapters: overview, operations, formats, commands, configuration (including themes and slots), caching, serve, troubleshooting, content, templates, collections, i18n, generators, extending, embedding, roadmap | English |
 | `src/*/README.mbt.md` | one short page per package: what it owns, its public surface, where it sits in the pipeline (`src/fus/README.md` for the main package) | English |
 
 `README.md` is the English page GitHub renders at the repository root.

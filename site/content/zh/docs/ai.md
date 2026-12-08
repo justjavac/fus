@@ -31,10 +31,12 @@ doc: ai
 3. `https://fus.justjavac.com/llms-full.txt`——用于深度检索的原始页面正文。
 4. 本站文档，尤其是[快速开始](../)、[命令](../commands/)与[配置](../configuration/)。
 
-`llms.txt` 和 `llms-full.txt` 由 `llms` 插件生成。在 `fus.config.yaml` 中启用：
+`llms.txt` 和 `llms-full.txt` 由 `llms` 生成器写出，默认开启。若站点把它关掉了，在
+`fus.config.yaml` 里重新打开：
 
 ```yaml
-plugins: [sitemap, robots, llms]
+generate:
+  llms: true
 ```
 
 命令面同样固定：`init`、`check`、`build`、`run`、`clean`，参数稳定，都写进了
@@ -50,7 +52,7 @@ Configuration 页面。
 1. 执行 `fus init my-site`。
 2. 配置标题、URL 与两种语言（默认 en，另有 zh）。
 3. 用双语写首页、文档页和关于页。
-4. 启用 sitemap、robots 与 llms 插件。
+4. 保持 sitemap、robots 与 llms 生成器开启。
 5. 执行 `fus check` 与 `fus build`，报告输出摘要。
 ```
 

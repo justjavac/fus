@@ -23,14 +23,14 @@ MoonBit 编译成原生代码，运行时很小，而且工具链默认把警告
 
 ## 数据模型
 
-页面是文件，布局是模板，`_data` 是数据，插件是对输出做处理的函数。构建管线有意
+页面是文件，布局是模板，`_data` 是数据，生成器是对输出做处理的函数。构建管线有意
 保留这套形状，同时不做远程 import、能访问网络的插件注册表，以及必须跑 JavaScript
 的开发服务器。
 
 流水线按顺序做这些事：
 
 ```text
-config → templates → data → scan → collections → render → assets → plugins
+config → templates → data → scan → collections → render → assets → generators
 ```
 
 每个阶段是一个包，依赖只朝一个方向。加一种数据格式就是注册一个解析器，加一个

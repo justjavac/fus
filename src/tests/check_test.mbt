@@ -69,12 +69,12 @@ async test "check: broken layouts, permalinks and front matter are reported" {
 }
 
 ///|
-async test "check: unknown plugins and drafts are warnings, not errors" {
+async test "check: unknown generators and drafts are warnings, not errors" {
   let root = "_build/check-warn"
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Warn\n  url: https://example.com\nsrcDir: content\nplugins: [sitemap, fancy]\n",
+    "site:\n  title: Warn\n  url: https://example.com\nsrcDir: content\ngenerate:\n  sitemap: true\n  fancy: true\n",
   )
   @tests.write_file(
     "\{root}/content/draft.md",
@@ -242,16 +242,16 @@ async test "check: an unknown theme name names the built-in ones" {
 }
 
 ///|
-async test "check: a generator template whose plugin is turned off is reported" {
+async test "check: a generator template whose generator is off is reported" {
   // Generators run by default, so an override only goes unused when the site
-  // narrows `plugins`. That looks like a broken override: the file is loaded,
-  // nothing uses it.
+  // switches that generator off under `generate`. That looks like a broken
+  // override: the file is loaded, nothing uses it.
   let root = "_build/check-generator-unused"
   @tests.reset_dir(root)
   @tests.ensure_dir("\{root}/_includes")
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "title: Bare\nurl: https://example.com\nsrcDir: content\nplugins: [rss]\n",
+    "title: Bare\nurl: https://example.com\nsrcDir: content\ngenerate:\n  sitemap: false\n",
   )
   @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
   @tests.write_file("\{root}/_includes/sitemap.jinja", "<urlset/>")
@@ -260,10 +260,10 @@ async test "check: a generator template whose plugin is turned off is reported" 
   })
   inspect(report.warnings, content="1")
   inspect(
-    report.issues[0].message.contains("add \"sitemap\" to plugins"),
+    report.issues[0].message.contains("turn \"sitemap\" on under `generate`"),
     content="true",
   )
-  // No `plugins` key: the override runs, and there is nothing to report.
+  // Every generator on: the override runs, and there is nothing to report.
   let root2 = "_build/check-generator-used"
   @tests.reset_dir(root2)
   @tests.ensure_dir("\{root2}/_includes")
@@ -284,7 +284,7 @@ async test "check: a generator template whose plugin is turned off is reported" 
   @tests.ensure_dir("\{root3}/_layouts")
   @tests.write_file(
     "\{root3}/fus.config.yaml",
-    "title: Bare\nurl: https://example.com\nsrcDir: content\nplugins: [rss]\n",
+    "title: Bare\nurl: https://example.com\nsrcDir: content\ngenerate:\n  sitemap: false\n",
   )
   @tests.write_file("\{root3}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
   @tests.write_file("\{root3}/_layouts/sitemap.jinja", "<urlset/>")
@@ -293,7 +293,9 @@ async test "check: a generator template whose plugin is turned off is reported" 
   })
   inspect(layout_report.warnings, content="1")
   inspect(
-    layout_report.issues[0].message.contains("add \"sitemap\" to plugins"),
+    layout_report.issues[0].message.contains(
+      "turn \"sitemap\" on under `generate`",
+    ),
     content="true",
   )
 }
@@ -403,10 +405,10 @@ async test "check: an unparsable configuration file is an error" {
 }
 
 ///|
-async test "check: a file that collides with a plugin output is reported" {
-  // The build keeps `static/robots.txt` and skips the plugin, so the generator
-  // the site thinks it has is not the one writing the file.
-  let root = "_build/check-plugin-conflict"
+async test "check: a file that collides with a generator output is reported" {
+  // The build keeps `static/robots.txt` and skips the generator, so the file
+  // the site thinks it has is not the one writing the output.
+  let root = "_build/check-generator-conflict"
   @tests.reset_dir(root)
   @tests.ensure_dir("\{root}/static")
   @tests.write_file(
@@ -426,12 +428,12 @@ async test "check: a file that collides with a plugin output is reported" {
 }
 
 ///|
-async test "check: named generators that need site.url are reported" {
-  let root = "_build/check-plugin-url"
+async test "check: generators that need site.url are reported" {
+  let root = "_build/check-generator-url"
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Local\nsrcDir: content\nplugins: [sitemap, rss]\n",
+    "site:\n  title: Local\nsrcDir: content\ngenerate:\n  sitemap: true\n  rss: true\n",
   )
   @tests.write_file("\{root}/content/post.md", "---\ntitle: Post\n---\npost\n")
   let report = @tests.within(60, async fn() {
@@ -440,7 +442,7 @@ async test "check: named generators that need site.url are reported" {
   inspect(report.warnings, content="1")
   inspect(report.issues[0].message.contains("site.url"), content="true")
   // The default set runs on sites without a public URL; saying so would be noise.
-  let root2 = "_build/check-plugin-url-default"
+  let root2 = "_build/check-generator-url-default"
   @tests.reset_dir(root2)
   @tests.write_file(
     "\{root2}/fus.config.yaml",

@@ -1,14 +1,14 @@
-// The `rss` and `robots` plugins: which pages reach a feed, and what robots
-// points at. Both only run when named in `plugins`.
+// The `rss` and `robots` generators: which pages reach a feed, and what robots
+// points at.
 
 ///|
-async test "plugins: rss keeps articles and drops the home page and archives" {
+async test "generator: rss keeps articles and drops the home page and archives" {
   let root = "_build/feed-rss"
   @tests.reset_dir(root)
   @tests.ensure_dir("\{root}/content/blog")
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nlayout: base\nplugins: [rss]\n",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nlayout: base\ngenerate:\n  rss: true\n",
   )
   @tests.write_file("\{root}/_layouts/base.jinja", "{{ body }}")
   @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
@@ -51,13 +51,13 @@ async test "plugins: rss keeps articles and drops the home page and archives" {
 }
 
 ///|
-async test "plugins: jsonfeed lists articles with absolute urls" {
+async test "generator: jsonfeed lists articles with absolute urls" {
   let root = "_build/feed-json"
   @tests.reset_dir(root)
   @tests.ensure_dir("\{root}/content/blog")
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nlayout: base\nplugins: [jsonfeed]\n",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nlayout: base\ngenerate:\n  jsonfeed: true\n",
   )
   @tests.write_file("\{root}/_layouts/base.jinja", "{{ body }}")
   @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
@@ -90,12 +90,12 @@ async test "plugins: jsonfeed lists articles with absolute urls" {
 }
 
 ///|
-async test "plugins: robots.txt points at the sitemap" {
+async test "generator: robots.txt points at the sitemap" {
   let root = "_build/feed-robots"
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nplugins: [sitemap, robots]\n",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\ngenerate:\n  sitemap: true\n  robots: true\n",
   )
   @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
   @tests.within(90, async fn() {
@@ -112,12 +112,12 @@ async test "plugins: robots.txt points at the sitemap" {
 }
 
 ///|
-async test "plugins: robots.txt omits a sitemap it does not write" {
+async test "generator: robots.txt omits a sitemap it does not write" {
   let root = "_build/feed-robots-only"
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nplugins: [robots]\n",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\ngenerate:\n  robots: true\n  sitemap: false\n",
   )
   @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
   @tests.within(90, async fn() {

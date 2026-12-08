@@ -107,7 +107,7 @@ pre { background: #0b0c0e; padding: 16px 18px; border-radius: 8px; }
 
 ## アンカーとリンク
 
-すべての見出しに安定したスラッグが付くので、`[設定](../configuration/#plugins)` は
+すべての見出しに安定したスラッグが付くので、`[設定](../configuration/#組み込み生成器)` は
 追加の設定なしで機能します。スラッグは小文字化され、非 ASCII 文字は残るので日本語の
 見出しも読め、重複は排除されます。
 

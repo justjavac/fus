@@ -1,5 +1,5 @@
 // Build pipeline: config -> templates -> data -> scan -> collections -> render
-// -> assets -> plugins -> cache.
+// -> assets -> generators -> cache.
 //
 // The pipeline knows nothing about individual formats or engines: data is parsed
 // by a `FormatRegistry`, page bodies by a `ContentRegistry` and templates by a
@@ -167,7 +167,7 @@ pub async fn build_site_with(
   debug_step("rendering pages")
   // Minify before the file is written: the old post-pass re-read every page
   // from disk and rewrote it, which doubled both the writes and the I/O.
-  let shrink = cfg.plugins.contains("minify")
+  let shrink = cfg.generate.contains("minify")
   let collections = build_collections(pages)
   let lang_index = build_lang_index(pages)
   let needs_collections = uses_collections(pages, env)
@@ -271,7 +271,7 @@ pub async fn build_site_with(
       }
       if cache_valid && key == fresh && @fs.exists(out_path) {
         skipped += 1
-        // Plugins skip paginated pages, but `generated` still counts them as
+        // Generators skip paginated pages, but `generated` still counts them as
         // output so the summary stays stable across a cache hit.
         generated.push(Page::{
           src: page.src,
@@ -401,7 +401,7 @@ pub async fn build_site_with(
       }
     }
   }
-  debug_step("plugins")
+  debug_step("generators")
   let all_outputs : Array[Page] = []
   for p in pages {
     all_outputs.push(p)
@@ -409,38 +409,40 @@ pub async fn build_site_with(
   for p in generated {
     all_outputs.push(p)
   }
-  // Every path this build already writes. Plugins are last, so without this set
-  // a `static/robots.txt` would be silently replaced by the `robots` plugin:
-  // same name, later writer, and the site's own file loses.
+  // Every path this build already writes. Generators are last, so without this
+  // set a `static/robots.txt` would be silently replaced by the `robots`
+  // generator: same name, later writer, and the site's own file loses.
   let reserved : Map[String, Bool] = Map([])
   for key in new_files.keys() {
     reserved.set(key, true)
   }
-  let blocked_plugins : Array[String] = []
-  let deferred_plugins : Array[String] = []
-  for plugin in cfg.plugins {
-    // Plugin outputs join the manifest so that disabling a plugin later removes
-    // the file it used to write.
-    let report = run_plugin(plugin, cfg, all_outputs, site_ctx, env, reserved)
+  let blocked_generators : Array[String] = []
+  let deferred_generators : Array[String] = []
+  for name in cfg.generate {
+    // Generator outputs join the manifest so that switching a generator off
+    // later removes the file it used to write.
+    let report = run_generator(name, cfg, all_outputs, site_ctx, env, reserved)
     for rel in report.written {
       new_files.set(
         rel,
-        @core.jstr(@core.hash("plugin:\{rel}:\{shared_hash}:\{aggregate_hash}")),
+        @core.jstr(
+          @core.hash("generator:\{rel}:\{shared_hash}:\{aggregate_hash}"),
+        ),
       )
       reserved.set(rel, true)
     }
     for rel in report.blocked {
-      blocked_plugins.push(rel)
+      blocked_generators.push(rel)
     }
     for rel in report.deferred {
-      deferred_plugins.push(rel)
+      deferred_generators.push(rel)
     }
   }
   debug_step("removing stale outputs")
   // Outputs from deleted pages, renamed permalinks, removed assets or disabled
-  // plugins would otherwise stay on disk forever and remain publicly reachable.
-  // Everything in the manifest is a file this build wrote once, so anything the
-  // current build did not claim is stale.
+  // generators would otherwise stay on disk forever and remain publicly
+  // reachable. Everything in the manifest is a file this build wrote once, so
+  // anything the current build did not claim is stale.
   for key in @core.keys(cached_files) {
     match new_files.get(key) {
       None => {
@@ -466,15 +468,25 @@ pub async fn build_site_with(
       "\{missing_layouts.length()} page(s) name a layout that does not exist; those pages were written without it.",
     )
   }
-  if !blocked_plugins.is_empty() {
+  if !blocked_generators.is_empty() {
     warnings.push(
-      "plugin output skipped: the site already writes \{blocked_plugins.join(", ")}. Rename the site file, or drop that plugin from `plugins`.",
+      "generator output skipped: the site already writes \{blocked_generators.join(", ")}. Rename the site file, or turn that generator off under `generate`.",
     )
   }
-  if !deferred_plugins.is_empty() && cfg.plugins_set {
+  if !deferred_generators.is_empty() && cfg.generate_set {
     warnings.push(
-      "\{deferred_plugins.join(", ")} not written: they need `site.url`. Set it in the configuration to publish absolute links.",
+      "\{deferred_generators.join(", ")} not written: they need `site.url`. Set it in the configuration to publish absolute links.",
     )
+  }
+  // Silence here would let a site keep a key that the documentation no longer
+  // mentions; `check` reports the same deprecation.
+  if cfg.generate_legacy {
+    warnings.push(
+      "`plugins` is deprecated; switch generators on and off under `generate` instead.",
+    )
+  }
+  for problem in cfg.generate_problems {
+    warnings.push(problem)
   }
   if !template_errors.is_empty() {
     warnings.push(

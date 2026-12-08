@@ -12,10 +12,10 @@ doc: performance
 
 ## ビルド時間: ネイティブの 1 回の走査
 
-ビルドは `config → templates → data → scan → collections → render → assets → plugins`
+ビルドは `config → templates → data → scan → collections → render → assets → generators`
 を 1 度だけ歩きます。JavaScript のランタイムを起動せず、モジュールを束ねず、
 TypeScript を変換しません。本文はネイティブコードが描画し、レイアウトは minijinja か
-Liquid、プラグインはプレーンテキストを書きます。
+Liquid、生成器はプレーンテキストを書きます。
 
 2 つ目のレバーは増分性です。manifest は 2 つの署名を保持します。共有署名は設定、
 レイアウト、include、データ、テーマを対象とし、集約署名はページ同士が参照し合う要約
@@ -51,7 +51,7 @@ time fus build --root my-site           # 増分
 ```
 
 `--force` はキャッシュを迂回します。ベンチマークには便利ですが、日常の作業では遅く
-なります。CI ではキャッシュに任せ、プラグインの一覧は必要なものだけにしてください。
+なります。CI ではキャッシュに任せ、生成器は必要なものだけにしてください。
 
 ## 実行時: ただの静的ファイル
 

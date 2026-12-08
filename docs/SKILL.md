@@ -1,6 +1,6 @@
 ---
 name: fus
-description: Build, run, check, serve, clean and debug Fus static sites from the command line. Use when creating a new site, running builds, validating a site, changing fus.config.yaml or fus.config.toml, writing Markdown/front matter and Jinja or Liquid templates, customizing, overriding or ejecting the built-in theme, checking which template or file formats are supported, adding a data format, page format or template engine, setting up collections or pagination, enabling plugins, interpreting the incremental cache, or troubleshooting a Fus build.
+description: Build, run, check, serve, clean and debug Fus static sites from the command line. Use when creating a new site, running builds, validating a site, changing fus.config.yaml or fus.config.toml, writing Markdown/front matter and Jinja or Liquid templates, customizing, overriding or ejecting the built-in theme, checking which template or file formats are supported, adding a data format, page format or template engine, setting up collections or pagination, switching the built-in generators on or off, interpreting the incremental cache, or troubleshooting a Fus build.
 ---
 
 # Fus CLI manual
@@ -49,7 +49,7 @@ Each chapter is one file in `references/`.
 | [Themes and slots](references/configuration.md#themes) | Built-in theme, resolution order, `base`/`post`, five slots, `theme eject` |
 | [Collections and pagination](references/collections.md) | `collections.*`, data files, `paginate` and `pagination` |
 | [Multi-language sites](references/i18n.md) | `i18n` config, language directories, `page.strings`, switchers |
-| [Plugins](references/plugins.md) | `sitemap`, `rss`, `jsonfeed`, `robots`, `llms` on by default; `minify` opt-in; overrides, collisions, `site.url` |
+| [Generators](references/generators.md) | `sitemap`, `rss`, `jsonfeed`, `robots`, `llms` on by default; `search` and `minify` opt-in; the `generate` switches, overrides, collisions, `site.url` |
 
 ### Extending
 
@@ -110,7 +110,7 @@ Rules that hold for every task:
 | Which engine or file format is supported | [formats.md](references/formats.md) |
 | A new data format, page format or template engine | [extending.md](references/extending.md) |
 | A blog index or tag pages | [collections.md](references/collections.md) |
-| Feeds, sitemap or HTML minification | [plugins.md](references/plugins.md) |
+| Feeds, sitemap or HTML minification | [generators.md](references/generators.md) |
 | A stale or apparently unchanged build | [caching.md](references/caching.md) |
 | An error message | [troubleshooting.md](references/troubleshooting.md) |
 | Calling Fus from MoonBit code | [embedding.md](references/embedding.md) |

@@ -78,6 +78,10 @@ pub fn format_date(StringView, StringView) -> String
 
 pub fn format_of_path(StringView) -> String
 
+pub fn generator_names() -> Array[String]
+
+pub fn generator_outputs(StringView) -> Array[String]
+
 pub fn get(@json.Json, StringView) -> @json.Json
 
 pub fn get_path(@json.Json, StringView) -> @json.Json

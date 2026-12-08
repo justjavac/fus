@@ -113,15 +113,16 @@ See [collections.md](collections.md).
 | `layout "a" is in a cycle through "b"` | Remove one `layout:` parent |
 | `includes missing "x"` | Create `_includes/x.jinja`, or fix the include name |
 
-Warnings (missing titles, drafts, unknown plugins) do not fail the command.
+Warnings (missing titles, drafts, unknown generators, the deprecated
+`plugins` key) do not fail the command.
 
 ## A generated file is missing
 
 | Message | Fix |
 | --- | --- |
-| `plugin output skipped: the site already writes robots.txt` | The site publishes that path itself, from `static/` or a non-page file under `srcDir`, and the site's copy wins. Rename the site file, or drop that generator from `plugins` |
+| `generator output skipped: the site already writes robots.txt` | The site publishes that path itself, from `static/` or a non-page file under `srcDir`, and the site's copy wins. Rename the site file, or turn that generator off under `generate` |
 | `sitemap.xml, feed.xml not written: they need site.url` | Set `site.url`; the sitemap and both feeds are built from absolute links |
-| `template "sitemap" has no effect: add "sitemap" to plugins` | `plugins` excludes the generator that would use this override; add it, or delete the template |
+| `template "sitemap" has no effect: turn "sitemap" on under `generate`` | `generate` turns off the generator that would use this override; switch it on, or delete the template |
 | no message, but no `feed.xml` | Every page is an `index` file, so the feed has no articles; `minify` is opt-in and writes nothing new |
 
 `fus check` reports the first three before anything is written, so a site can

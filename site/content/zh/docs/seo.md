@@ -17,9 +17,9 @@ Fus 不做运行时补丁。渲染页面的同一次构建，也会写出爬虫�
 | `hreflang` 链接 | `page.langs` | 语言替代页面 |
 | Open Graph / Twitter 标签 | `page.title`、`page.description`、`site.title` | 链接预览 |
 | JSON-LD 块 | 页面 front matter 与类型 | 搜索与 GEO 的结构化数据 |
-| `sitemap.xml` | `sitemap` 插件 | 可抓取的 URL 列表，含 `lastmod` |
-| `robots.txt` | `robots` 插件 | 抓取策略与 sitemap 位置 |
-| `llms.txt`、`llms-full.txt` | `llms` 插件 | 适合 LLM 的索引与原始正文 |
+| `sitemap.xml` | `sitemap` 生成器 | 可抓取的 URL 列表，含 `lastmod` |
+| `robots.txt` | `robots` 生成器 | 抓取策略与 sitemap 位置 |
+| `llms.txt`、`llms-full.txt` | `llms` 生成器 | 适合 LLM 的索引与原始正文 |
 
 前四行由主题写进 `<head>`，不是构建管线：内置主题输出 `title`、`description`、
 `canonical`、每个真实译文一条 `hreflang`（外加 `x-default`）、Open Graph 与 Twitter
@@ -32,15 +32,13 @@ Fus 不做运行时补丁。渲染页面的同一次构建，也会写出爬虫�
 同一份标签。空字符串表示「拿不到」：没设置 `site.url` 时，`canonical` 与 `json_ld`
 都是空的。
 
-在 `fus.config.yaml` 中启用文件产物：
+文件产物默认就开着，`fus.config.yaml` 只需要写站点 URL：
 
 ```yaml
 site:
   title: My Site
   description: A clear description of the whole site
   url: https://example.com
-
-plugins: [sitemap, robots, llms]
 ```
 
 `site.url` 必须是真实部署域名。canonical、hreflang、sitemap 条目和 `llms.txt` 里的
@@ -48,9 +46,9 @@ plugins: [sitemap, robots, llms]
 
 ### 改写生成器输出
 
-三个插件都接受整份覆盖：在 `_includes` 放一个同名模板即可，扩展名决定引擎。
+三个生成器都接受整份覆盖：在 `_includes` 放一个同名模板即可，扩展名决定引擎。
 
-| 插件 | 模板名 | 产物 |
+| 生成器 | 模板名 | 产物 |
 | --- | --- | --- |
 | `sitemap` | `sitemap` | `sitemap.xml` |
 | `rss` / `feed` | `rss` | `feed.xml` |
@@ -68,7 +66,7 @@ plugins: [sitemap, robots, llms]
 {% endfor %}</urlset>
 ```
 
-`fus check` 会提示「模板存在但插件没启用」——否则那份文件看起来像是没生效。
+`fus check` 会提示「模板存在但生成器没启用」——否则那份文件看起来像是没生效。
 
 ## 页面级输入
 
@@ -113,7 +111,7 @@ date: 2026-12-01
 
 生成式引擎找的是可抽取、可归因的文本。具体来说：
 
-- **发布 `llms.txt`。** `llms` 插件写出按 Documentation、Blog、Pages 分组的短索引，
+- **发布 `llms.txt`。** `llms` 生成器写出按 Documentation、Blog、Pages 分组的短索引，
   每项带一行描述；`llms-full.txt` 包含原始 Markdown 正文，便于深度检索。
 - **使用真正的标题。** 一页一个主题，`<h1>` 之后是 `<h2>` / `<h3>`。Fus 会自动为标题
   加 `id`，因此每个段落都可链接。

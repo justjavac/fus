@@ -29,8 +29,8 @@ is written by `build_site` after every build:
   does not invalidate them — only a real content change does.
 
 Anything the manifest lists but the current build did not regenerate is removed:
-a deleted page, a renamed permalink, a removed asset, or the output of a plugin
-that is no longer in `plugins`. Otherwise those files would stay reachable.
+a deleted page, a renamed permalink, a removed asset, or the output of a
+generator that is no longer enabled. Otherwise those files would stay reachable.
 
 The build summary reports both effects:
 
@@ -68,7 +68,7 @@ removed instead of `_site`. It never deletes `content`,
 | Symptom | Action |
 | --- | --- |
 | Output looks stale after editing a layout | Rebuild; if still stale, `clean` then build |
-| A plugin output was removed by hand | Rebuild, or `clean` then build |
+| A generator output was removed by hand | Rebuild, or `clean` then build |
 | A file was renamed outside the CLI | `clean` then build to drop old outputs |
 
 Do not edit `manifest.json` directly. See [troubleshooting.md](troubleshooting.md)

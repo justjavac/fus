@@ -36,7 +36,7 @@ brought together at build time, with nothing left to assemble in the browser.
 The build is a pipeline of eight stages:
 
 ```text
-config → templates → data → scan → collections → render → assets → plugins
+config → templates → data → scan → collections → render → assets → generators
 ```
 
 Each stage is a package, and dependencies point one way. Data formats, page
@@ -74,7 +74,7 @@ numbers and the reasoning are on the [performance page](../docs/performance/).
 
 ## Status
 
-Version 0.1.11. The pipeline, incremental cache, plugins, multi-language sites,
+Version 0.1.11. The pipeline, incremental cache, generators, multi-language sites,
 SEO/GEO output, taxonomies, a search index, fingerprinted assets and versioned
 docs are in place; the API may still move before 1.0.
 The [roadmap](https://github.com/justjavac/fus/blob/main/docs/references/roadmap.md)

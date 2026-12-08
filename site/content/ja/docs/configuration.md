@@ -25,7 +25,8 @@ static: static
 layout: base
 permalink: /:path/
 paginate: 3
-plugins: [sitemap, robots]
+generate:
+  search: true
 ```
 
 既定値と違うキーだけ書けば十分です。上の例はよく使うキーをすべて明示したもので、
@@ -51,7 +52,7 @@ plugins: [sitemap, robots]
 | `paginate` | int | `0` | アーカイブページの既定の件数 |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | ページとして扱う拡張子 |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | 走査時に飛ばす接頭辞 |
-| `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | 実行する生成器。`[]` ですべて停止、`minify` は明示的に有効化 |
+| `generate` | bool または map | `sitemap, rss, jsonfeed, robots, llms` | 組み込み生成器のスイッチ。キーで個別に on/off、`false` ですべて停止 |
 | `taxonomies` | array | `[]` | タグとして扱う front matter のフィールド。用語ページと索引ページを生成する |
 | `assetHash` | bool | `false` | CSS/JS を `name.<hash>.ext` に改名し、参照も書き換える |
 | `imageDimensions` | bool | `false` | 画像ヘッダーから幅と高さを読み、ローカルの `<img>` に付ける |
@@ -85,13 +86,15 @@ plugins: [sitemap, robots]
 `false` か `none` を指定すると、そのページは丸ごと出力されません。ページ側の
 `permalink` front matter でサイトのテンプレートを上書きできます。
 
-## 組み込みプラグイン
+## 組み込み生成器
 
-`plugins` はバイナリに組み込まれた出力ライターの一覧です。Fus にサードパーティ
-のプラグイン登録はなく、ビルド時にコードを読み込むこともありません。
+生成器はバイナリに組み込まれた出力ライターで、集合は閉じています。サードパーティの
+登録も、ビルド時にコードを読み込むこともありません。
 
-`minify` 以外はすべて既定で動くので、`plugins` はその集合を狭めるために使います。
-`plugins: []` ですべての生成器を止められます。
+`generate` には生成器ごとにスイッチが並びます。書かないキーは既定値のままなので、
+`generate: { search: true }` は標準の集合に検索索引を足し、`generate: false` はすべて
+止めます。`search` と `minify` が既定で off なのは、前者が全ページの本文をもう一部、
+後者が全ページのバイトを書き換えるためです。`feed` は今も `rss` の別名として使えます。
 
 | 名前 | 出力 |
 | --- | --- |
@@ -104,7 +107,7 @@ plugins: [sitemap, robots]
 | `minify` | `.html` の空白を詰める。`<pre>` の中身はそのまま。すべてのページのバイトを書き換えるため明示的に有効化する |
 
 ファイルが書かれない状況が二つあり、いずれも報告されます。サイトが同じ名前のファイルを
-すでに公開している場合——`static/robots.txt` はそのまま出力され、`robots` プラグインは
+すでに公開している場合——`static/robots.txt` はそのまま出力され、`robots` 生成器は
 スキップされます。そして `site.url` がない場合、`sitemap`、`rss`、`jsonfeed` は絶対リンクに
 依存するためスキップされます。
 

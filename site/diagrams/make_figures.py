@@ -52,10 +52,10 @@ FIGURES = [
         "title": "The Fus build pipeline",
         "desc": (
             "Eight stages, one package each: config, templates, data, scan, "
-            "collections, render, assets and plugins. The first row loads "
+            "collections, render, assets and generators. The first row loads "
             "configuration, templates and data, then scans pages; the second row "
             "turns pages into collections, renders them, copies assets and runs "
-            "the output plugins."
+            "the built-in generators."
         ),
         # Edge id -> the moment its dot starts, in seconds.
         "begin": {
@@ -65,7 +65,7 @@ FIGURES = [
             "scan-collections": "0.84s",
             "collections-render": "1.26s",
             "render-assets": "1.54s",
-            "assets-plugins": "1.82s",
+            "assets-generators": "1.82s",
         },
     },
     {
@@ -264,7 +264,10 @@ def build(figure: dict) -> None:
     svg = re.sub(r"\n\s*\n+", "\n", svg)
 
     out = INCLUDES / figure["out"]
-    out.write_text(svg, encoding="utf-8")
+    # Fixed newlines: the SVG is assembled from `\n` fragments, and Windows
+    # would otherwise write CRLF into a file git stores as LF.
+    with out.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(svg)
     print(f"wrote {out.name} ({len(svg.encode('utf-8'))} bytes)")
 
 

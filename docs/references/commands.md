@@ -91,7 +91,7 @@ It reports:
 | Internal link points to a page or asset that will not be written | error |
 | Layout chain loops back on itself | error |
 | `include "name"` target missing | warning |
-| Unknown plugin name | warning |
+| Unknown generator name | warning |
 | Page without a `title` | warning |
 | Draft page, when `--drafts` is absent | warning |
 

@@ -37,7 +37,7 @@ a default, so `site:` plus `content/` is a complete site.
 | `paginate` | int | `0` | Default page size for archive pages |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | Extensions treated as pages |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | Path prefixes skipped while scanning |
-| `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | Generators to run; the default set minus `minify`, and `[]` turns them all off |
+| `generate` | bool or map | `sitemap, rss, jsonfeed, robots, llms` | Built-in output generators: a key under `generate` turns one on or off, `false` turns them all off; see [generators.md](generators.md) |
 | `taxonomies` | array | `[]` | Front-matter list fields that produce term pages and a term index |
 | `assetHash` | bool | `false` | Rename CSS and JavaScript to `name.<hash>.ext` and rewrite the links |
 | `imageDimensions` | bool | `false` | Add `width`/`height` to local `<img>` tags, read from the image header |
@@ -72,7 +72,9 @@ permalink: /:path/
 paginate: 3
 pageExtensions: [md, markdown, html, htm, jinja, j2, liquid]
 ignore: [_site, .git, .fus-cache, _build, node_modules]
-plugins: [sitemap, rss, robots, jsonfeed, minify]
+generate:
+  llms: false
+  minify: true
 
 i18n:
   default: en
@@ -243,5 +245,5 @@ the version), `page.latest` and `page.versions` (`code`, `url`, `active`).
 
 - URL placeholders and page fields: [content.md](content.md)
 - `paginate` behaviour: [collections.md](collections.md)
-- Plugin names: [plugins.md](plugins.md), including the `search` index
+- Generator names: [generators.md](generators.md), including the `search` index
 - Languages, translations and switchers: [i18n.md](i18n.md)

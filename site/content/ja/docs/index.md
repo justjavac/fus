@@ -80,7 +80,6 @@ dataDir: _data
 static: static
 layout: base
 permalink: /:path/
-plugins: [sitemap, robots, llms]
 
 i18n:
   default: en
@@ -91,9 +90,9 @@ i18n:
 ```
 
 `site` はテンプレートから `site` として、`_data` のファイルは `data` として、生の設定は
-`config` として参照できます。`plugins` は `sitemap.xml`、`robots.txt`、`llms.txt`、
-`llms-full.txt` をページと一緒に書き出します。すべてのキーは[設定](configuration/)を
-参照してください。
+`config` として参照できます。組み込み生成器が `sitemap.xml`、`robots.txt`、
+`llms.txt`、`llms-full.txt` をページと一緒に書き出し、`generate` でどれでも切れます。
+すべてのキーは[設定](configuration/)を参照してください。
 
 ## 4. スロットと include を足す
 
@@ -214,7 +213,7 @@ fus build --root my-site
 
 | パス | 役割 |
 | --- | --- |
-| `fus.config.yaml` | サイトのメタデータ、ディレクトリ、permalink、プラグイン、言語 |
+| `fus.config.yaml` | サイトのメタデータ、ディレクトリ、permalink、生成器、言語 |
 | `content/` | ページ: Markdown、HTML、Jinja、Liquid |
 | `_layouts/` | レイアウト。ファイル名で指定する |
 | `_includes/` | `{% raw %}{% include "name" %}{% endraw %}` で使う部品 |

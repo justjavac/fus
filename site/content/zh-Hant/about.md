@@ -32,7 +32,7 @@ Markdown、樣板與資料的目錄，寫出一個裝著 HTML、CSS 與資源的
 建置是八個階段組成的流程：
 
 ```text
-config → templates → data → scan → collections → render → assets → plugins
+config → templates → data → scan → collections → render → assets → generators
 ```
 
 每個階段是一個套件，相依方向只有一邊。資料格式、頁面格式與樣板引擎都是「值的註冊表」：
@@ -63,7 +63,7 @@ Fus 的程式；執行檔只負責解析參數與印出摘要。
 
 ## 狀態
 
-版本 0.1.11。流程、增量快取、外掛、多語言網站、SEO/GEO 產物、分類法、搜尋索引、
+版本 0.1.11。流程、增量快取、產生器、多語言網站、SEO/GEO 產物、分類法、搜尋索引、
 資產指紋與文件版本都已就位；API 在 1.0 之前仍可能變動。[藍圖](https://github.com/justjavac/fus/blob/main/docs/references/roadmap.md)
 列出刻意還沒做的部分。
 

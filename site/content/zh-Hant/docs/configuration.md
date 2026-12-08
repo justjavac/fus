@@ -25,7 +25,8 @@ static: static
 layout: base
 permalink: /:path/
 paginate: 3
-plugins: [sitemap, robots]
+generate:
+  search: true
 ```
 
 只有與預設值不同的鍵才需要寫出來。上面這段把常見的鍵全部列出，好讓下方的表格有個對照。
@@ -50,7 +51,7 @@ plugins: [sitemap, robots]
 | `paginate` | int | `0` | 彙整頁的預設每頁筆數 |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | 視為頁面的副檔名 |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | 掃描時跳過的前綴 |
-| `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | 要執行的產生器；`[]` 全部關閉，`minify` 需明確啟用 |
+| `generate` | bool 或 map | `sitemap, rss, jsonfeed, robots, llms` | 內建產生器的開關：一個鍵開或關一個，`false` 全部關閉 |
 | `taxonomies` | array | `[]` | 當作標籤使用的 front matter 欄位，會產生詞條頁與索引頁 |
 | `assetHash` | bool | `false` | 把 CSS/JS 改名為 `name.<hash>.ext` 並改寫引用 |
 | `imageDimensions` | bool | `false` | 從圖片標頭讀出寬高，寫到本機 `<img>` 上 |
@@ -83,11 +84,11 @@ plugins: [sitemap, robots]
 值為 `false` 或 `none` 時整頁略過。頁面可以用自己的 `permalink` front matter 覆寫網站
 範本。
 
-## 內建外掛
+## 內建產生器
 
-`plugins` 列出編譯進執行檔的輸出產生器。Fus 沒有第三方外掛市集，也不會在建置時載入程式碼。
+產生器是編譯進執行檔的輸出寫出器，集合是封閉的：沒有第三方市集，也不會在建置時載入程式碼。
 
-除了 `minify` 之外全部預設執行，`plugins` 用來收窄這個集合；`plugins: []` 代表全部關閉。
+`generate` 裡每個產生器一個開關；沒寫的鍵保留預設值，所以 `generate: { search: true }` 是在標準集合上追加搜尋索引，`generate: false` 則全部關閉。`search` 與 `minify` 預設關閉：前者會為每頁再寫一份正文，後者會改寫每個頁面的位元組。`feed` 仍可作為 `rss` 的另一個名字。
 
 | 名稱 | 產物 |
 | --- | --- |
@@ -99,7 +100,7 @@ plugins: [sitemap, robots]
 | `search` | `search.json`，每個頁面一筆：`url`、`title`、`description`、`lang`、`tags`、`body` |
 | `minify` | 壓縮 `.html` 的空白，保留 `<pre>` 內容不動；需要明確啟用，因為它會改寫每個頁面的位元組 |
 
-有兩種情況不會寫出檔案，而且都會提示：站台自己已經發布同名檔案——`static/robots.txt` 會原樣輸出，`robots` 外掛被略過；以及缺少 `site.url` 時，`sitemap`、`rss`、`jsonfeed` 會被略過，因為它們依賴絕對連結。
+有兩種情況不會寫出檔案，而且都會提示：站台自己已經發布同名檔案——`static/robots.txt` 會原樣輸出，`robots` 產生器被略過；以及缺少 `site.url` 時，`sitemap`、`rss`、`jsonfeed` 會被略過，因為它們依賴絕對連結。
 
 ## 分類法
 

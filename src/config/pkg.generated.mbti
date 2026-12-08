@@ -9,6 +9,8 @@ import {
 }
 
 // Values
+pub fn generator_names() -> Array[String]
+
 pub async fn load_config(String, String?, String?, Bool) -> Config
 
 pub async fn load_config_with(String, String?, String?, Bool, @formats.FormatRegistry, @content.ContentRegistry) -> Config
@@ -39,8 +41,10 @@ pub struct Config {
   alternate_outputs : Array[String]
   docs_versions : Array[String]
   docs_latest : String
-  plugins : Array[String]
-  plugins_set : Bool
+  generate : Array[String]
+  generate_set : Bool
+  generate_legacy : Bool
+  generate_problems : Array[String]
   default_lang : String
   languages : Array[Lang]
   base_path : String

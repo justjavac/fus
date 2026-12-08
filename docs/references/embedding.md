@@ -112,7 +112,7 @@ Liquid files need the engine to see them: register layouts and includes with
 | `engine` | `TemplateEnv`, `TemplateEngine`, filters |
 | `content` | `ContentRegistry`, `render_body` |
 | `config` | `Config` and loading |
-| `build` | Pipeline, collections, plugins, cache, theme resolution, `seo_of` |
+| `build` | Pipeline, collections, generators, cache, theme resolution, `seo_of` |
 | `check` | Validation |
 | `cli` | Command table: `parse_command`, `parse_options`, `dispatch` |
 | `serve` | HTTP server and file watcher |

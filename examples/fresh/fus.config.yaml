@@ -8,5 +8,8 @@ site:
 # includes in _includes/, data in _data/, assets in static/, and the built-in
 # `fus` theme. Add a key only to point somewhere else.
 #
-# The output generators — sitemap, rss, robots, jsonfeed, llms — run by default.
-# Name them in `plugins` only to narrow that set, or to add `minify`.
+# The built-in generators — sitemap, rss, jsonfeed, robots, llms — run by
+# default. `search` and `minify` are off; switch any of them in `generate`:
+#
+# generate:
+#   search: true

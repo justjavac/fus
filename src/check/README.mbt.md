@@ -10,7 +10,7 @@ custom registries too. `CheckReport::is_ok()` is what the CLI turns into an exit
 code.
 
 It reports: unparsable config, missing source or theme directories, missing and
-cyclic layouts, missing includes, unknown plugin names, drafts skipped without
+cyclic layouts, missing includes, unknown generator names, drafts skipped without
 `--drafts`, unclosed front matter, empty permalinks, colliding output paths,
 broken internal links and missing titles (a warning). Warnings never fail a
 build; errors do.

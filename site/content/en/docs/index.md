@@ -79,7 +79,6 @@ dataDir: _data
 static: static
 layout: base
 permalink: /:path/
-plugins: [sitemap, robots, llms]
 
 i18n:
   default: en
@@ -90,9 +89,9 @@ i18n:
 ```
 
 `site` is exposed to templates as `site`, `_data` files as `data`, and the raw
-config as `config`. `plugins` writes `sitemap.xml`, `robots.txt`, `llms.txt` and
-`llms-full.txt` alongside your pages. See [Configuration](configuration/) for
-every key.
+config as `config`. The built-in generators write `sitemap.xml`,
+`robots.txt`, `llms.txt` and `llms-full.txt` alongside your pages; `generate`
+turns any of them off. See [Configuration](configuration/) for every key.
 
 ## 4. Add a slot and an include
 
@@ -214,7 +213,7 @@ Upload `_site/` to any static host. A GitHub Actions job can be as short as:
 
 | Path | Purpose |
 | --- | --- |
-| `fus.config.yaml` | Site metadata, directories, permalinks, plugins, languages |
+| `fus.config.yaml` | Site metadata, directories, permalinks, generators, languages |
 | `content/` | Pages: Markdown, HTML, Jinja or Liquid |
 | `_layouts/` | Layouts, addressable by file name |
 | `_includes/` | Partials used with `{% raw %}{% include "name" %}{% endraw %}` |

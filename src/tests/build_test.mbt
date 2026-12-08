@@ -288,7 +288,7 @@ async test "build: pages sort by path, not by path length" {
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Order\n  url: https://ex.test\nsrcDir: content\nplugins: [sitemap]\n",
+    "site:\n  title: Order\n  url: https://ex.test\nsrcDir: content\n",
   )
   @tests.write_file("\{root}/content/aa.md", "---\ntitle: AA\n---\naa\n")
   @tests.write_file("\{root}/content/b.md", "---\ntitle: B\n---\nb\n")
@@ -330,7 +330,7 @@ async test "build: a config without a content directory is a hard error" {
   @tests.within(60, async fn() {
     @lib.dispatch(["fus", "build", "--root", root, "-q"]) |> ignore
   })
-  // A refused build leaves no output at all, not even plugin files.
+  // A refused build leaves no output at all, not even generator files.
   inspect(@fs.exists("\{root}/_site/index.html"), content="false")
   inspect(@fs.exists("\{root}/_site/robots.txt"), content="false")
 

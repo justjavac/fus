@@ -226,4 +226,4 @@ with `| safe` inside `<script type="application/ld+json">`, exactly once.
 `fus theme eject` writes a `base.jinja` that reads exactly these fields, so a
 copy renders the same `<head>` as the compiled shell. See
 [configuration.md](configuration.md#themes) for how a shell is chosen, and
-[plugins.md](plugins.md) for `sitemap`, `robots` and `llms`.
+[generators.md](generators.md) for `sitemap`, `robots` and `llms`.

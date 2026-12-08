@@ -6,6 +6,18 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (unreleased)
+
+- **Generators are switches, not a plugin list.** `plugins: [sitemap, robots]`
+  became `generate: { sitemap: true, robots: true }`: one key per built-in
+  writer, the key you omit keeps its default, `generate: false` turns them all
+  off. The name list lives in one place (`@config.generator_names`), so a name the
+  build runs is a name `check` accepts — the released 0.1.11 reported `search` as
+  unknown while `build` quietly ran it, which is what a second copy of the truth
+  buys you. A bad switch, or a `generate` value of the wrong shape, is now
+  reported by both `build` and `check` instead of being ignored. `plugins:` still
+  works and prints a deprecation warning; see [generators.md](generators.md).
+
 ## Recently done (0.1.11)
 
 - **Taxonomies.** `taxonomies: [tags, categories]` derives `/tags/` and
@@ -14,7 +26,7 @@ The current supported surface is in [formats.md](formats.md).
   values with `generated: true`, so collections, the search index and alternate
   outputs skip them while the cache treats them normally. Default `[]`: nothing
   is generated unless a site asks.
-- **A search index.** The `search` plugin writes `search.json` with one document
+- **A search index.** The `search` generator writes `search.json` with one document
   per page — `url`, `title`, `description`, `lang`, `tags`, `body`. `body` is the
   Markdown source, so no theme chrome has to be stripped and the client chooses
   its own tokenizer. Still no external plugin registry, still no code loaded at
@@ -153,10 +165,10 @@ The current supported surface is in [formats.md](formats.md).
 - **The shell is five slots.** `head`, `header`, `menu`, `footer` and
   `pagination` each resolve on their own, so a site replaces one fragment
   instead of copying `base`. The extension of the file picks the engine.
-- **Generators can be overridden.** A template named after a plugin
+- **Generators can be overridden.** A template named after a generator
   (`_includes/sitemap.jinja`, `_includes/rss.liquid`, ...) owns that output file
-  and receives `site`, `base`, `pages` and the plugin-specific keys.
-  `fus check` warns when the template exists but its plugin is not enabled.
+  and receives `site`, `base`, `pages` and the generator-specific keys.
+  `fus check` warns when the template exists but its generator is not enabled.
 - **A page body uses the engine of its own file.** `.liquid` pages were parsed by
   Jinja and failed on `{% assign %}`; `.jinja` pages broke under
   `templateEngine: liquid`. The extension now decides, exactly as it does for
@@ -191,7 +203,7 @@ The current supported surface is in [formats.md](formats.md).
 - **A generated URL follows the last path segment.** `to_url` appended a slash
   to a bare `index.html` and to assets, so pages linked `/images/logo.png/`.
 - **Stale output is deleted.** The cache manifest tracked only `.html`, so a
-  removed asset or a disabled plugin's `feed.xml` stayed in the output folder.
+  removed asset or a disabled generator's `feed.xml` stayed in the output folder.
 - **Both feeds agree on what an article is.** JSONFeed got the index-page
   exclusion RSS already had, and its items carry absolute URLs.
 - **`fus check` resolves page URLs the way a build does**, so a multi-language
@@ -301,10 +313,11 @@ The current supported surface is in [formats.md](formats.md).
 - **Image processing beyond the intrinsic size.** `imageDimensions` writes what
   the header already says; resizing or converting would need a codec, which the
   build deliberately does not link.
-- **A real plugin API.** `plugins:` is a list of built-in names
-  (`sitemap`, `rss`, `feed`, `jsonfeed`, `robots`, `llms`, `search`,
-  `minify`); there is no registry for outputs yet. Formats and engines are
-  extensible, plugins are not.
+- **An extension API for generators.** Formats and engines are extensible;
+  output generators are not, and that is now the stated design rather than an
+  omission. `generate` switches the seven built-in ones on and off, a generator
+  template replaces a whole file, and anything else is published from
+  `static/`. There is no registry and no code is loaded at build time.
 
 ## Candidate dependencies
 

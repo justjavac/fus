@@ -1,12 +1,12 @@
-// The `llms` plugin publishes a plain-text index and the raw page bodies.
+// The `llms` generator publishes a plain-text index and the raw page bodies.
 
 ///|
-async test "llms: plugin writes an index and a full-text companion" {
-  let root = "_build/llms-plugin"
+async test "llms: the generator writes an index and a full-text companion" {
+  let root = "_build/llms-generator"
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Example\n  description: A small site\n  url: https://example.com\nsrcDir: content\nplugins: [llms]\n",
+    "site:\n  title: Example\n  description: A small site\n  url: https://example.com\nsrcDir: content\ngenerate:\n  llms: true\n",
   )
   @tests.write_file(
     "\{root}/content/index.md",
@@ -53,7 +53,7 @@ async test "llms: an override of one file leaves the other intact" {
   @tests.ensure_dir("\{root}/_includes")
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nplugins: [llms]\n",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\ngenerate:\n  llms: true\n",
   )
   @tests.write_file(
     "\{root}/content/index.md",
@@ -82,7 +82,7 @@ async test "llms: an override of one file leaves the other intact" {
   @tests.ensure_dir("\{root2}/_includes")
   @tests.write_file(
     "\{root2}/fus.config.yaml",
-    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\nplugins: [llms]\n",
+    "site:\n  title: Example\n  url: https://example.com\nsrcDir: content\ngenerate:\n  llms: true\n",
   )
   @tests.write_file(
     "\{root2}/content/index.md",

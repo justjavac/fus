@@ -25,7 +25,8 @@ static: static
 layout: base
 permalink: /:path/
 paginate: 3
-plugins: [sitemap, robots]
+generate:
+  search: true
 ```
 
 只有与默认值不同的键才需要写。上面把常用键全部列出，方便对照下面的表格。
@@ -50,7 +51,7 @@ plugins: [sitemap, robots]
 | `paginate` | int | `0` | 归档页默认分页大小 |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | 视为页面的扩展名 |
 | `ignore` | array | `_site`、`.git`、`.fus-cache`、`_build`、`node_modules`、`.DS_Store` | 扫描时跳过的前缀 |
-| `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | 要运行的生成器；`[]` 全部关闭，`minify` 需显式启用 |
+| `generate` | bool 或 map | `sitemap, rss, jsonfeed, robots, llms` | 内置生成器的开关：一个键开或关一个，`false` 全部关闭 |
 | `taxonomies` | array | `[]` | 当作标签用的 front matter 字段，会生成词条页与索引页 |
 | `assetHash` | bool | `false` | 把 CSS/JS 改名为 `name.<hash>.ext` 并改写引用 |
 | `imageDimensions` | bool | `false` | 从图片头部读出宽高，写到本地 `<img>` 上 |
@@ -83,11 +84,11 @@ plugins: [sitemap, robots]
 取值为 `false` 或 `none` 时整页跳过。页面可以用自己的 front matter
 `permalink` 覆盖站点设置。
 
-## 内置插件
+## 内置生成器
 
-`plugins` 是编译进二进制的输出生成器。Fus 没有第三方插件注册表，也不会在构建时加载外部代码。
+生成器是编译进二进制的输出写出器，集合是封闭的：没有第三方注册表，也不会在构建时加载外部代码。
 
-除 `minify` 外全部默认运行，`plugins` 用来收窄这个集合；`plugins: []` 表示全部关闭。
+`generate` 里每个生成器一个开关；没写的键保留默认值，所以 `generate: { search: true }` 是在标准集合上追加搜索索引，`generate: false` 则全部关闭。`search` 与 `minify` 默认关闭：前者会为每页再写一份正文，后者会改写每个页面的字节。`feed` 仍可作为 `rss` 的另一个名字。
 
 | 名称 | 输出 |
 | --- | --- |
@@ -99,7 +100,7 @@ plugins: [sitemap, robots]
 | `search` | `search.json`，每页一条文档：`url`、`title`、`description`、`lang`、`tags`、`body` |
 | `minify` | 压缩 `.html` 空白，保留 `<pre>` 内部；需要显式启用，因为它会改写每个页面的字节 |
 
-有两种情况不会写出文件，都会给出提示：站点自己已经发布了同名文件——`static/robots.txt` 按原样输出，`robots` 插件被跳过；以及缺少 `site.url` 时，`sitemap`、`rss`、`jsonfeed` 会被跳过，因为它们依赖绝对链接。
+有两种情况不会写出文件，都会给出提示：站点自己已经发布了同名文件——`static/robots.txt` 按原样输出，`robots` 生成器被跳过；以及缺少 `site.url` 时，`sitemap`、`rss`、`jsonfeed` 会被跳过，因为它们依赖绝对链接。
 
 ## 分类法
 

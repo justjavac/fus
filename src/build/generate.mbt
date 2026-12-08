@@ -1,36 +1,39 @@
-// Output plugins: extra files generated from the finished page set.
+// Built-in output generators: extra files written from the finished page set.
 //
-// Every generator runs unless `plugins` narrows the set. They run after every
-// page and asset has been written, which is why they can be overruled: a file
-// the site already publishes under the same name wins, and the plugin reports
-// itself as blocked instead of overwriting it.
+// These are features of the binary, not an extension point — the set is closed
+// and `config` switches each one on or off under `generate`. They run after
+// every page and asset has been written, which is why they can be overruled: a
+// file the site already publishes under the same name wins, and the generator
+// reports itself as blocked instead of overwriting it.
 //
-// Each plugin has a built-in default and an override: a template named after the
-// plugin (`_includes/sitemap.jinja`, `_includes/rss.liquid`, ...) replaces the
-// whole file, rendered with the same data the default was built from. The
-// override model is "one file per output", not "one fragment per item": a feed
-// has an order, a header and an escape rule, and splitting those apart produces
-// more configuration than it saves.
+// Each generator has a built-in default and an override: a template named after
+// the generator (`_includes/sitemap.jinja`, `_includes/rss.liquid`, ...)
+// replaces the whole file, rendered with the same data the default was built
+// from. The override model is "one file per output", not "one fragment per
+// item": a feed has an order, a header and an escape rule, and splitting those
+// apart produces more configuration than it saves.
 
 ///|
-/// What one plugin did to the output directory.
+/// What one generator did to the output directory.
 ///
-/// `blocked` and `deferred` are the two ways a configured generator produces
+/// `blocked` and `deferred` are the two ways an enabled generator produces
 /// nothing: the site already publishes that path, or the generator needs
-/// `site.url` and the config has none. Both are reported by the build, because a
-/// plugin that silently writes nothing is indistinguishable from a broken one.
-pub struct PluginReport {
+/// `site.url` and the config has none. Both are reported by the build, because
+/// a generator that silently writes nothing is indistinguishable from a broken
+/// one.
+pub struct GeneratorReport {
   written : Array[String]
   blocked : Array[String]
   deferred : Array[String]
 }
 
 ///|
-/// The output-relative paths a plugin owns.
+/// The output-relative paths a generator owns.
 ///
-/// Used by `check` to warn when a site file or an enabled plugin claims the same
-/// path, without running the build.
-pub fn plugin_outputs(name : StringView) -> Array[String] {
+/// Used by `check` to warn when a site file or an enabled generator claims the
+/// same path, without running the build. An empty result means the name writes
+/// no file of its own: `minify` rewrites pages in place.
+pub fn generator_outputs(name : StringView) -> Array[String] {
   match name.to_lower() {
     "sitemap" => ["sitemap.xml"]
     "rss" | "feed" => ["feed.xml"]
@@ -42,7 +45,7 @@ pub fn plugin_outputs(name : StringView) -> Array[String] {
   }
 }
 
-// Write one plugin file unless the site already claims that path.
+// Write one generator file unless the site already claims that path.
 
 ///|
 async fn emit(
@@ -50,7 +53,7 @@ async fn emit(
   rel : String,
   text : String,
   reserved : Map[String, Bool],
-  report : PluginReport,
+  report : GeneratorReport,
 ) -> Unit {
   if reserved.contains(rel) {
     report.blocked.push(rel)
@@ -61,24 +64,25 @@ async fn emit(
 }
 
 ///|
-/// Execute one built-in output plugin.
+/// Execute one built-in output generator.
 ///
 /// `reserved` holds every path this build already writes — pages, assets, the
-/// theme stylesheet, and the outputs of the plugins that ran before this one.
-/// A plugin never overwrites one of them. The report tells the caller what was
-/// written, so it can be recorded in the manifest and deleted again when the
-/// plugin stops running. Unknown names write nothing.
-pub async fn run_plugin(
-  plugin : StringView,
+/// theme stylesheet, and the outputs of the generators that ran before this
+/// one. A generator never overwrites one of them. The report tells the caller
+/// what was written, so it can be recorded in the manifest and deleted again
+/// when the generator is switched off. Names that write no file — `minify` is
+/// applied while pages render — produce an empty report.
+pub async fn run_generator(
+  name : StringView,
   cfg : @config.Config,
   pages : Array[Page],
   site_data : Json,
   env : @engine.TemplateEnv,
   reserved : Map[String, Bool],
-) -> PluginReport {
+) -> GeneratorReport {
   let root = cfg.output_path()
-  let report = PluginReport::{ written: [], blocked: [], deferred: [], }
-  match plugin.to_owned().to_lower() {
+  let report = GeneratorReport::{ written: [], blocked: [], deferred: [], }
+  match name.to_owned().to_lower() {
     "sitemap" => {
       let base = site_base(site_data)
       if base == "" {
@@ -95,7 +99,7 @@ pub async fn run_plugin(
         entries.push(generator_page(page, base, false))
       }
       let ctx = generator_ctx(site_data, base, entries, [])
-      let text = match plugin_override("sitemap", ctx, env) {
+      let text = match generator_override("sitemap", ctx, env) {
         Some(rendered) => rendered
         None => {
           let buf = StringBuilder(capacity=512)
@@ -141,7 +145,7 @@ pub async fn run_plugin(
       // order so the sitemap and overrides stay predictable.
       sort_pages(items)
       let ctx = generator_ctx(site_data, base, items, [])
-      let text = match plugin_override("rss", ctx, env) {
+      let text = match generator_override("rss", ctx, env) {
         Some(rendered) => rendered
         None => {
           let buf = StringBuilder(capacity=512)
@@ -214,7 +218,7 @@ pub async fn run_plugin(
         @core.jobj([])
       }
       let index = if has_index_override {
-        plugin_override("llms", ctx, env).unwrap()
+        generator_override("llms", ctx, env).unwrap()
       } else {
         let index = StringBuilder(capacity=1024)
         index.write_string("# \{title}\n\n> \{description}\n\n")
@@ -250,7 +254,7 @@ pub async fn run_plugin(
         index.to_string()
       }
       let bodies = if has_full_override {
-        plugin_override("llms-full", ctx, env).unwrap()
+        generator_override("llms-full", ctx, env).unwrap()
       } else {
         let full_text = StringBuilder(capacity=4096)
         full_text.write_string("# \{title}\n\n> \{description}\n\n")
@@ -308,7 +312,7 @@ pub async fn run_plugin(
       // Only point at a sitemap this build actually writes; a dangling
       // `Sitemap:` line sends crawlers to a 404 — and without `site.url` the
       // sitemap is skipped, so there is nothing to point at.
-      let sitemap = if cfg.plugins.contains("sitemap") && base != "" {
+      let sitemap = if cfg.generate.contains("sitemap") && base != "" {
         "\{base}/sitemap.xml"
       } else {
         ""
@@ -316,7 +320,7 @@ pub async fn run_plugin(
       let ctx = generator_ctx(site_data, base, [], [
         ("sitemap", @core.jstr(sitemap)),
       ])
-      let text = match plugin_override("robots", ctx, env) {
+      let text = match generator_override("robots", ctx, env) {
         Some(rendered) => rendered
         None => {
           let line = if sitemap == "" { "" } else { "Sitemap: \{sitemap}\n" }
@@ -376,9 +380,9 @@ fn site_base(site_data : Json) -> String {
 ///|
 /// Render a site's override for one generator, if it wrote one.
 ///
-/// The template is looked up by the plugin's name, so `_includes/sitemap.jinja`
+/// The template is looked up by the generator's name, so `_includes/sitemap.jinja`
 /// and `_templates/robots.liquid` both work and the extension picks the engine.
-pub fn plugin_override(
+pub fn generator_override(
   name : StringView,
   ctx : Json,
   env : @engine.TemplateEnv,
@@ -408,7 +412,7 @@ fn generator_page(page : Page, base : String, with_body : Bool) -> Json {
   @core.jobj(fields)
 }
 
-// The shared context of every generator override, plus plugin-specific keys.
+// The shared context of every generator override, plus generator-specific keys.
 
 ///|
 fn generator_ctx(
