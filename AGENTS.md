@@ -113,6 +113,7 @@ import cycle to reach a helper — move the helper down instead.
 | Add a page format | `src/content/format.mbt` (`ContentRegistry`) |
 | Change validation findings | `src/check/check.mbt` |
 | Change the dev server or watcher | `src/serve/serve.mbt` (server), `src/serve/watch.mbt` (`plan_rebuild`: what a watcher burst does), `src/serve/live_reload.mbt` (version endpoint) |
+| Change the landing-page figures | `site/diagrams/` (Archify JSON sources and `make_figures.py`), which writes `site/_includes/diagram-*.jinja`; palette and motion in `site/static/style.css` |
 
 `dispatch` returns `Outcome { Done; Fail; Serve(String, BuildOptions, Int32) }`.
 `main` translates that into an exit code or a server; adding a command must not
