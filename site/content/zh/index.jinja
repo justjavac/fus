@@ -111,9 +111,8 @@ home: true
       <h2>它是流水线，不是框架</h2>
       <p>每个阶段是一个只做一件事的包。新增一种格式或模板引擎，不会碰到构建循环。</p>
     </div>
-    <div class="arch-flow">
-      <span>config</span><b>→</b><span>templates</span><b>→</b><span>data</span><b>→</b><span>scan</span><b>→</b>
-      <span>collections</span><b>→</b><span>render</span><b>→</b><span>assets</span><b>→</b><span>plugins</span>
+    <div class="diagram-wrap">
+      {% include "diagram-pipeline.jinja" %}
     </div>
     <p class="arch-note">
       数据格式、页面格式与模板引擎都是可注册的值。facade 把它们暴露给嵌入方，
@@ -192,6 +191,12 @@ plugins: [sitemap, robots, llms]</code></pre>
 # 7 writes, 0 cached
 # next build: 0 writes, 6 cached</code></pre>
       </div>
+    </div>
+    <div class="section-figure">
+      <div class="diagram-wrap">
+        {% include "diagram-rebuild.jinja" %}
+      </div>
+      <p class="figure-caption">第二次构建会把每个页面与它的输入、清单做哈希比对：没变的页面直接跳过，只有变动的字节才写盘。</p>
     </div>
   </div>
 </section>

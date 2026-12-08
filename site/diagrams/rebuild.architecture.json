@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "A second build",
+    "subtitle": "hash, compare, write nothing that did not change",
+    "output": "fus-rebuild.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    },
+    "viewBox": [
+      980,
+      300
+    ]
+  },
+  "components": [
+    {
+      "id": "inputs",
+      "type": "external",
+      "label": "inputs",
+      "sublabel": "page · layouts · data",
+      "pos": [
+        20,
+        20
+      ],
+      "size": [
+        220,
+        80
+      ]
+    },
+    {
+      "id": "manifest",
+      "type": "database",
+      "label": "manifest",
+      "sublabel": "manifest.json",
+      "pos": [
+        20,
+        190
+      ],
+      "size": [
+        220,
+        80
+      ]
+    },
+    {
+      "id": "compare",
+      "type": "backend",
+      "label": "compare",
+      "sublabel": "hash against the last build",
+      "pos": [
+        360,
+        105
+      ],
+      "size": [
+        240,
+        80
+      ]
+    },
+    {
+      "id": "skip",
+      "type": "backend",
+      "label": "unchanged",
+      "sublabel": "skip the page",
+      "pos": [
+        720,
+        20
+      ],
+      "size": [
+        220,
+        80
+      ]
+    },
+    {
+      "id": "write",
+      "type": "cloud",
+      "label": "changed",
+      "sublabel": "write the file",
+      "pos": [
+        720,
+        190
+      ],
+      "size": [
+        220,
+        80
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "inputs-compare",
+      "from": "inputs",
+      "to": "compare"
+    },
+    {
+      "id": "manifest-compare",
+      "from": "manifest",
+      "to": "compare",
+      "label": "last build",
+      "variant": "dashed"
+    },
+    {
+      "id": "compare-skip",
+      "from": "compare",
+      "to": "skip",
+      "label": "same bytes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "compare-write",
+      "from": "compare",
+      "to": "write",
+      "label": "new bytes"
+    }
+  ]
+}
