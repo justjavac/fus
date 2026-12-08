@@ -76,7 +76,6 @@ dataDir: _data
 static: static
 layout: base
 permalink: /:path/
-plugins: [sitemap, robots, llms]
 
 i18n:
   default: en
@@ -86,9 +85,9 @@ i18n:
     zh: 中文
 ```
 
-`site` 在樣板中是 `site`，`_data` 下的檔案是 `data`，原始設定則是 `config`。`plugins`
-會在你的頁面旁寫出 `sitemap.xml`、`robots.txt`、`llms.txt` 與 `llms-full.txt`。所有
-鍵值請見[設定](configuration/)。
+`site` 在樣板中是 `site`，`_data` 下的檔案是 `data`，原始設定則是 `config`。內建
+產生器會在頁面旁寫出 `sitemap.xml`、`robots.txt`、`llms.txt` 與 `llms-full.txt`，
+用 `generate` 可以關掉其中任何一個。所有鍵值請見[設定](configuration/)。
 
 ## 4. 新增槽位與 include
 
@@ -206,7 +205,7 @@ fus build --root my-site
 
 | 路徑 | 用途 |
 | --- | --- |
-| `fus.config.yaml` | 網站中介資料、目錄、permalink、外掛、語言 |
+| `fus.config.yaml` | 網站中介資料、目錄、permalink、產生器、語言 |
 | `content/` | 頁面：Markdown、HTML、Jinja 或 Liquid |
 | `_layouts/` | 版面，以檔名指定 |
 | `_includes/` | 以 `{% raw %}{% include "name" %}{% endraw %}` 使用的片段 |

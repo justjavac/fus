@@ -18,9 +18,9 @@ Fus 不在執行時期才把探索性資訊掛上網站。轉譯你頁面的同�
 | `hreflang` 連結 | `page.langs` | 語言替代版本 |
 | Open Graph / Twitter 標籤 | `page.title`、`page.description`、`site.title` | 連結預覽 |
 | JSON-LD 區塊 | 頁面 front matter 與類型 | 給搜尋與 GEO 的結構化資料 |
-| `sitemap.xml` | `sitemap` 外掛 | 可爬取的 URL 清單，含 `lastmod` |
-| `robots.txt` | `robots` 外掛 | 爬取政策與 sitemap 位置 |
-| `llms.txt`、`llms-full.txt` | `llms` 外掛 | 適合 LLM 的索引與原始正文 |
+| `sitemap.xml` | `sitemap` 產生器 | 可爬取的 URL 清單，含 `lastmod` |
+| `robots.txt` | `robots` 產生器 | 爬取政策與 sitemap 位置 |
+| `llms.txt`、`llms-full.txt` | `llms` 產生器 | 適合 LLM 的索引與原始正文 |
 
 前四列由主題寫進 `<head>`，不是建置管線：內建主題輸出 `title`、`description`、
 `canonical`、每個真實譯文一則 `hreflang`（外加 `x-default`）、Open Graph 與 Twitter
@@ -40,8 +40,6 @@ site:
   title: My Site
   description: A clear description of the whole site
   url: https://example.com
-
-plugins: [sitemap, robots, llms]
 ```
 
 `site.url` 必須是實際部署的來源。它會成為 canonical URL、hreflang 連結、sitemap 項目
@@ -49,9 +47,9 @@ plugins: [sitemap, robots, llms]
 
 ### 改寫生成器輸出
 
-三個外掛都接受整份覆蓋：在 `_includes` 放一個同名樣板即可，副檔名決定引擎。
+三個產生器都接受整份覆蓋：在 `_includes` 放一個同名樣板即可，副檔名決定引擎。
 
-| 外掛 | 樣板名 | 產物 |
+| 產生器 | 樣板名 | 產物 |
 | --- | --- | --- |
 | `sitemap` | `sitemap` | `sitemap.xml` |
 | `rss` / `feed` | `rss` | `feed.xml` |
@@ -69,7 +67,7 @@ plugins: [sitemap, robots, llms]
 {% endfor %}</urlset>
 ```
 
-`fus check` 會提示「樣板存在但外掛沒啟用」——否則那份檔案看起來像是沒生效。
+`fus check` 會提示「樣板存在但產生器沒啟用」——否則那份檔案看起來像是沒生效。
 
 ## 頁面層級的輸入
 
@@ -114,7 +112,7 @@ date: 2026-12-01
 
 生成式引擎找的是可擷取、可標註來源的文字。具體來說：
 
-- **發佈 `llms.txt`。** `llms` 外掛會寫出一份簡短索引，分成 Documentation、Blog 與
+- **發佈 `llms.txt`。** `llms` 產生器會寫出一份簡短索引，分成 Documentation、Blog 與
   Pages，每項附一行說明。`llms-full.txt` 則包含原始 Markdown 正文，供更深度的檢索。
 - **用真正的標題。** 一頁一個主題，`<h1>` 之後接 `<h2>` / `<h3>`。Fus 會自動加上標題
   ID，所以每個段落都能被連結。

@@ -18,9 +18,9 @@ Fus は発見可能性を実行時に後付けしません。ページを描画�
 | `hreflang` リンク | `page.langs` | 言語ごとの代替版 |
 | Open Graph / Twitter タグ | `page.title`、`page.description`、`site.title` | リンクのプレビュー |
 | JSON-LD ブロック | ページの front matter と種類 | 検索と GEO のための構造化データ |
-| `sitemap.xml` | `sitemap` プラグイン | `lastmod` 付きのクロール可能な URL 一覧 |
-| `robots.txt` | `robots` プラグイン | クロール方針と sitemap の場所 |
-| `llms.txt`、`llms-full.txt` | `llms` プラグイン | LLM 向けの索引と生の本文 |
+| `sitemap.xml` | `sitemap` 生成器 | `lastmod` 付きのクロール可能な URL 一覧 |
+| `robots.txt` | `robots` 生成器 | クロール方針と sitemap の場所 |
+| `llms.txt`、`llms-full.txt` | `llms` 生成器 | LLM 向けの索引と生の本文 |
 
 最初の 4 行はパイプラインではなくテーマが `<head>` に書きます。内蔵テーマは `title`、
 `description`、`canonical`、実際に翻訳がある場合の `hreflang`（`x-default` を含む）、
@@ -41,8 +41,6 @@ site:
   title: My Site
   description: A clear description of the whole site
   url: https://example.com
-
-plugins: [sitemap, robots, llms]
 ```
 
 `site.url` は実際に配信しているオリジンである必要があります。canonical URL、hreflang
@@ -50,10 +48,10 @@ plugins: [sitemap, robots, llms]
 
 ### ジェネレーターの出力を書き換える
 
-各プラグインにはテンプレート名があります。`_includes` に同じ名前のファイルを置くと出力
+各生成器にはテンプレート名があります。`_includes` に同じ名前のファイルを置くと出力
 ファイル全体が置き換わり、拡張子がエンジンを決めます。
 
-| プラグイン | テンプレート | 出力 |
+| 生成器 | テンプレート | 出力 |
 | --- | --- | --- |
 | `sitemap` | `sitemap` | `sitemap.xml` |
 | `rss` / `feed` | `rss` | `feed.xml` |
@@ -72,7 +70,7 @@ Markdown）が加わります。XML では `{{ page.link | safe }}` と書いて
 {% endfor %}</urlset>
 ```
 
-テンプレートがあるのにプラグインが有効でない場合、`fus check` が警告します。黙っていると
+テンプレートがあるのに生成器が有効でない場合、`fus check` が警告します。黙っていると
 「効いていない」ように見えるためです。
 
 ## ページ側の入力
@@ -122,7 +120,7 @@ canonical URL、`datePublished` は日付のあるページだけに入ります
 
 生成エンジンは抽出できて出典を示せる文章を探します。具体的には:
 
-- **`llms.txt` を公開する。** `llms` プラグインが Documentation、Blog、Pages に分けた
+- **`llms.txt` を公開する。** `llms` 生成器が Documentation、Blog、Pages に分けた
   短い索引を、1 行の説明付きで書きます。`llms-full.txt` には生の Markdown 本文が入り、
   より深い検索に使えます。
 - **本物の見出しを使う。** 1 ページ 1 トピック、`<h1>` の後に `<h2>` / `<h3>`。Fus は

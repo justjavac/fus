@@ -31,7 +31,7 @@ Markdown、模板与数据的目录，写出一个装着 HTML、CSS 与静态资
 构建是一条八阶段的流水线：
 
 ```text
-config → templates → data → scan → collections → render → assets → plugins
+config → templates → data → scan → collections → render → assets → generators
 ```
 
 每个阶段是一个包，依赖只朝一个方向。数据格式、页面格式与模板引擎都是可注册的值：
@@ -59,7 +59,7 @@ CLI 的参数集合固定。没有后台状态需要对账。
 
 ## 状态
 
-版本 0.1.11。流水线、增量缓存、插件、多语言站点、SEO/GEO 产物、分类法、搜索索引、
+版本 0.1.11。流水线、增量缓存、生成器、多语言站点、SEO/GEO 产物、分类法、搜索索引、
 资产指纹与文档版本都已就位；1.0 之前 API 仍可能调整。刻意缺失的部分列在
 [路线图](https://github.com/justjavac/fus/blob/main/docs/references/roadmap.md) 里。
 

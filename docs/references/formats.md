@@ -181,13 +181,13 @@ is never copied. No hashing, no bundling, no image processing.
 | File | Produced by |
 | --- | --- |
 | `.html` | Pages, layouts, pagination |
-| `.xml` | `sitemap`, `rss` plugins |
-| `.txt` | `robots` plugin |
-| `.json` | `jsonfeed` plugin |
+| `.xml` | `sitemap`, `rss` generators |
+| `.txt` | `robots` generator |
+| `.json` | `jsonfeed`, `search` generators |
 | anything else | Verbatim copy of a static asset |
 
 `minify` rewrites generated `.html` only, before it is written
-([plugins.md](plugins.md)).
+([generators.md](generators.md)).
 
 ## Extension points
 

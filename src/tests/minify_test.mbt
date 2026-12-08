@@ -77,7 +77,7 @@ test "char_at: indexes are UTF-16 code units and match slicing" {
 }
 
 ///|
-/// The minify plugin used to run as a second pass that re-read and rewrote
+/// The minify generator used to run as a second pass that re-read and rewrote
 /// every page, so a build reported twice as many writes as files. It now
 /// minifies before the write, which also keeps the count equal to pages + assets.
 async test "build: minify writes each page once" {
@@ -85,7 +85,7 @@ async test "build: minify writes each page once" {
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Minify\nsrcDir: content\nlayout: base\nplugins: [minify]\n",
+    "site:\n  title: Minify\nsrcDir: content\nlayout: base\ngenerate:\n  minify: true\n",
   )
   @tests.write_file(
     "\{root}/_layouts/base.jinja",

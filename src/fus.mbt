@@ -12,7 +12,7 @@
 //   content   page formats (Markdown, HTML) and the body pipeline
 //   config    configuration loading
 //   theme     the theme compiled into the binary
-//   build     the build pipeline, collections, pagination, cache, plugins
+//   build     the build pipeline, collections, pagination, cache, generators
 //   check     read-only validation
 
 ///|
@@ -132,6 +132,7 @@ pub using @config {
   load_config,
   load_config_with,
   resolve_config_path,
+  generator_names,
 }
 
 ///|
@@ -156,6 +157,7 @@ pub using @build {
   str_field,
   bool_field,
   list_field,
+  generator_outputs,
   minify_html,
   bytes_hash,
   type ThemeSource,

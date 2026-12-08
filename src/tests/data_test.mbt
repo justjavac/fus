@@ -30,7 +30,7 @@ async test "build: the root page URL has a single slash" {
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Root\n  url: https://example.com\nsrcDir: content\nplugins: [sitemap]\n",
+    "site:\n  title: Root\n  url: https://example.com\nsrcDir: content\n",
   )
   @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
   @tests.within(90, async fn() {

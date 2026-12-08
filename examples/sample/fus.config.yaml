@@ -6,4 +6,6 @@ site:
 # Convention over configuration: pages in content/, layouts in _layouts/,
 # includes in _includes/, data in _data/, assets in static/, and the built-in
 # `fus` theme. Add a key only to point somewhere else.
-plugins: [sitemap, rss, robots]
+generate:
+  jsonfeed: false
+  llms: false

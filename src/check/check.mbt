@@ -186,17 +186,8 @@ fn scan_includes(text : String, on_name : (String) -> Unit) -> Unit {
   }
 }
 
-// Plugins the build pipeline knows how to run.
-
-///|
-fn known_plugin(name : String) -> Bool {
-  ["sitemap", "rss", "feed", "robots", "jsonfeed", "llms", "minify"].contains(
-    name.to_lower(),
-  )
-}
-
-// Generator templates and the plugin that renders them. `llms-full` is written
-// by `llms` alongside `llms.txt`, and `feed` is the alias of `rss`.
+// Generator templates and the generator that renders them. `llms-full` is
+// written by `llms` alongside `llms.txt`, and `feed` is the alias of `rss`.
 
 ///|
 fn generator_templates() -> Array[(String, String)] {
@@ -207,14 +198,6 @@ fn generator_templates() -> Array[(String, String)] {
     ("llms", "llms"),
     ("llms-full", "llms"),
   ]
-}
-
-// Whether `plugin` is enabled, accepting `feed` as the other name of `rss`.
-
-///|
-fn plugin_enabled(cfg : @config.Config, plugin : String) -> Bool {
-  cfg.plugins.contains(plugin) ||
-  (plugin == "rss" && cfg.plugins.contains("feed"))
 }
 
 // Return the layout that repeats when a chain loops back, or None.
@@ -255,7 +238,7 @@ pub async fn check_site(options : @build.BuildOptions) -> CheckReport {
 ///
 /// Checks the configuration file, the content and layout directories, front
 /// matter delimiters, layout chains, `include` targets, duplicate permalinks,
-/// unknown plugins and skipped drafts. Only reads files: `_site` and
+/// unknown generators and skipped drafts. Only reads files: `_site` and
 /// `.fus-cache` are never modified, so this is safe to run in CI.
 pub async fn check_site_with(
   options : @build.BuildOptions,
@@ -292,23 +275,27 @@ pub async fn check_site_with(
     formats,
     contents,
   )
-  for plugin in cfg.plugins {
-    if !known_plugin(plugin) {
-      report_issue(
-        issues,
-        Warning,
-        "unknown plugin \"\{plugin}\"; it is ignored",
-      )
-    }
+  // A switch no generator answers to, or a `generate` value of the wrong shape.
+  // Reported instead of dropped in silence: that silence is how a misspelled
+  // `search` looked like a working configuration.
+  for problem in cfg.generate_problems {
+    report_issue(issues, Warning, problem)
+  }
+  if cfg.generate_legacy {
+    report_issue(
+      issues,
+      Warning,
+      "`plugins` is deprecated; switch generators on and off under `generate`, such as `generate: { search: true }`",
+    )
   }
   // Sitemaps and feeds are built from absolute links, so they are skipped when
   // `site.url` is empty. Only warn when the site named such a generator itself:
   // the default set runs everywhere, and a site with no public URL — a preview,
   // an intranet build — is not broken for having no sitemap.
-  if cfg.plugins_set && @build.str_field(cfg.site_data, "url", "") == "" {
+  if cfg.generate_set && @build.str_field(cfg.site_data, "url", "") == "" {
     let needs : Array[String] = []
     for name in ["sitemap", "rss", "jsonfeed"] {
-      if plugin_enabled(cfg, name) {
+      if cfg.generate.contains(name) {
         needs.push(name)
       }
     }
@@ -316,7 +303,7 @@ pub async fn check_site_with(
       report_issue(
         issues,
         Warning,
-        "plugins \{needs.join(", ")} need `site.url`; they are skipped until it is set",
+        "generators \{needs.join(", ")} need `site.url`; they are skipped until it is set",
       )
     }
   }
@@ -337,7 +324,7 @@ pub async fn check_site_with(
     Some(message) => report_issue(issues, Error, message)
     None => ()
   }
-  // A plugin owns a fixed path, and the build keeps the site's copy when both
+  // A generator owns a fixed path, and the build keeps the site's copy when both
   // write it. That is the right resolution, but a configured generator that
   // produces nothing looks broken, so name the colliding file here. Assets come
   // from `static/` (theme first, then site) and from any non-page file under the
@@ -364,14 +351,14 @@ pub async fn check_site_with(
       }
     }
   }
-  for plugin in cfg.plugins {
-    for rel in @build.plugin_outputs(plugin) {
+  for name in cfg.generate {
+    for rel in @build.generator_outputs(name) {
       match site_files.get(rel) {
         Some(src) =>
           report_issue(
             issues,
             Warning,
-            "\{src} already publishes \{rel}; the \"\{plugin}\" plugin is skipped",
+            "\{src} already publishes \{rel}; the \"\{name}\" generator is skipped",
           )
         None => ()
       }
@@ -390,11 +377,9 @@ pub async fn check_site_with(
       outputs.set(rel, true)
     }
   }
-  for plugin in cfg.plugins {
-    if plugin_enabled(cfg, plugin) {
-      for rel in @build.plugin_outputs(plugin) {
-        outputs.set(rel, true)
-      }
+  for name in cfg.generate {
+    for rel in @build.generator_outputs(name) {
+      outputs.set(rel, true)
     }
   }
   // Layouts and includes: theme files are defaults, site files override them.
@@ -454,8 +439,8 @@ pub async fn check_site_with(
       }
     }
   }
-  // A generator template only runs when its plugin does. Saying nothing here
-  // makes a forgotten `plugins:` entry look like a broken override. The lookup
+  // A generator template only runs when its generator is on. Saying nothing here
+  // makes a forgotten switch look like a broken override. The lookup
   // accepts `_layouts` as well as `_includes`, exactly like the build.
   let layout_names : Array[String] = []
   let layout_parents : Map[String, String] = Map([])
@@ -475,14 +460,14 @@ pub async fn check_site_with(
     }
   }
   for entry in generator_templates() {
-    let (template, plugin) = entry
+    let (template, generator) = entry
     let present = include_names.get(template).unwrap_or(false) ||
       layout_names.contains(template)
-    if present && !plugin_enabled(cfg, plugin) {
+    if present && !cfg.generate.contains(generator) {
       report_issue(
         issues,
         Warning,
-        "template \"\{template}\" has no effect: add \"\{plugin}\" to plugins",
+        "template \"\{template}\" has no effect: turn \"\{generator}\" on under `generate`",
       )
     }
   }

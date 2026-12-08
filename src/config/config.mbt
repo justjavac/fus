@@ -17,7 +17,7 @@ pub struct Lang {
 /// Created by `load_config` from `fus.config.yaml` with command-line overrides.
 /// Fields cover content locations (`source`, `dest`, `static_dir`), template
 /// locations (`layouts_dir`, `includes_dir`, `data_dir`), URL rules
-/// (`permalink`, `paginate_size`), and extension points (`plugins`, `ignore`,
+/// (`permalink`, `paginate_size`), and built-in switches (`generate`, `ignore`,
 /// `page_exts`). `site_data` and `globals` are exposed to templates as `site`
 /// and `config`.
 pub struct Config {
@@ -49,11 +49,22 @@ pub struct Config {
   docs_versions : Array[String]
   /// The version `docsLatest` links should prefer, or empty for the last entry.
   docs_latest : String
-  plugins : Array[String]
-  /// Whether the site wrote a `plugins` key. The default set runs everywhere,
-  /// but a skip caused by a missing `site.url` is only worth a warning when the
-  /// site asked for that generator by name.
-  plugins_set : Bool
+  /// Built-in output generators that run, in the order they run. `config`
+  /// normalises `generate` — and the deprecated `plugins` list — into this set,
+  /// so the build never has to interpret the configuration.
+  generate : Array[String]
+  /// Whether the site configured the generator set at all. A skip caused by a
+  /// missing `site.url` is only worth a warning when the site asked for that
+  /// generator rather than inheriting it.
+  generate_set : Bool
+  /// Whether the site still used the deprecated `plugins` list, which `check`
+  /// reports so a site can migrate to `generate`.
+  generate_legacy : Bool
+  /// Problems with the generator configuration, phrased for the user: an
+  /// unknown switch, or a `generate` value that is neither a switch block nor
+  /// a boolean. `check` and the build both report them; dropping a typo in
+  /// silence is how `search` came to look broken.
+  generate_problems : Array[String]
   default_lang : String
   languages : Array[Lang]
   base_path : String
@@ -100,14 +111,136 @@ fn string_value(value : Json, fallback : String) -> String {
 }
 
 // The generators a site gets without asking: every file a static site is
-// expected to publish. `minify` is deliberately not one of them — it rewrites
-// the bytes of every page, so turning it on silently changes the output of
-// every existing site and makes rendered HTML impossible to diff against a
-// template. A site that wants it names it.
+// expected to publish. `search` and `minify` are deliberately not part of it —
+// `search` writes a second copy of every page body, and `minify` rewrites the
+// bytes of every page, so turning either on silently changes the output of
+// every existing site. A site that wants them switches them on.
 
 ///|
-fn default_plugins() -> Array[String] {
-  ["sitemap", "rss", "robots", "jsonfeed", "llms"]
+/// Every generator this binary ships, in the order the build runs them.
+///
+/// The set is closed: a name that is not here is an unknown generator, which
+/// `check` reports. `minify` writes no file of its own — it rewrites pages
+/// while they render — but it is switched on the same way.
+pub fn generator_names() -> Array[String] {
+  ["sitemap", "rss", "jsonfeed", "robots", "llms", "search", "minify"]
+}
+
+///|
+fn default_generators() -> Array[String] {
+  ["sitemap", "rss", "jsonfeed", "robots", "llms"]
+}
+
+// Normalize one name from the config: trim, lowercase, and accept `feed` as the
+// older spelling of `rss`.
+
+///|
+fn generator_name(raw : String) -> String {
+  let name = @core.trim(raw).to_lower()
+  if name == "feed" {
+    "rss"
+  } else {
+    name
+  }
+}
+
+// Reorder a requested set into the order the build runs generators in, so the
+// result does not depend on how the config happened to spell it.
+
+///|
+fn in_generator_order(names : Array[String]) -> Array[String] {
+  let ordered : Array[String] = []
+  for name in generator_names() {
+    if names.contains(name) {
+      ordered.push(name)
+    }
+  }
+  ordered
+}
+
+// Read `generate:` as a block of switches. A key the site leaves out keeps its
+// default, which is what makes `generate: { search: true }` enough to add one
+// generator to the standard set.
+
+///|
+fn generators_from_block(
+  block : Json,
+  problems : Array[String],
+) -> Array[String] {
+  // Normalize the keys first: `feed` is the older spelling of `rss`, and a key
+  // written in another case names the same generator. Anything left over is a
+  // misspelling, which `check` reports instead of ignoring.
+  let switches : Map[String, Json] = Map([])
+  for key in @core.keys(block) {
+    let name = generator_name(key)
+    if generator_names().contains(name) {
+      switches.set(name, @core.get(block, key))
+    } else {
+      problems.push("unknown generator \"\{@core.trim(key)}\"; it is ignored")
+    }
+  }
+  let enabled : Array[String] = []
+  for name in generator_names() {
+    match switches.get(name) {
+      None => if default_generators().contains(name) { enabled.push(name) }
+      Some(value) => if @core.truthy(value) { enabled.push(name) }
+    }
+  }
+  enabled
+}
+
+// Read the deprecated `plugins: [...]` list: an exhaustive set, so `[]` turns
+// every generator off. Kept so a site written for 0.1.x keeps building.
+
+///|
+fn generators_from_list(
+  values : Json,
+  problems : Array[String],
+) -> Array[String] {
+  let wanted : Array[String] = []
+  for value in @core.as_array(values) {
+    let raw = @core.display(value)
+    let name = generator_name(raw)
+    if generator_names().contains(name) {
+      wanted.push(name)
+    } else {
+      problems.push("unknown generator \"\{@core.trim(raw)}\"; it is ignored")
+    }
+  }
+  in_generator_order(wanted)
+}
+
+///|
+/// Read the generator switches.
+///
+/// `generate` takes a block of booleans (`generate: { search: true }`), `true`
+/// for the default set and `false` for none. The deprecated `plugins` list is
+/// read when `generate` is absent and means exactly the names it lists.
+fn generate_value(raw : Json, problems : Array[String]) -> Array[String] {
+  match @core.get(raw, "generate") {
+    Json::Null =>
+      match @core.get(raw, "plugins") {
+        Json::Null => default_generators()
+        legacy => generators_from_list(legacy, problems)
+      }
+    Json::Object(_) =>
+      generators_from_block(@core.get(raw, "generate"), problems)
+    Json::True => default_generators()
+    Json::False => []
+    // The two shapes a 0.1.x site is likely to write out of habit. Both are
+    // refused with the shape that works: quietly building the default set is
+    // exactly how a site ends up with a sitemap it thought it had turned off.
+    Json::Array(_) => {
+      problems.push(
+        "`generate` takes a block of switches, not a list: write `generate: { search: true }`",
+      )
+      []
+    }
+    _ => {
+      problems.push("`generate` must be a map of switches, or `true` / `false`")
+      []
+    }
+  }
 }
 
 // Normalize a deployment prefix: no trailing slash, leading slash, or empty.
@@ -481,6 +614,8 @@ pub async fn load_config_with(
     }
     _ => @core.jobj([("config", raw)])
   }
+  let generate_problems : Array[String] = []
+  let generate = generate_value(raw, generate_problems)
   Config::{
     root,
     source,
@@ -509,11 +644,20 @@ pub async fn load_config_with(
     alternate_outputs: string_list(@core.get(raw, "alternateOutputs"), []),
     docs_versions: string_list(@core.get(raw, "docsVersions"), []),
     docs_latest: string_value(@core.get(raw, "docsLatest"), ""),
-    plugins: string_list(@core.get(raw, "plugins"), default_plugins()),
-    plugins_set: match @core.get(raw, "plugins") {
+    generate,
+    generate_set: match @core.get(raw, "generate") {
+      Json::Null =>
+        match @core.get(raw, "plugins") {
+          Json::Null => false
+          _ => true
+        }
+      _ => true
+    },
+    generate_legacy: match @core.get(raw, "plugins") {
       Json::Null => false
       _ => true
     },
+    generate_problems,
     default_lang,
     languages,
     base_path,

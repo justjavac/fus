@@ -13,9 +13,9 @@ the time a visitor spends consuming it. They are optimized by different means.
 ## Build time: one native pass
 
 The build walks `config → templates → data → scan → collections → render →
-assets → plugins` once. It does not start a JavaScript runtime, bundle modules or
+assets → generators` once. It does not start a JavaScript runtime, bundle modules or
 transpile TypeScript. Page bodies are rendered by native code, layouts by
-minijinja or Liquid, and plugins write plain text files.
+minijinja or Liquid, and generators write plain text files.
 
 Incrementality is the second lever. The manifest keeps two signatures: a shared
 one for configuration, layouts, includes, data and the theme, and an aggregate
@@ -53,7 +53,8 @@ time fus build --root my-site           # incremental
 ```
 
 `--force` bypasses the cache, which is useful for benchmarking but slower for
-normal work. In CI, rely on the cache and keep the plugin list to what you need.
+normal work. In CI, rely on the cache and keep the set of generators to what
+you need.
 
 ## Runtime: a static file
 

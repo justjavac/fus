@@ -23,14 +23,14 @@ lockfile，也不會因為某個相依在週五發了大版本，整個生態就
 
 ## 資料模型
 
-頁面是檔案，版面是樣板，`_data` 是資料，外掛則是對輸出作用的一個函式。建置刻意維持
+頁面是檔案，版面是樣板，`_data` 是資料，產生器則是對輸出作用的一個函式。建置刻意維持
 這個形狀，並且拿掉了遠端匯入、能上網的外掛市集，以及一個非得跑 JavaScript 的開發
 伺服器。
 
 流程依序讀取：
 
 ```text
-config → templates → data → scan → collections → render → assets → plugins
+config → templates → data → scan → collections → render → assets → generators
 ```
 
 每個階段是一個套件，相依只有一個方向。加一種資料格式就是註冊一個解析器；加一個樣板

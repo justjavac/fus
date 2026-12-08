@@ -25,7 +25,8 @@ static: static
 layout: base
 permalink: /:path/
 paginate: 3
-plugins: [sitemap, robots]
+generate:
+  search: true
 ```
 
 Only keys that differ from the defaults need to be set. The block above lists
@@ -51,7 +52,7 @@ every common key explicitly so the table below has a reference point.
 | `paginate` | int | `0` | Default page size for archive pages |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | Extensions treated as pages |
 | `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | Prefixes skipped while scanning |
-| `plugins` | array | `sitemap, rss, robots, jsonfeed, llms` | Generators to run; `[]` turns them all off, `minify` is opt-in |
+| `generate` | bool or map | `sitemap, rss, jsonfeed, robots, llms` | Switches for the built-in generators: a key turns one on or off, `false` turns them all off |
 | `taxonomies` | array | `[]` | Front-matter list fields that produce term and index pages |
 | `assetHash` | bool | `false` | Rename CSS and JavaScript to `name.<hash>.ext` and rewrite the links |
 | `imageDimensions` | bool | `false` | Add `width`/`height` to local `<img>` tags, read from the image header |
@@ -86,13 +87,16 @@ complete site.
 A value of `false` or `none` skips the page entirely. A page can override the
 site template with its own `permalink` front matter.
 
-## Built-in plugins
+## Built-in generators
 
-Plugins are output writers compiled into the binary. Fus has no third-party
-plugin registry and does not load code at build time.
+Generators are output writers compiled into the binary. The set is closed:
+there is no third-party registry and no code is loaded at build time.
 
-All of them run by default except `minify`, so `plugins` narrows that set;
-`plugins: []` turns every generator off.
+`generate` holds one switch per generator. A key you leave out keeps its
+default, so `generate: { search: true }` adds the search index to the standard
+set and `generate: false` turns every generator off. `search` and `minify` are
+off by default: the first writes a second copy of every page body, the second
+rewrites every page's bytes. `feed` is still accepted as another name of `rss`.
 
 | Name | Output |
 | --- | --- |
@@ -106,8 +110,8 @@ All of them run by default except `minify`, so `plugins` narrows that set;
 
 Two situations write nothing, and both are reported. A file the site already
 publishes under the same name wins — `static/robots.txt` is served as written
-and the `robots` plugin is skipped. And without `site.url`, `sitemap`, `rss` and
-`jsonfeed` are skipped, because they are built from absolute links.
+and the `robots` generator is skipped. And without `site.url`, `sitemap`, `rss`
+and `jsonfeed` are skipped, because they are built from absolute links.
 
 ## Taxonomies
 

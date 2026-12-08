@@ -183,7 +183,8 @@ cd my-site</code></pre>
         <pre><code class="language-yaml">site:
   title: My Site
   url: https://example.com
-plugins: [sitemap, robots, llms]</code></pre>
+generate:
+  search: true</code></pre>
       </div>
       <div class="step">
         <span class="step-index">03</span>
@@ -191,7 +192,7 @@ plugins: [sitemap, robots, llms]</code></pre>
         <p><code>_site</code> を静的ホスティングにアップロードするだけ。変わっていないページは次のビルドでキャッシュされます。</p>
         <pre><code class="language-bash">fus check &amp;&amp; fus build
 # 7 writes, 0 cached
-# next build: 0 writes, 6 cached</code></pre>
+# next build: 0 writes, 7 cached</code></pre>
       </div>
     </div>
     <div class="section-figure">

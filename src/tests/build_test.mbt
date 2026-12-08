@@ -288,7 +288,7 @@ async test "build: pages sort by path, not by path length" {
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Order\n  url: https://ex.test\nsrcDir: content\nplugins: [sitemap]\n",
+    "site:\n  title: Order\n  url: https://ex.test\nsrcDir: content\n",
   )
   @tests.write_file("\{root}/content/aa.md", "---\ntitle: AA\n---\naa\n")
   @tests.write_file("\{root}/content/b.md", "---\ntitle: B\n---\nb\n")

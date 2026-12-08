@@ -37,11 +37,12 @@ doc: ai
 4. このドキュメントサイト。とくに[はじめに](../)、[コマンド](../commands/)、
    [設定](../configuration/)。
 
-`llms.txt` と `llms-full.txt` は `llms` プラグインが生成します。`fus.config.yaml` で
-有効にします。
+`llms.txt` と `llms-full.txt` は `llms` 生成器が書きます。既定で有効です。切っている
+サイトは `fus.config.yaml` で戻します。
 
 ```yaml
-plugins: [sitemap, robots, llms]
+generate:
+  llms: true
 ```
 
 コマンドも固定です。`init`、`check`、`build`、`run`、`clean` とそのフラグは安定して
@@ -58,7 +59,7 @@ Getting started / Configuration pages first.
 1. Run `fus init my-site`.
 2. Configure title, URL and two languages (en default, zh).
 3. Write a home page, a docs page and an about page in both languages.
-4. Add sitemap, robots and llms plugins.
+4. Keep the sitemap, robots and llms generators on.
 5. Run `fus check` and `fus build`, then report the output summary.
 ```
 

@@ -107,7 +107,7 @@ blocks:
 
 ## Anchors and links
 
-Every heading gets a stable slug, so `[Configuration](../configuration/#plugins)`
+Every heading gets a stable slug, so `[Configuration](../configuration/#built-in-generators)`
 works without extra configuration. Slugs are lowercased, keep non-ASCII
 characters so CJK headings stay readable, and are de-duplicated.
 

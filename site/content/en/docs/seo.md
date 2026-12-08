@@ -18,9 +18,9 @@ your pages also writes the metadata crawlers and retrieval tools look for.
 | `hreflang` links | `page.langs` | Language alternates |
 | Open Graph / Twitter tags | `page.title`, `page.description`, `site.title` | Link previews |
 | JSON-LD block | page front matter and type | Structured data for search and GEO |
-| `sitemap.xml` | `sitemap` plugin | Crawlable URL list with `lastmod` |
-| `robots.txt` | `robots` plugin | Crawl policy and sitemap location |
-| `llms.txt`, `llms-full.txt` | `llms` plugin | LLM-friendly index and raw bodies |
+| `sitemap.xml` | `sitemap` generator | Crawlable URL list with `lastmod` |
+| `robots.txt` | `robots` generator | Crawl policy and sitemap location |
+| `llms.txt`, `llms-full.txt` | `llms` generator | LLM-friendly index and raw bodies |
 
 The first four rows are written by the theme, not by the pipeline. The built-in
 theme emits `title`, `description`, `canonical`, one `hreflang` link per real
@@ -35,15 +35,13 @@ a custom `base.jinja`, including the copy `fus theme eject` writes, prints the
 same tags. An empty string means "not available": without `site.url`, both
 `canonical` and `json_ld` are empty.
 
-Enable the file outputs in `fus.config.yaml`:
+The file outputs are on by default, so `fus.config.yaml` only needs the URL:
 
 ```yaml
 site:
   title: My Site
   description: A clear description of the whole site
   url: https://example.com
-
-plugins: [sitemap, robots, llms]
 ```
 
 `site.url` must be the real deployed origin. It prefixes canonical URLs,
@@ -51,10 +49,10 @@ hreflang links, sitemap entries and `llms.txt`.
 
 ### Rewriting a generator
 
-Each plugin has a template name; a file with that name in `_includes` replaces the
-whole output file, and the extension picks the engine.
+Each generator has a template name; a file with that name in `_includes`
+replaces the whole output file, and the extension picks the engine.
 
-| Plugin | Template | Output |
+| Generator | Template | Output |
 | --- | --- | --- |
 | `sitemap` | `sitemap` | `sitemap.xml` |
 | `rss` / `feed` | `rss` | `feed.xml` |
@@ -73,7 +71,7 @@ escaped for HTML, which turns `/` into `&#x2f;`.
 {% endfor %}</urlset>
 ```
 
-`fus check` warns when a generator template exists but its plugin is not enabled —
+`fus check` warns when a generator template exists but its generator is off —
 otherwise the file looks like it silently failed.
 
 ## Page-level inputs
@@ -123,7 +121,7 @@ replaces the block with it.
 
 Generative engines look for extractable, attributable text. Concretely:
 
-- **Publish `llms.txt`.** The `llms` plugin writes a short index grouped into
+- **Publish `llms.txt`.** The `llms` generator writes a short index grouped into
   Documentation, Blog and Pages, with one-line descriptions. `llms-full.txt`
   contains the raw markdown bodies for deeper retrieval.
 - **Use real headings.** One topic per page, `<h1>` then `<h2>`/`<h3>`. Fus adds

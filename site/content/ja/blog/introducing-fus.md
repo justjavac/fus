@@ -27,14 +27,14 @@ MoonBit は小さなランタイムでネイティブコードにコンパイル
 
 ## データモデル
 
-ページはファイル、レイアウトはテンプレート、`_data` はデータ、プラグインは出力に対する
+ページはファイル、レイアウトはテンプレート、`_data` はデータ、生成器は出力に対する
 関数です。ビルドはこの形を意図的に保ち、リモートの import、ネットワークに触れる
 プラグイン登録、JavaScript を動かさねばならない開発サーバーを置いていません。
 
 パイプラインは順に読みます。
 
 ```text
-config → templates → data → scan → collections → render → assets → plugins
+config → templates → data → scan → collections → render → assets → generators
 ```
 
 各段階はパッケージで、依存は一方向だけです。データ形式を足すのはパーサを登録すること、

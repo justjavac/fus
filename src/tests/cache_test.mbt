@@ -86,12 +86,12 @@ async test "cache: deleting a static asset removes the stale copy" {
 }
 
 ///|
-async test "cache: disabling a plugin removes its output" {
+async test "cache: turning a generator off removes its output" {
   let root = "_build/cache-disabled-plugin"
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Cache\n  url: https://example.com\nsrcDir: content\nplugins: [rss, sitemap]\n",
+    "site:\n  title: Cache\n  url: https://example.com\nsrcDir: content\ngenerate:\n  rss: true\n",
   )
   @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
   @tests.write_file("\{root}/content/post.md", "---\ntitle: Post\n---\npost\n")
@@ -102,7 +102,7 @@ async test "cache: disabling a plugin removes its output" {
   inspect(@fs.exists("\{root}/_site/feed.xml"), content="true")
   @tests.write_file(
     "\{root}/fus.config.yaml",
-    "site:\n  title: Cache\n  url: https://example.com\nsrcDir: content\nplugins: [sitemap]\n",
+    "site:\n  title: Cache\n  url: https://example.com\nsrcDir: content\ngenerate:\n  rss: false\n",
   )
   @tests.within(90, async fn() {
     @lib.build_site(@lib.make_options(root, None, None, false, false, true))

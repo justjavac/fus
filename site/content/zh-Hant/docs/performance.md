@@ -12,9 +12,9 @@ doc: performance
 
 ## 建置時間：一次原生掃過
 
-建置會把 `config → templates → data → scan → collections → render → assets → plugins`
+建置會把 `config → templates → data → scan → collections → render → assets → generators`
 走一遍。它不啟動 JavaScript 執行環境、不打包模組、也不轉譯 TypeScript。頁面本文由原生
-程式碼轉譯，版面交給 minijinja 或 Liquid，外掛則寫出純文字檔。
+程式碼轉譯，版面交給 minijinja 或 Liquid，產生器則寫出純文字檔。
 
 增量是第二根槓桿。manifest 保存兩個簽章：共用簽章涵蓋設定、版面、include、資料與主題；
 彙總簽章涵蓋頁面彼此引用的摘要（標題、日期、URL、標籤，不含本文）。每頁再依自身 front
@@ -46,7 +46,7 @@ time fus build --root my-site           # 增量
 ```
 
 `--force` 會繞過快取，拿來做基準測試很有用，但日常作業會更慢。在 CI 裡請依賴快取，並
-把外掛清單控制在真正需要的範圍。
+把產生器的集合控制在真正需要的範圍。
 
 ## 執行時期：一個靜態檔案
 

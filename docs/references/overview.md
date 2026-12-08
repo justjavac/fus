@@ -50,7 +50,7 @@ fast filesystem.
 | `justjavac/fus/i18n` | translation catalogues, language prefixes, display names |
 | `justjavac/fus/config` | `Config`, `load_config`, config file discovery |
 | `justjavac/fus/theme` | the built-in theme: `.mtpl` layouts compiled by `justjavac/template`, the stylesheet, and the Jinja copy `theme eject` writes |
-| `justjavac/fus/build` | `build_site`, `seo_of`, scanning, collections, pagination, cache, plugins, theme resolution (`resolve_theme`, `page_shell`) |
+| `justjavac/fus/build` | `build_site`, `seo_of`, scanning, collections, pagination, cache, generators, theme resolution (`resolve_theme`, `page_shell`) |
 | `justjavac/fus/check` | `check_site` and the `CheckReport` model |
 | `justjavac/fus/cli` | `parse_command`, `parse_options`, `dispatch`, `init_site`, `init_site_with_force`, `eject_theme`, `build_command`, `check_command`, `clean_site`, help text |
 | `justjavac/fus/fus` | The executable: `main` calls `@cli.dispatch` and hands a `Serve` outcome to `justjavac/fus/serve` |
@@ -109,7 +109,7 @@ INI files are parsed by a small built-in reader, because
 8. Resolve `page.seo` — canonical, Open Graph, JSON-LD — and wrap each page in
    its layout chain, where the shell reads it.
 9. Write only files whose content changed.
-10. Run plugins and write the cache manifest.
+10. Run the enabled generators and write the cache manifest.
 
 Templates run before Markdown so that a `{% for %}` loop can generate list items
 or table rows that Markdown then parses as real blocks.
@@ -120,9 +120,9 @@ or table rows that Markdown then parses as real blocks.
 | --- | --- |
 | `_site/` (or configured `dest`) | Finished site, ready to deploy |
 | `.fus-cache/manifest.json` | Content hashes used for incremental builds |
-| `sitemap.xml`, `feed.xml`, `feed.json`, `robots.txt`, `llms.txt`, `llms-full.txt` | Built-in plugins; all but `llms-full.txt` are written by default, unless `plugins` narrows the set or `site.url` is missing |
+| `sitemap.xml`, `feed.xml`, `feed.json`, `robots.txt`, `llms.txt`, `llms-full.txt` | Built-in generators; all but `llms-full.txt` are written by default, unless `generate` turns one off or `site.url` is missing |
 
-See [caching.md](caching.md) for the manifest and [plugins.md](plugins.md) for
+See [caching.md](caching.md) for the manifest and [generators.md](generators.md) for
 the generated feeds.
 
 ## Where to go next

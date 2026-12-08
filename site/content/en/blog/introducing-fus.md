@@ -28,7 +28,7 @@ publishes a major version on a Friday.
 
 ## The data model
 
-Pages are files, layouts are templates, `_data` is data, and a plugin is a
+Pages are files, layouts are templates, `_data` is data, and a generator is a
 function over the output. The build keeps that shape on purpose and leaves out
 remote imports, a plugin registry with network access, and a dev server that has
 to run JavaScript.
@@ -36,7 +36,7 @@ to run JavaScript.
 The pipeline reads, in order:
 
 ```text
-config → templates → data → scan → collections → render → assets → plugins
+config → templates → data → scan → collections → render → assets → generators
 ```
 
 Each stage is a package, and dependencies point one way only. Adding a data

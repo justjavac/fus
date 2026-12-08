@@ -11,9 +11,9 @@ doc: performance
 
 ## 构建时：一趟原生执行
 
-构建只走一趟 `config → templates → data → scan → collections → render → assets → plugins`。
+构建只走一趟 `config → templates → data → scan → collections → render → assets → generators`。
 它不启动 JavaScript 运行时、不做模块打包、也不转译 TypeScript。页面正文由原生代码渲染，
-布局交给 minijinja 或 Liquid，插件只写普通文本文件。
+布局交给 minijinja 或 Liquid，生成器只写普通文本文件。
 
 第二个杠杆是增量。manifest 保存两个签名：共享签名覆盖配置、布局、include、数据与主题；
 聚合签名覆盖页面互相引用的摘要（标题、日期、URL、标签，不含正文）。每页再按自身 front
@@ -42,8 +42,8 @@ time fus build --root my-site --force   # 全量
 time fus build --root my-site           # 增量
 ```
 
-`--force` 会绕过缓存，适合基准测试，但日常使用更慢。CI 里应该依赖缓存，并只启用真正
-需要的插件。
+`--force` 会绕过缓存，适合基准测试，但日常使用更慢。CI 里应该依赖缓存，并只保留真正
+需要的生成器。
 
 ## 运行时：一个静态文件
 

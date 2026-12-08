@@ -72,8 +72,8 @@ and later registrations only win for the extensions they declare.
 
 A format that needs its own parsing but still wants Markdown can call
 `@fus.render_markdown` inside `render`; a format that emits non-HTML (CSV, JSON)
-should instead be produced by a plugin, since the pipeline assumes `.html`
-output for pages.
+belongs in `static/` or in a generator template, since the pipeline assumes
+`.html` output for pages.
 
 ## Adding a template engine
 
@@ -180,7 +180,8 @@ build.
   rewriting the template into placeholders before rendering; `{% raw %}` blocks
   are left untouched. Very large Liquid templates pay one extra compile per
   filtered expression.
-- A plugin is still a name in `plugins: [...]` and a branch in
-  `src/build/plugins.mbt`. There is no plugin registry.
+- A generator is a switch under `generate` and a branch in
+  `src/build/generate.mbt`. The set is closed: there is no extension API and no
+  code is loaded at build time.
 - `ContentFormat.render` has no access to the page context; if a format needs
   front matter, read it from the body or precompute it in a template.

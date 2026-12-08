@@ -8,8 +8,8 @@ doc: theme
 # Themes
 
 A theme is a directory of defaults. Fus loads it first and your site second, so
-anything you keep in your site wins. There is no plugin registry, no package
-install step and no runtime: a theme is just files on disk.
+anything you keep in your site wins. There is no registry, no package install
+step and no runtime: a theme is just files on disk.
 
 This site uses a theme. `themes/fus/_layouts/base.jinja` and
 `themes/fus/_includes/header.jinja` come from the theme; the page content, the

@@ -153,7 +153,7 @@ svg [data-node-id] > .c-mask { fill-opacity: 1; }
 .c-region { fill: rgba(251, 191, 36, 0.05); stroke: #fbbf24; stroke-dasharray: 8,4; }
 </style>
         <title id="archify-diagram-title">The Fus build pipeline</title>
-        <desc id="archify-diagram-description">Eight stages, one package each: config, templates, data, scan, collections, render, assets and plugins. The first row loads configuration, templates and data, then scans pages; the second row turns pages into collections, renders them, copies assets and runs the output plugins.</desc>
+        <desc id="archify-diagram-description">Eight stages, one package each: config, templates, data, scan, collections, render, assets and generators. The first row loads configuration, templates and data, then scans pages; the second row turns pages into collections, renders them, copies assets and runs the built-in generators.</desc>
         <rect class="archify-bake-background" x="0" y="0" width="1120" height="520" fill="var(--dg-bg)"/><!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -199,7 +199,7 @@ svg [data-node-id] > .c-mask { fill-opacity: 1; }
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
           <path data-graph-role="automatic-crossover-underlay" d="M 813 396 L 859 396" fill="none" stroke="var(--dg-bg)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="assets" data-edge-to="plugins" data-edge-key="6" data-edge-id="assets-plugins" data-composition-points="813,396;859,396" data-composition-crossover="halo" data-composition-independent="true" d="M 813 396 L 859 396" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#arrowhead)"/><circle class="dg-dot" r="3.2" cx="0" cy="0" aria-hidden="true"><animateMotion dur="2.8s" begin="1.82s" repeatCount="indefinite" path="M 813 396 L 859 396"/></circle>
+          <path data-edge-from="assets" data-edge-to="generators" data-edge-key="6" data-edge-id="assets-generators" data-composition-points="813,396;859,396" data-composition-crossover="halo" data-composition-independent="true" d="M 813 396 L 859 396" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-end="url(#arrowhead)"/><circle class="dg-dot" r="3.2" cx="0" cy="0" aria-hidden="true"><animateMotion dur="2.8s" begin="1.82s" repeatCount="indefinite" path="M 813 396 L 859 396"/></circle>
         </g>
         <!-- Components -->
         <g id="node-config" data-node-id="config" data-node-label="config" data-node-kind="external" data-node-sublabel="fus.config.yaml">
@@ -278,14 +278,14 @@ svg [data-node-id] > .c-mask { fill-opacity: 1; }
           <text data-node-label="" data-detail-anchor="" x="698" y="394" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">assets</text>
         <text data-detail="context" x="698" y="410" class="t-muted" font-size="10.5" text-anchor="middle">copy · hash · size</text>
         </g>
-        <g id="node-plugins" data-node-id="plugins" data-node-label="plugins" data-node-kind="cloud" data-node-sublabel="sitemap · rss · llms">
-          <title>plugins · sitemap · rss · llms · Architecture component</title>
+        <g id="node-generators" data-node-id="generators" data-node-label="generators" data-node-kind="cloud" data-node-sublabel="sitemap · rss · llms">
+          <title>generators · sitemap · rss · llms · Architecture component</title>
           <rect x="859" y="352" width="230" height="88" rx="8" class="c-mask"/>
           <rect x="859" y="352" width="230" height="88" rx="8" class="c-cloud" data-animate="node" style="--step:7" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(865 358) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="974" y="394" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">plugins</text>
+          <text data-node-label="" data-detail-anchor="" x="974" y="394" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">generators</text>
         <text data-detail="context" x="974" y="410" class="t-muted" font-size="10.5" text-anchor="middle">sitemap · rss · llms</text>
         </g>
         <!-- Connection labels -->
