@@ -87,7 +87,7 @@ async test "cache: deleting a static asset removes the stale copy" {
 
 ///|
 async test "cache: turning a generator off removes its output" {
-  let root = "_build/cache-disabled-plugin"
+  let root = "_build/cache-disabled-generator"
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",

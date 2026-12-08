@@ -408,7 +408,7 @@ async test "check: an unparsable configuration file is an error" {
 async test "check: a file that collides with a generator output is reported" {
   // The build keeps `static/robots.txt` and skips the generator, so the file
   // the site thinks it has is not the one writing the output.
-  let root = "_build/check-plugin-conflict"
+  let root = "_build/check-generator-conflict"
   @tests.reset_dir(root)
   @tests.ensure_dir("\{root}/static")
   @tests.write_file(
@@ -429,7 +429,7 @@ async test "check: a file that collides with a generator output is reported" {
 
 ///|
 async test "check: generators that need site.url are reported" {
-  let root = "_build/check-plugin-url"
+  let root = "_build/check-generator-url"
   @tests.reset_dir(root)
   @tests.write_file(
     "\{root}/fus.config.yaml",
@@ -442,7 +442,7 @@ async test "check: generators that need site.url are reported" {
   inspect(report.warnings, content="1")
   inspect(report.issues[0].message.contains("site.url"), content="true")
   // The default set runs on sites without a public URL; saying so would be noise.
-  let root2 = "_build/check-plugin-url-default"
+  let root2 = "_build/check-generator-url-default"
   @tests.reset_dir(root2)
   @tests.write_file(
     "\{root2}/fus.config.yaml",

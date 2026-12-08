@@ -271,7 +271,7 @@ pub async fn build_site_with(
       }
       if cache_valid && key == fresh && @fs.exists(out_path) {
         skipped += 1
-        // Plugins skip paginated pages, but `generated` still counts them as
+        // Generators skip paginated pages, but `generated` still counts them as
         // output so the summary stays stable across a cache hit.
         generated.push(Page::{
           src: page.src,

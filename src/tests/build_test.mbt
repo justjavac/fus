@@ -330,7 +330,7 @@ async test "build: a config without a content directory is a hard error" {
   @tests.within(60, async fn() {
     @lib.dispatch(["fus", "build", "--root", root, "-q"]) |> ignore
   })
-  // A refused build leaves no output at all, not even plugin files.
+  // A refused build leaves no output at all, not even generator files.
   inspect(@fs.exists("\{root}/_site/index.html"), content="false")
   inspect(@fs.exists("\{root}/_site/robots.txt"), content="false")
 

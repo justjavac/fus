@@ -11,7 +11,7 @@ Import as `justjavac/fus/config`.
   `theme.yaml` underneath the site's own keys, and returns a `Config`.
   `load_config_with` accepts custom format and content registries.
 - `Config` carries the resolved `source`, `dest`, `output_dir`, `layouts_dir`,
-  `includes_dir`, `data_dir`, `static_dir`, `theme`, `languages`, `plugins`,
+  `includes_dir`, `data_dir`, `static_dir`, `theme`, `languages`, `generate`,
   `permalink` and `paginate_size`, plus `site_data` (the `site:` block),
   `globals` and the raw merged tree.
 - Helpers: `source_path`, `output_path`, `cache_path`, `theme_path`,
