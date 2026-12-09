@@ -153,6 +153,17 @@ Liquid does not escape output; values are inserted verbatim.
 | `page.seo` | layouts | Canonical URL, Open Graph values and JSON-LD resolved by the build |
 | `body`, `content` | layouts | The wrapped page as trusted HTML |
 
+`page` is not the same object in a layout and in a page body. A layout is
+rendered with the whole context as `page`, so `page.collections`, `page.strings`
+and `page.seo` resolve there. A page body is rendered before the shell, with
+`page` bound to its own data: front matter, the derived fields below, `site` and
+`strings`. The derived collections, `pagination` and `page.seo` are added to the
+context afterwards, so a body reads them as `collections.*` and `pagination.*`,
+or from the layout that wraps it.
+
+A slot (`head`, `header`, `menu`, `footer`, `pagination`) is rendered with the
+same context as the layout that includes it.
+
 ## Page fields
 
 Front matter is merged into `page`, and the build fills in the fields below. A

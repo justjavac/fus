@@ -15,6 +15,24 @@ doc: theme
 
 現成的起點請見[主題展示]({{ page.base | safe }}/themes/)。
 
+## 主題怎麼變成一頁
+
+<div class="diagram-wrap">
+  {% include "diagram-theme.jinja" %}
+</div>
+
+<p class="figure-caption">設定裡的名字解析成目錄或內建主題，網站疊在它上面，最後由 <code>base</code> 用槽位拼出整份文件。</p>
+
+建置依序回答三個問題。
+
+**誰說了算。** 有 `themes/<name>` 目錄就用目錄，沒有就用名字命中的內建主題，兩者都不成立就等於沒有主題——名字寫了卻解析不到，`fus check` 會直接報錯。目錄永遠優先，所以把內建主題複製出來改過的網站，`theme: fus` 照樣指向自己那一份。
+
+**它下面墊著什麼。** 解析到的主題的 `extends` 鏈，從最上層的祖先一路讀到當前主題。子主題沒提供的檔案仍能從父主題找到，小主題因此可以疊在共用主題之上。
+
+**誰覆寫誰。** 每一層都先讀主題、再讀網站：範本按名字，`_data` 按 key，`static` 按路徑，設定按 key 逐項覆寫。網站不會輸給主題。
+
+轉譯再多一步：先轉譯頁面正文，再交給版面鏈包起來（文章是 `post` 再套 `base`），`base` 順手填上它的五個槽位。`_data` 和 `static` 不是範本，它們在第一頁轉譯之前就合併、複製完了。
+
 ## 主題從哪裡來
 
 Fus 在執行檔裡內建一個主題：`base` 版面負責文件外殼，`post` 版面用來包文章，另有一份樣式表。
@@ -90,6 +108,101 @@ static/style.css          # 只改樣式
 
 槽位只屬於內建的 `base`。自己寫了一份 `base.jinja`，就在裡面用
 `{% raw %}{% include "menu.jinja" %}{% endraw %}` 引入片段——那時槽位不再參與。
+
+## 範本能用什麼
+
+副檔名是 `.jinja` 或 `.j2` 的檔案用 Jinja 轉譯，是 `.liquid` 的用 Liquid 轉譯。
+看的是檔案，不是設定：即使網站把 `templateEngine` 設成 Jinja，`_layouts/base.liquid`
+仍然是一份 Liquid 外殼。
+
+| 指令 | 寫法 |
+| --- | --- |
+| `if` / `elif` / `else` | `{% raw %}{% if page.date %}…{% elif page.draft %}…{% else %}…{% endif %}{% endraw %}` |
+| `for` | `{% raw %}{% for post in collections.blog %}…{% endfor %}{% endraw %}` |
+| `set` | `{% raw %}{% set label = site.title %}{% endraw %}` |
+| `include` | `{% raw %}{% include "menu" %}{% endraw %}` |
+| `extends` / `block` | `{% raw %}{% extends "base.jinja" %}{% block main %}…{% endblock %}{% endraw %}` |
+| `macro` | `{% raw %}{% macro card(title) %}<h2>{{ title }}</h2>{% endmacro %}{% endraw %}` |
+| `filter` | `{% raw %}{% filter upper %}text{% endfilter %}{% endraw %}` |
+| `raw` | 原樣輸出一段，不當範本解析，就像本頁的範例 |
+
+`for` 裡有 `loop.index`（從 1 開始）、`loop.index0`、`loop.first`、`loop.last`
+和 `loop.length`。`{% raw %}{%-{% endraw %}` 與 `{% raw %}-%}{% endraw %}` 削掉兩側空白；
+獨佔一行的區塊標籤不會留下空行，所以用迴圈產生的清單不會鬆散。
+
+轉義是那種「主題悄悄壞掉」的規則：所有值都會轉義，`/` 也會，寫在正文裡無害，寫進 URL 就是錯的。
+
+{% raw %}
+```jinja
+{{ page.root | safe }}/style.css      {# /repo/style.css #}
+{{ page.root }}/style.css             {# &#x2f;repo&#x2f;style.css —— 載入不到 #}
+```
+{% endraw %}
+
+Fus 在標準過濾器之外加了六個，兩種引擎都認：
+
+| 過濾器 | 作用 |
+| --- | --- |
+| `slugify` | 把任意值變成 URL slug |
+| `date("en")` | 格式化 ISO 日期；`long`、`en`、`short`、`iso`、`time`、`rfc822`、`full`，或 `YYYY-MM-DD` 樣式 |
+| `markdown` | 把字串依 Markdown 轉譯並標為安全 |
+| `url` | 來源路徑轉成網站絕對 URL：`blog/index.html` 變成 `/blog/` |
+| `truncate(n)` | 截到 `n` 個字元（含結尾的 `...`） |
+| `json` | 輸出 JSON 文字，可以安全放進 `<script>` |
+
+其餘都來自引擎：`upper`、`lower`、`title`、`trim`、`replace`、`join`、`default`、
+`length`、`sort`、`map`、`select`、`tojson`，以及 minijinja 其餘的標準集合。
+Liquid 換幾個名字——`upcase` 對 `upper`、`assign` 對 `set`、`forloop.index` 對
+`loop.index`——而且不會轉義它輸出的內容。
+
+## 範本裡注入了什麼
+
+| 變數 | 內容 |
+| --- | --- |
+| `site.*` | `site:` 設定區塊 |
+| `config.*` | 整份設定文件 |
+| `data.*` | `_data` 裡的資料，主題與網站合併後的結果 |
+| `page.*` | front matter 合併下表算出來的欄位 |
+| `strings.*` | 當前語言的翻譯表 |
+| `collections.*` | 衍生的頁面清單，例如 `collections.blog` |
+| `pagination.*` | `page`、`size`、`total`、`total_pages`、`pages`、`prev`、`next`，只在設了 `paginate` 的頁面上有 |
+| `body`、`content` | 被包起來的頁面，以可信 HTML 形式出現，只在版面裡 |
+| `page.seo` | canonical、Open Graph 與 JSON-LD，只在版面裡 |
+
+兩處的 `page` 不是同一個物件，這點不知道會白忙半天。版面裡它是整個上下文，所以
+`page.collections`、`page.strings`、`page.seo` 都取得到；頁面正文裡它只是這一頁的資料：
+front matter 加上下面這些計算欄位。`page.site` 和 `page.strings` 還在，因為它們本來就
+屬於這份資料；衍生的 collections、pagination 和 `page.seo` 不在，正文要用
+`collections.*`、`pagination.*`，或從包住它的版面裡取。
+
+下面這些欄位每一頁都會算出來。你在 front matter 寫了的（`title`、`date`、`slug`、
+`collection`）以你為準，其餘由建置填入：
+
+| 欄位 | 範例 | 含義 |
+| --- | --- | --- |
+| `page.url` | `/blog/hello/` | 依 permalink 算出的網站相對 URL |
+| `page.src` | `blog/hello.md` | 相對於 `srcDir` 的來源路徑 |
+| `page.file` | `hello.md` | 來源檔名 |
+| `page.slug` | `hello` | 檔名算出的 slug |
+| `page.path` | `blog/hello` | 去掉副檔名的來源路徑 |
+| `page.dir` | `blog` | 來源檔所在目錄 |
+| `page.lang` | `zh` | 語言代碼，單語言網站為空 |
+| `page.base` | `/zh` | 語言前綴，預設語言為空 |
+| `page.root` | `/repo` | `assetBase`，給樣式表和圖片用 |
+| `page.date` | `2026-12-01` | `date` 欄位，否則取檔名裡的日期 |
+| `page.collection` | `blog` | 集合名，預設取目錄 |
+| `page.category` | `blog` | `category`，否則 `collection`，否則 `posts` |
+| `page.tags` | `["moonbit"]` | 標籤陣列 |
+| `page.draft` | `false` | 草稿標記 |
+| `page.translations` | 陣列 | 每種語言的 `code`、`name`、`url`、`active`、`translated` |
+
+其中兩個最容易被寫死：`page.base` 帶著語言前綴，跨頁面的連結要靠它；`page.root`
+帶著 `assetBase`，`style.css` 和圖片要靠它。兩個都要 `| safe`，原因見上。
+
+槽位拿到的上下文和包住它的版面完全一樣，所以 `head`、`header`、`menu`、`footer`、
+`pagination` 可以讀上面兩張表裡的任何東西。只有 `head` 預設是空的：網站不給就什麼都不輸出，
+`base` 自己那套 `<title>`、canonical、Open Graph 和 JSON-LD 也不會被蓋掉——那些來自
+`page.seo`，版面也可以直接讀，詳見 [SEO 與 GEO](../seo/)。
 
 ## 主題可以包含什麼
 

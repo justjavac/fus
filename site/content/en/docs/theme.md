@@ -17,6 +17,35 @@ docs navigation, the footer and the stylesheet live in the site.
 
 For ready-made starting points, see the [theme gallery]({{ page.base | safe }}/themes/).
 
+## How a theme becomes a page
+
+<div class="diagram-wrap">
+  {% include "diagram-theme.jinja" %}
+</div>
+
+<p class="figure-caption">A name resolves to a directory or to the compiled theme, the site is laid over it, and <code>base</code> assembles the document from its slots.</p>
+
+The build answers three questions in this order.
+
+**Which theme is in charge.** `themes/<name>` if that directory exists,
+otherwise the theme compiled into the binary if the name matches it, otherwise
+no theme at all — which `fus check` reports as an error when a name was written
+down. A directory always wins, so `theme: fus` keeps working for a site that
+vendored and edited that theme.
+
+**What sits under it.** The `extends` chain of the resolved theme, read from the
+root parent down to the active theme. A file the child does not provide still
+resolves through its parent, so a small theme can layer over a shared one.
+
+**What wins.** Every layer is read theme first and site second: templates by
+name, `_data` per key, `static` by path, configuration key by key. The site
+never loses to the theme.
+
+Rendering adds one step to that: the page body is rendered first, then wrapped
+by its layout chain — `post` and then `base` for an article — and `base` fills
+its five slots as it goes. `_data` and `static` are not templates; they are
+merged and copied before the first page renders.
+
 ## Where the theme comes from
 
 Fus ships one theme inside the binary: a `base` layout for the document shell, a
@@ -107,6 +136,112 @@ its front matter.
 
 Slots belong to the compiled `base`. Writing your own `base.jinja` means pulling
 a fragment in with `{% raw %}{% include "menu.jinja" %}{% endraw %}` — the slots do not take part then.
+
+## What a template can use
+
+A layout or an include is Jinja when the file ends in `.jinja` or `.j2`, and
+Liquid when it ends in `.liquid`. The file decides, not the configuration:
+`_layouts/base.liquid` is a Liquid shell even on a site whose `templateEngine`
+is Jinja.
+
+| Tag | Example |
+| --- | --- |
+| `if` / `elif` / `else` | `{% raw %}{% if page.date %}…{% elif page.draft %}…{% else %}…{% endif %}{% endraw %}` |
+| `for` | `{% raw %}{% for post in collections.blog %}…{% endfor %}{% endraw %}` |
+| `set` | `{% raw %}{% set label = site.title %}{% endraw %}` |
+| `include` | `{% raw %}{% include "menu" %}{% endraw %}` |
+| `extends` / `block` | `{% raw %}{% extends "base.jinja" %}{% block main %}…{% endblock %}{% endraw %}` |
+| `macro` | `{% raw %}{% macro card(title) %}<h2>{{ title }}</h2>{% endmacro %}{% endraw %}` |
+| `filter` | `{% raw %}{% filter upper %}text{% endfilter %}{% endraw %}` |
+| `raw` | prints a block without rendering it, for examples like this page |
+
+Inside a `for`, `loop.index` (1-based), `loop.index0`, `loop.first`, `loop.last`
+and `loop.length` are available. `{% raw %}{%-{% endraw %}` and
+`{% raw %}-%}{% endraw %}` trim whitespace on either side, and a block tag on
+its own line leaves no blank line behind, so a list built by a loop stays tight.
+
+Escaping is the rule that quietly breaks themes. Every value is escaped, and so
+is `/`, which is harmless in text and wrong in a URL:
+
+{% raw %}
+```jinja
+{{ page.root | safe }}/style.css      {# /repo/style.css #}
+{{ page.root }}/style.css             {# &#x2f;repo&#x2f;style.css — loads nothing #}
+```
+{% endraw %}
+
+The six filters Fus adds on top of the standard set work in both engines:
+
+| Filter | Effect |
+| --- | --- |
+| `slugify` | URL slug from any value |
+| `date("en")` | Format an ISO date; `long`, `en`, `short`, `iso`, `time`, `rfc822`, `full`, or a `YYYY-MM-DD` pattern |
+| `markdown` | Render a string as Markdown and mark it safe |
+| `url` | Source path to site-absolute URL: `blog/index.html` becomes `/blog/` |
+| `truncate(n)` | Cut to `n` characters including the trailing `...` |
+| `json` | JSON text, safe to embed in a `<script>` block |
+
+Everything else comes from the engine: `upper`, `lower`, `title`, `trim`,
+`replace`, `join`, `default`, `length`, `sort`, `map`, `select`, `tojson` and the
+rest of the minijinja set. Liquid swaps a few names — `upcase` for `upper`,
+`assign` for `set`, `forloop.index` for `loop.index` — and does not escape what
+it prints.
+
+## What a template is given
+
+| Variable | Holds |
+| --- | --- |
+| `site.*` | the `site:` block |
+| `config.*` | the whole configuration document |
+| `data.*` | `_data` files, theme and site merged |
+| `page.*` | front matter merged with the fields in the table below |
+| `strings.*` | the translation catalogue for the page's language |
+| `collections.*` | derived page lists, for example `collections.blog` |
+| `pagination.*` | `page`, `size`, `total`, `total_pages`, `pages`, `prev`, `next` — on a page that sets `paginate` |
+| `body`, `content` | the wrapped page as trusted HTML, in a layout |
+| `page.seo` | canonical URL, Open Graph values and JSON-LD, in a layout |
+
+`page` is not the same object in both places, which is worth knowing before
+debugging an empty block. In a layout it is the whole context, so
+`page.collections`, `page.strings` and `page.seo` all resolve. In a page body it
+is this page's data: its front matter and the computed fields below. `page.site`
+and `page.strings` are still there because they are part of that data; the
+derived collections, pagination and `page.seo` are not, and a body reads those
+through `collections.*`, `pagination.*` or from the layout that wraps it.
+
+These fields are computed for every page. A value you write in front matter wins
+where there is a field to write — `title`, `date`, `slug`, `collection` — while
+the rest come from the build:
+
+| Field | Example | Meaning |
+| --- | --- | --- |
+| `page.url` | `/blog/hello/` | site-relative URL from the permalink |
+| `page.src` | `blog/hello.md` | source path relative to `srcDir` |
+| `page.file` | `hello.md` | source file name |
+| `page.slug` | `hello` | slug of the file name |
+| `page.path` | `blog/hello` | source path without extension |
+| `page.dir` | `blog` | directory holding the source |
+| `page.lang` | `zh` | language code, empty on a single-language site |
+| `page.base` | `/zh` | language prefix, empty for the default language |
+| `page.root` | `/repo` | `assetBase`, for stylesheets and images |
+| `page.date` | `2026-12-01` | the `date` field, else a date in the file name |
+| `page.collection` | `blog` | collection name, defaulting to the directory |
+| `page.category` | `blog` | `category`, else `collection`, else `posts` |
+| `page.tags` | `["moonbit"]` | tag array |
+| `page.draft` | `false` | draft flag |
+| `page.translations` | array | `code`, `name`, `url`, `active`, `translated` per language |
+
+Two of them are easy to hard-code by accident: `page.base` carries the language
+prefix, so it is what other pages are linked through, and `page.root` carries
+`assetBase`, so it is what `style.css` and images are linked through. Both need
+`| safe`, for the reason above.
+
+A slot receives the same context as the layout that includes it, so `head`,
+`header`, `menu`, `footer` and `pagination` can read anything in the two tables.
+`head` is the one that starts empty: it renders nothing until the site provides
+it, and the shell keeps its own `<title>`, canonical, Open Graph and JSON-LD
+tags. Those come from `page.seo`, which a layout can read as well — see
+[SEO and GEO](../seo/).
 
 ## What a theme can contain
 
