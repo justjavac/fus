@@ -19,7 +19,7 @@ Fus 是一个原生 MoonBit 静态站点生成器。它用一个可执行文件�
 需要 [MoonBit 工具链](https://www.moonbitlang.com/download/)，不需要 Node.js；Fus 就是一个原生二进制。
 
 ```bash
-moon install justjavac/fus/fus
+moon install justjavac/fus
 ```
 
 该命令会编译已发布的包，并把 `fus` 放进 `PATH`。也可以从源码编译：
@@ -30,13 +30,13 @@ cd fus
 moon build --target native --release
 ```
 
-把 `_build/native/release/build/fus/fus.exe` 放进 `PATH`，或者直接使用该路径。
+把 `_build/native/release/build/fus.exe` 放进 `PATH`，或者直接使用该路径。
 
 作为库使用时，在 `moon.pkg` 中导入：
 
 ```mbt nocheck
 // moon.pkg
-import { "justjavac/fus" @fus }
+import { "justjavac/fus/api" @api }
 ```
 
 ## 使用
@@ -63,8 +63,8 @@ layout: base
 
 ```mbt nocheck
 async fn main {
-  let opts = @fus.make_options("my-site", None, None, false, false, true)
-  let result = @fus.build_site(opts)
+  let opts = @api.make_options("my-site", None, None, false, false, true)
+  let result = @api.build_site(opts)
   println("built \{result.pages} pages")
 }
 ```

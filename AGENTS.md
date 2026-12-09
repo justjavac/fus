@@ -8,19 +8,21 @@ changing the repository. To *use* Fus — CLI, config, templates, generators —
 
 Fus is a static site generator for MoonBit. Three invariants shape every change:
 
-1. **Native only.** `src/fus` and `src/serve` declare
+1. **Native only.** `src` and `src/serve` declare
    `supported_targets = "native"`. There is no wasm backend and no `cmd/` tree.
    Do not reintroduce one; `serve` needs native HTTP and filesystem APIs.
-2. **One executable, many libraries.** `src/fus` holds `main` and nothing else.
-   The command table is the `cli` library, the server is the `serve` library.
-   Every other package is a library with one job.
-3. **`@fus.*` is the public API.** `src/fus.mbt` re-exports each subpackage with
-   `pub using`. Embedders import `justjavac/fus` only. When you add public API,
-   add it to the facade; a subpackage must never import the facade.
+2. **One executable, many libraries.** The module root (`src`) holds `main` and
+   nothing else. The command table is the `cli` library, the server is the
+   `serve` library. Every other package is a library with one job.
+3. **`@api.*` is the public API.** `src/api/api.mbt` re-exports each subpackage
+   with `pub using`. Embedders import `justjavac/fus/api` only. When you add
+   public API, add it to the facade; a subpackage must never import the facade.
 
 The module is `justjavac/fus` with `source = "src"`, `preferred_target = "native"`
-and an MIT license. Packages are therefore `justjavac/fus/<name>`, and the
-module root is **not** a package.
+and an MIT license. Packages are therefore `justjavac/fus/<name>`. The module
+root is the executable package, which is why `moon install justjavac/fus` works
+and the installed binary is `fus`; the facade is one level down, at
+`justjavac/fus/api`.
 
 ## Commands
 
@@ -31,10 +33,10 @@ Run everything from the module root.
 | Type-check + regenerate `.mbti` | `moon check --target native --deny-warn` |
 | Tests | `moon test --target native` |
 | Format | `moon fmt`, verify with `moon fmt --check` |
-| Build the CLI | `moon build --target native --release` → `_build/native/release/build/fus/fus.exe` |
-| Run a command | `moon run src/fus -- check --root examples/sample` |
-| Build the sample site | `moon run src/fus -- build --root examples/sample` (7 writes, then 0 writes / 7 cached) |
-| Eject the theme | `moon run src/fus -- theme eject _build/theme-check --root examples/sample` → 9 files under an ignored path (the DIR may appear before or after flags); ejecting into `examples/sample/themes/` would change what that site builds |
+| Build the CLI | `moon build --target native --release` → `_build/native/release/build/fus.exe` |
+| Run a command | `moon run src -- check --root examples/sample` |
+| Build the sample site | `moon run src -- build --root examples/sample` (7 writes, then 0 writes / 7 cached) |
+| Eject the theme | `moon run src -- theme eject _build/theme-check --root examples/sample` → 9 files under an ignored path (the DIR may appear before or after flags); ejecting into `examples/sample/themes/` would change what that site builds |
 | Packaging sanity | `moon package --list` |
 
 `FUS_DEBUG=1` prints each build stage with its duration. A second build of an unchanged site must
@@ -44,7 +46,10 @@ report `0 writes, N cached`.
 
 ```text
 src/
-├── fus.mbt            facade: pub using re-exports, no logic
+├── main.mbt           main only: dispatch + serve, nothing else
+├── api/               facade: pub using re-exports, no logic
+│   ├── api.mbt
+│   └── site_test.mbt  black-box tests of the facade
 ├── core/              Json values, text, paths, fs (value/text/path/fs.mbt)
 ├── formats/           FormatRegistry, YAML/JSON/TOML/INI, front matter
 ├── highlight/         fenced code blocks → hl-* spans
@@ -60,9 +65,7 @@ src/
 │                      site_context (collections/i18n), site_assets, site_render
 ├── check/             read-only validation (CheckReport)
 ├── cli/               parse_command, dispatch, init/build/check/clean/eject, help
-├── fus/               main only: dispatch + serve, nothing else
 ├── serve/             HTTP server + watcher
-├── site_test.mbt      black-box tests of the facade
 └── tests/             integration tests (fixtures under _build/)
 examples/              sites kept buildable: sample/ and fresh/
 docs/                  manual for users and agents
@@ -84,18 +87,18 @@ build     -> config, content, core, engine, formats, i18n, theme
 check     -> build, config, content, core, formats, theme
 cli       -> build, check, config, core, theme
 serve     -> build, config, core
-fus       -> cli, serve
+root      -> cli, serve                  the executable, at the module root
 ```
 
 A new package goes on the correct side of that arrow and needs `moon.pkg`
-entries plus, if public, a `pub using` line in `src/fus.mbt`. Never create an
+entries plus, if public, a `pub using` line in `src/api/api.mbt`. Never create an
 import cycle to reach a helper — move the helper down instead.
 
 ## Where to change what
 
 | Task | Files |
 | --- | --- |
-| Add or change a CLI command or flag | `src/cli/command.mbt` (`parse_command`, help text, `dispatch`), `src/fus/main.mbt` only if the return shape changes |
+| Add or change a CLI command or flag | `src/cli/command.mbt` (`parse_command`, help text, `dispatch`), `src/main.mbt` only if the return shape changes |
 | Add a config key | `src/config/config.mbt` (parse + default), consumers in `src/build/`, then the config table in `site/content/en/docs/configuration.md` and `docs/references/configuration.md` |
 | Change theme resolution | `src/build/theme.mbt` (`resolve_theme`, `page_shell` — the build and `check` share it), `src/config/config.mbt` (`theme_value`, `theme_directory`), `src/build/site_input.mbt` (`load_templates`, `load_data`, assets) |
 | Change the built-in theme | `src/theme/templates/*.mtpl`, then regenerate with `moonx justjavac/template_codegen --scan src/theme/tpl.mbt -o src/theme/tpl.generated.mbt` and bump `@theme.signature()` (the test prints the new value); layouts are compiled, so `theme eject` is the supported way to hand a site an editable copy |
@@ -128,7 +131,8 @@ so a test or embedder passes `["fus", "check"]`, not `["check"]`.
   declaration between files in the same package is free.
 - Public API gets a `///` doc comment that says what it does and what it returns.
   Internal helpers get a single `//` line, at most two.
-- Prefer returning data over printing. Only `src/fus` prints user-facing output.
+- Prefer returning data over printing. Only `src/main.mbt` reaches the user's
+  stdout, through `cli`.
 - Errors are checked: declare `raise` and let it propagate, or handle it where
   the user-facing decision is made. Do not `try!` in library code.
 - Context values are `Json`. Build them with `jobj`/`jarr`/`jstr`. `set` returns a
@@ -140,7 +144,7 @@ so a test or embedder passes `["fus", "check"]`, not `["check"]`.
 ## MoonBit pitfalls seen in this repo
 
 - `pub using @pkg { type X, fn }` is how the facade re-exports. Enum variants
-  across packages are written `@fus.Done`; `@fus::Done` is a syntax error.
+  across packages are written `@cli.Done`; `@cli::Done` is a syntax error.
 - Struct fields are immutable — mutable state needs `Ref[T]`
   (`FormatRegistry.fallback` is one).
 - `alias` is a keyword, hence `register_alias`.
@@ -186,13 +190,12 @@ so a test or embedder passes `["fus", "check"]`, not `["check"]`.
   unchanged, and an invalid block still passed `moon check`. Keep examples as
   `mbt nocheck` so nobody assumes they are compiled. The extension still marks
   the file as a blackbox test input, which is why a `.mbt.md` in the **main**
-  package (`src/fus`) triggers a warning — that package uses plain `README.md`.
-  The module root is not a package, so the root `README.mbt.md` is plain
-  Markdown as well.
+  package triggers a warning. The executable at the module root therefore uses
+  plain `README.md`; every library package keeps `README.mbt.md`.
 
 ## Testing
 
-- `src/site_test.mbt` — black-box tests of the facade, calling `@fus.*`.
+- `src/api/site_test.mbt` — black-box tests of the facade, calling `@api.*`.
 - `src/tests/` — integration tests. `support.mbt` provides `reset_dir`,
   `write_file` and `within(seconds, body)`; fixtures are built under `_build/`
   and tests must never touch the repository tree.
@@ -214,7 +217,7 @@ so a test or embedder passes `["fus", "check"]`, not `["check"]`.
 | `docs/i18n/README.<lang>.md` | the same page for other languages, named by BCP 47 tag (`README.zh-CN.md`) | as named |
 | `docs/SKILL.md` | agents: index of the manual | English |
 | `docs/references/*.md` | deep chapters: overview, operations, formats, commands, configuration (including themes and slots), caching, serve, troubleshooting, content, templates, collections, i18n, generators, extending, embedding, roadmap | English |
-| `src/*/README.mbt.md` | one short page per package: what it owns, its public surface, where it sits in the pipeline (`src/fus/README.md` for the main package) | English |
+| `src/*/README.mbt.md` | one short page per package: what it owns, its public surface, where it sits in the pipeline (`src/README.md` for the executable, which is a main package) | English |
 
 `README.md` is the English page GitHub renders at the repository root.
 `README.mbt.md` is a shorter English entry point for the MoonBit ecosystem and is
@@ -233,8 +236,8 @@ keep the description aligned with what the CLI can actually do.
 1. `moon check --target native --deny-warn` — 0 errors, 0 warnings.
 2. `moon test --target native` — all tests pass.
 3. `moon fmt --check` — clean.
-4. `moon run src/fus -- check --root examples/sample` — 0 errors.
-5. `moon run src/fus -- build --root examples/sample` — builds, and a second run
+4. `moon run src -- check --root examples/sample` — 0 errors.
+5. `moon run src -- build --root examples/sample` — builds, and a second run
    reports `0 writes, 6 cached`.
 6. Docs updated and links valid; `pkg.generated.mbti` diff reviewed.
 7. `README.md`, `README.mbt.md`, `docs/i18n/README.*.md` and `docs/` still describe

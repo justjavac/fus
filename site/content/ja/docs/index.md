@@ -20,7 +20,7 @@ Fus はネイティブな MoonBit 製の静的サイトジェネレーターで�
 ## 1. インストール
 
 ```bash
-moon install justjavac/fus/fus
+moon install justjavac/fus
 ```
 
 公開済みのパッケージを取得してバイナリをビルドし、`fus` を `PATH`（`~/.moon/bin`）に
@@ -32,7 +32,7 @@ cd fus
 moon build --target native --release
 ```
 
-実行ファイルは `_build/native/release/build/fus/fus.exe` にできます。`PATH` の通った
+実行ファイルは `_build/native/release/build/fus.exe` にできます。`PATH` の通った
 場所にコピーしてください。以下の例はコマンド名が `fus` である前提です。
 
 ```bash
@@ -202,8 +202,8 @@ fus build --root my-site
 
 ```yaml
 - run: moon build --target native --release
-- run: _build/native/release/build/fus/fus.exe check --root .
-- run: _build/native/release/build/fus/fus.exe build --root .
+- run: _build/native/release/build/fus.exe check --root .
+- run: _build/native/release/build/fus.exe build --root .
 - uses: actions/upload-artifact@v4
   with:
     path: _site

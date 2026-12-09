@@ -6,8 +6,8 @@ Every command and global option. Options follow the command name.
 fus <command> [options]
 ```
 
-Examples assume `fus` is on your `PATH` (`moon install justjavac/fus/fus`).
-Inside a checkout, prefix the same arguments with `moon run src/fus --`.
+Examples assume `fus` is on your `PATH` (`moon install justjavac/fus`).
+Inside a checkout, prefix the same arguments with `moon run src --`.
 
 ## Command list
 

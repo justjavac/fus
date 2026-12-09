@@ -19,7 +19,7 @@ Fus は [MoonBit](https://www.moonbitlang.com/) 向けのネイティブ静的�
 [MoonBit ツールチェーン](https://www.moonbitlang.com/download/)が必要です。Node.js は不要で、Fus はネイティブバイナリ一つで動作します。
 
 ```bash
-moon install justjavac/fus/fus
+moon install justjavac/fus
 ```
 
 このコマンドは公開済みパッケージをビルドし、`fus` を `PATH` に追加します。ソースからビルドする場合は次のようにします。
@@ -30,14 +30,14 @@ cd fus
 moon build --target native --release
 ```
 
-`_build/native/release/build/fus/fus.exe` を `PATH` に追加するか、このパスを直接実行してください。
+`_build/native/release/build/fus.exe` を `PATH` に追加するか、このパスを直接実行してください。
 
 ライブラリとして使う場合は、`moon.pkg` に次の記述を追加します。
 
 ```text
 // moon.pkg
 import {
-  "justjavac/fus",
+  "justjavac/fus/api",
 }
 ```
 
@@ -65,8 +65,8 @@ layout: base
 
 ```mbt nocheck
 async fn main {
-  let opts = @fus.make_options("my-site", None, None, false, false, true)
-  let result = @fus.build_site(opts)
+  let opts = @api.make_options("my-site", None, None, false, false, true)
+  let result = @api.build_site(opts)
   println("built \{result.pages} pages")
 }
 ```

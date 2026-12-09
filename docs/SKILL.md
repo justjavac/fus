@@ -7,16 +7,17 @@ description: Build, run, check, serve, clean and debug Fus static sites from the
 
 Fus is a static site generator for MoonBit. The CLI is a thin wrapper around the
 same library used by `build_site`. End users install the published package with
-`moon install justjavac/fus/fus` and call `fus`; contributors run
-`moon run src/fus -- <command>` from the module root.
+`moon install justjavac/fus` and call `fus`; contributors run
+`moon run src -- <command>` from the module root.
 
-There is one executable, `src/fus`, built for the native backend only, and it
-holds just `main`. The command table (`dispatch`), `init`, `check`, `clean` and
-the summaries are the `src/cli` library; the watcher and HTTP server are
-`src/serve`. The rest is split into one package per concern — `core`, `formats`,
-`markdown`, `engine`, `content`, `config`, `build`, `check` — and the root
-package `justjavac/fus` re-exports all of them for embedders
-([overview.md](references/overview.md)).
+There is one executable, the module root `src`, built for the native backend
+only, and it holds just `main`. Being the root package is what makes
+`moon install justjavac/fus` install a `fus` binary. The command table
+(`dispatch`), `init`, `check`, `clean` and the summaries are the `src/cli`
+library; the watcher and HTTP server are `src/serve`. The rest is split into one
+package per concern — `core`, `formats`, `markdown`, `engine`, `content`,
+`config`, `build`, `check` — and `justjavac/fus/api` re-exports all of them for
+embedders ([overview.md](references/overview.md)).
 
 ## Which file to read
 
@@ -70,7 +71,7 @@ fus check --root my-site
 fus run --root my-site --port 8000
 ```
 
-From a checkout, prefix the same arguments with `moon run src/fus --`.
+From a checkout, prefix the same arguments with `moon run src --`.
 
 `run` builds once and then serves with a watcher, so it needs no separate
 `build`. Use `serve` when a script already says so; the two are the same.

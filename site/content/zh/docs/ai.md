@@ -15,7 +15,7 @@ doc: ai
 
 - **接口就是文本。** 内容是带 front matter 的 Markdown，数据是 YAML / JSON / TOML /
   INI，模板是 Jinja 或 Liquid。没有代理看不见的仪表盘状态。
-- **一个二进制，没有依赖图。** `moon install justjavac/fus/fus` 得到单个可执行文件；
+- **一个二进制，没有依赖图。** `moon install justjavac/fus` 得到单个可执行文件；
   不需要重建 `node_modules`，也没有要守着的守护进程。
 - **每个结论都能验证。** `fus check` 遇到配置、布局、include 或 permalink 错误时非零
   退出；`fus build` 把普通文件写进 `_site`。代理可以自证，而不是自述。

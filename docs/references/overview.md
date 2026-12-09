@@ -4,10 +4,12 @@ What the CLI runs, how the packages fit together, and what a build produces.
 
 ## One executable, layered packages
 
-`src/fus` is the only executable, and it holds just `main`. The command table —
-parsing, help text and `dispatch` — is a library too (`src/cli`), so embedders
-can run exactly what the binary runs. Scaffolding, validation, cleaning and the
-dev server are separate packages as well.
+`src` — the module root — is the only executable, and it holds just `main`. Being
+the root package is what lets the published package install as
+`justjavac/fus` rather than `justjavac/fus/fus`. The command table — parsing,
+help text and `dispatch` — is a library too (`src/cli`), so embedders can run
+exactly what the binary runs. Scaffolding, validation, cleaning and the dev
+server are separate packages as well.
 
 Everything except `main` is a library package with one job. Dependencies point in
 one direction only, so a format or engine can be added without touching the
@@ -27,12 +29,12 @@ build       → config, content, core, engine, formats, i18n, theme
 check       → build, config, content, core, formats, theme
 cli         → build, check, config, core, theme   command table, help, dispatch
 serve       → build, config, core           HTTP server + watcher
-fus         → cli, serve                    the executable: `main` only
+root        → cli, serve                    the executable: `main` only
 ```
 
-Running from a checkout installs nothing globally: `moon run src/fus -- <command>`
+Running from a checkout installs nothing globally: `moon run src -- <command>`
 compiles the packages and runs the executable. End users install the published
-package once with `moon install justjavac/fus/fus`. The build targets the native
+package once with `moon install justjavac/fus`. The build targets the native
 backend only, which is what gives `serve` a real HTTP server and debug builds a
 fast filesystem.
 
@@ -40,7 +42,8 @@ fast filesystem.
 
 | Package | Contents |
 | --- | --- |
-| `justjavac/fus` | Facade: re-exports the public API of every subpackage through `pub using` |
+| `justjavac/fus` | The executable, and the module root: `main` calls `@cli.dispatch` and hands a `Serve` outcome to `justjavac/fus/serve` |
+| `justjavac/fus/api` | Facade: re-exports the public API of every subpackage through `pub using` |
 | `justjavac/fus/core` | `Json` helpers (`jstr`, `jobj`, `get`, `set`, `merge`), text and path utilities, `collect_files`, `write_if_changed` |
 | `justjavac/fus/formats` | `FormatRegistry` + YAML/JSON/TOML/INI parsers, `split_front_matter` |
 | `justjavac/fus/highlight` | fenced-code tokenizer: `highlight_code`, `highlight_html` |
@@ -53,16 +56,15 @@ fast filesystem.
 | `justjavac/fus/build` | `build_site`, `seo_of`, scanning, collections, pagination, cache, generators, theme resolution (`resolve_theme`, `page_shell`) |
 | `justjavac/fus/check` | `check_site` and the `CheckReport` model |
 | `justjavac/fus/cli` | `parse_command`, `parse_options`, `dispatch`, `init_site`, `init_site_with_force`, `eject_theme`, `build_command`, `check_command`, `clean_site`, help text |
-| `justjavac/fus/fus` | The executable: `main` calls `@cli.dispatch` and hands a `Serve` outcome to `justjavac/fus/serve` |
 | `justjavac/fus/serve` | HTTP server and file watcher |
 
 `dispatch` returns an `Outcome` (`Done`, `Fail`, `Serve`); the `main` in
-`src/fus/main.mbt` turns that into an exit code or a server. Adding a command
+`src/main.mbt` turns that into an exit code or a server. Adding a command
 touches `src/cli/command.mbt` only.
 
-`justjavac/fus` itself holds no code. It exists so an embedder can depend on one
-package (`@fus.build_site`, `@fus.TemplateEnv`) while the source stays split by
-concern.
+`justjavac/fus/api` itself holds no code. It exists so an embedder can depend on
+one package (`@api.build_site`, `@api.TemplateEnv`) while the source stays split
+by concern.
 
 ## Extension points
 
