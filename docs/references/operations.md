@@ -15,11 +15,12 @@ Requirements, the shortest working path and how to produce standalone artifacts.
 ## Install
 
 ```bash
-moon install justjavac/fus/fus    # ~/.moon/bin/fus
+moon install justjavac/fus    # ~/.moon/bin/fus
 ```
 
-The registry package is `justjavac/fus`; the executable package inside it is
-`justjavac/fus/fus`.
+The registry package is `justjavac/fus`, which *is* the executable package: it
+is the module root, so the installed binary takes the module name. The facade an
+embedder imports is `justjavac/fus/api`.
 
 ## Shortest working path
 
@@ -41,15 +42,15 @@ writing anything and exits `1` on errors. `build` writes the finished site to
 Maintainers run the same commands through `moon`, without installing anything:
 
 ```bash
-moon run src/fus -- check --root examples/sample
+moon run src -- check --root examples/sample
 moon build --target native --release
-# _build/native/release/build/fus/fus.exe
+# _build/native/release/build/fus.exe
 ```
 
 The executable can be called directly:
 
 ```bash
-_build/native/release/build/fus/fus.exe build --root my-site
+_build/native/release/build/fus.exe build --root my-site
 ```
 
 ## Verifying the toolchain

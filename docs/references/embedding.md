@@ -7,15 +7,18 @@ the library targets the native backend, like the CLI.
 
 ```moonbit
 import {
-  "justjavac/fus" @fus,
+  "justjavac/fus/api" @api,
   "moonbitlang/core/async/fs" @fs,
 }
 ```
 
-`justjavac/fus` is a facade: it re-exports the public API of every subpackage
-with `pub using`, so `@fus.build_site` and `@fus.TemplateEnv` work without
-importing eight packages. When you want the implementation surface only, import
-the subpackage directly:
+`justjavac/fus/api` is a facade: it re-exports the public API of every subpackage
+with `pub using`, so `@api.build_site` and `@api.TemplateEnv` work without
+importing eight packages. Earlier releases imported the facade as
+`justjavac/fus`: the module root became the executable so that
+`moon install justjavac/fus` installs a binary, and the facade moved one level
+down with it. When you want the implementation surface only, import the
+subpackage directly:
 
 ```moonbit
 import {
@@ -24,14 +27,15 @@ import {
 }
 ```
 
-The module uses `source = "src"`, so packages are `justjavac/fus/<name>` and the
-executable is `justjavac/fus/fus`.
+The module uses `source = "src"`, so packages are `justjavac/fus/<name>`. The
+executable is the module root, `justjavac/fus`; that is also what
+`moon install` takes.
 
 ## Build from code
 
 ```moonbit
 async fn main {
-  let opts = @fus.make_options(
+  let opts = @api.make_options(
     "my-site", // root
     None,      // config override
     None,      // dest override
@@ -39,7 +43,7 @@ async fn main {
     false,     // drafts
     true,      // quiet
   )
-  let result = @fus.build_site(opts)
+  let result = @api.build_site(opts)
   println("built \{result.pages} pages, \{result.writes} writes")
 }
 ```
@@ -53,10 +57,10 @@ print them alongside its own summary.
 To supply your own formats, page formats or engines, use `build_site_with`:
 
 ```moonbit
-let result = @fus.build_site_with(
+let result = @api.build_site_with(
   opts,
-  @fus.FormatRegistry::builtin(),
-  @fus.ContentRegistry::builtin(),
+  @api.FormatRegistry::builtin(),
+  @api.ContentRegistry::builtin(),
   None, // or Some(prepared_template_env)
 )
 ```
@@ -90,9 +94,9 @@ moon doc --serve
 ## Rendering templates from code
 
 ```moonbit
-let env = @fus.TemplateEnv::with_engine(@fus.engine_kind("minijinja"))
+let env = @api.TemplateEnv::with_engine(@api.engine_kind("minijinja"))
 env.add("card", "<h2>{{ title }}</h2>")
-let html = @fus.render_template("card", @fus.jobj([("title", @fus.jstr("Hi"))]), env)
+let html = @api.render_template("card", @api.jobj([("title", @api.jstr("Hi"))]), env)
 ```
 
 A `.liquid` template name is rendered by Liquid automatically. `render_layout`
@@ -124,7 +128,7 @@ build cannot drift apart.
 
 CLI logic lives in `src/cli/command.mbt`. Add a variant to `Command`, handle it
 in `parse_command`, and return the right `Outcome` from `dispatch`. Keep heavy
-work in `build` so the CLI stays a thin wrapper, and leave `src/fus/main.mbt`
+work in `build` so the CLI stays a thin wrapper, and leave `src/main.mbt`
 alone unless the return shape changes.
 
 `parse_command` takes `argv`: the program name is `argv[0]`, so

@@ -19,7 +19,7 @@ manual, and the project site, built with Fus itself.
 ## Quick start
 
 ```bash
-moon install justjavac/fus/fus           # install the CLI
+moon install justjavac/fus           # install the CLI
 fus init my-site                       # scaffold a site
 fus run --root my-site --port 8000     # build, serve and watch
 fus build --root my-site               # output: my-site/_site/
@@ -40,20 +40,20 @@ layout: base
 ```text
 // moon.pkg
 import {
-  "justjavac/fus",
+  "justjavac/fus/api",
 }
 ```
 
 ```mbt nocheck
 // main.mbt
 async fn main {
-  let opts = @fus.make_options("my-site", None, None, false, false, true)
-  let result = @fus.build_site(opts)
+  let opts = @api.make_options("my-site", None, None, false, false, true)
+  let result = @api.build_site(opts)
   println("built \{result.pages} pages")
 }
 ```
 
-Every subpackage is re-exported through `@fus`; `build_site_with` accepts custom
+Every subpackage is re-exported through `@api`; `build_site_with` accepts custom
 format, page-format and template-engine registries.
 
 ## Commands

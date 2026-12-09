@@ -1,5 +1,5 @@
 import {
-  "justjavac/fus" @lib,
+  "justjavac/fus/api" @lib,
   "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
 }

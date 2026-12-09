@@ -34,7 +34,7 @@ jobs:
 
       - name: Check and build the site
         run: |
-          BIN=_build/native/release/build/fus/fus.exe
+          BIN=_build/native/release/build/fus.exe
           "$BIN" check --root site
           "$BIN" build --root site
           test -f site/_site/index.html

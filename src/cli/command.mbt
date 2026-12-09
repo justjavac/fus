@@ -1,5 +1,5 @@
 // The command table: parsing, help text, and the dispatch that maps one command
-// to an outcome. `src/fus` is only the entrypoint that calls `dispatch`.
+// to an outcome. `src/main.mbt` is only the entrypoint that calls `dispatch`.
 
 ///|
 /// What `clean` should delete.

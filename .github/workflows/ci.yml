@@ -40,14 +40,14 @@ jobs:
       # scratch and compare before anything writes into the committed copy.
       - name: Scaffold stays in sync with examples/fresh
         run: |
-          BIN=_build/native/release/build/fus/fus.exe
+          BIN=_build/native/release/build/fus.exe
           tmp="$(mktemp -d)"
           "$BIN" new "$tmp/fresh"
           diff -r -x _site -x .fus-cache "$tmp/fresh" examples/fresh
 
       - name: Site smoke test
         run: |
-          BIN=_build/native/release/build/fus/fus.exe
+          BIN=_build/native/release/build/fus.exe
           "$BIN" check --root site
           "$BIN" build --root site
           "$BIN" check --root examples/sample
@@ -64,7 +64,7 @@ jobs:
       # still carry the shell, the metadata and the pagination links.
       - name: Ejected theme renders the same shell
         run: |
-          BIN=_build/native/release/build/fus/fus.exe
+          BIN=_build/native/release/build/fus.exe
           tmp="$(mktemp -d)"
           cp -r examples/fresh "$tmp/site"
           rm -rf "$tmp/site/_site" "$tmp/site/.fus-cache"
@@ -81,7 +81,7 @@ jobs:
       # --config resolution misses it.
       - name: Config format matrix
         run: |
-          BIN=_build/native/release/build/fus/fus.exe
+          BIN=_build/native/release/build/fus.exe
           tmp="$(mktemp -d)"
           for ext in yaml yml json toml ini; do
             site="$tmp/site-$ext"
@@ -102,7 +102,7 @@ jobs:
       # spaces and non-ASCII characters must survive all of those joins.
       - name: Spaces and Unicode in site paths
         run: |
-          BIN=_build/native/release/build/fus/fus.exe
+          BIN=_build/native/release/build/fus.exe
           tmp="$(mktemp -d)"
           site="$tmp/my site 日本語"
           mkdir -p "$site/content"
@@ -116,7 +116,7 @@ jobs:
       # regression case: the second run must write nothing and reuse entries.
       - name: Incremental cache at 400 pages
         run: |
-          BIN=_build/native/release/build/fus/fus.exe
+          BIN=_build/native/release/build/fus.exe
           tmp="$(mktemp -d)"
           site="$tmp/perf"
           mkdir -p "$site/content/posts"
@@ -135,7 +135,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: fus-linux
-          path: _build/native/release/build/fus/fus.exe
+          path: _build/native/release/build/fus.exe
           if-no-files-found: error
 
   macos:
@@ -179,7 +179,7 @@ jobs:
           moon check --target native --deny-warn
           moon test --target native
           moon build --target native --release
-          BIN=_build/native/release/build/fus/fus.exe
+          BIN=_build/native/release/build/fus.exe
           "$BIN" check --root examples/sample
           "$BIN" build --root examples/sample --quiet
           test -f examples/sample/_site/index.html

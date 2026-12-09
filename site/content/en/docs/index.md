@@ -20,7 +20,7 @@ changed. This page walks the whole path from an empty folder to a deployed site.
 ## 1. Install
 
 ```bash
-moon install justjavac/fus/fus
+moon install justjavac/fus
 ```
 
 That downloads the published package, builds the binary and puts `fus` on your
@@ -32,7 +32,7 @@ cd fus
 moon build --target native --release
 ```
 
-The executable lands at `_build/native/release/build/fus/fus.exe`. Copy it
+The executable lands at `_build/native/release/build/fus.exe`. Copy it
 somewhere on your `PATH`; every example below assumes it is called `fus`.
 
 ```bash
@@ -202,8 +202,8 @@ Upload `_site/` to any static host. A GitHub Actions job can be as short as:
 
 ```yaml
 - run: moon build --target native --release
-- run: _build/native/release/build/fus/fus.exe check --root .
-- run: _build/native/release/build/fus/fus.exe build --root .
+- run: _build/native/release/build/fus.exe check --root .
+- run: _build/native/release/build/fus.exe build --root .
 - uses: actions/upload-artifact@v4
   with:
     path: _site

@@ -24,7 +24,7 @@ Handbuch und die Projektwebsite, die mit Fus selbst gebaut wurde.
 Voraussetzung ist das [MoonBit-Toolchain](https://www.moonbitlang.com/download/). Node.js ist nicht nötig; Fus ist eine einzelne native Binary.
 
 ```bash
-moon install justjavac/fus/fus
+moon install justjavac/fus
 ```
 
 Dieser Befehl baut das veröffentlichte Paket und legt `fus` auf den `PATH`. Zum
@@ -36,7 +36,7 @@ cd fus
 moon build --target native --release
 ```
 
-Fügen Sie `_build/native/release/build/fus/fus.exe` zum `PATH` hinzu oder rufen
+Fügen Sie `_build/native/release/build/fus.exe` zum `PATH` hinzu oder rufen
 Sie diesen Pfad direkt auf.
 
 Um Fus als Bibliothek zu verwenden, importieren Sie es in Ihrem Paket:
@@ -44,7 +44,7 @@ Um Fus als Bibliothek zu verwenden, importieren Sie es in Ihrem Paket:
 ```text
 // moon.pkg
 import {
-  "justjavac/fus",
+  "justjavac/fus/api",
 }
 ```
 
@@ -72,8 +72,8 @@ Als Bibliothek:
 
 ```mbt nocheck
 async fn main {
-  let opts = @fus.make_options("my-site", None, None, false, false, true)
-  let result = @fus.build_site(opts)
+  let opts = @api.make_options("my-site", None, None, false, false, true)
+  let result = @api.build_site(opts)
   println("built \{result.pages} pages")
 }
 ```

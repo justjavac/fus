@@ -1,9 +1,0 @@
-import {
-  "justjavac/fus/cli",
-  "justjavac/fus/serve",
-  "moonbitlang/core/env",
-}
-
-supported_targets = "native"
-
-pkgtype(kind: "executable")

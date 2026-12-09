@@ -18,7 +18,7 @@ Fus 是原生的 MoonBit 静态站点生成器。一个可执行文件扫描目�
 ## 1. 安装
 
 ```bash
-moon install justjavac/fus/fus
+moon install justjavac/fus
 ```
 
 该命令下载已发布的包、编译二进制，并把 `fus` 放进 `PATH`（位于 `~/.moon/bin`）。
@@ -30,7 +30,7 @@ cd fus
 moon build --target native --release
 ```
 
-可执行文件在 `_build/native/release/build/fus/fus.exe`。把它复制到 `PATH` 中，下面的
+可执行文件在 `_build/native/release/build/fus.exe`。把它复制到 `PATH` 中，下面的
 例子都按 `fus` 调用。
 
 ```bash
@@ -193,8 +193,8 @@ fus build --root my-site
 
 ```yaml
 - run: moon build --target native --release
-- run: _build/native/release/build/fus/fus.exe check --root .
-- run: _build/native/release/build/fus/fus.exe build --root .
+- run: _build/native/release/build/fus.exe check --root .
+- run: _build/native/release/build/fus.exe build --root .
 - uses: actions/upload-artifact@v4
   with:
     path: _site

@@ -25,7 +25,7 @@ brought together at build time, with nothing left to assemble in the browser.
   server need filesystem and socket APIs, which is exactly what native targets
   provide.
 - **A library with a thin CLI.** The command table (`src/cli`) and the dev server
-  (`src/serve`) are libraries; `src/fus` only holds `main`. Everything else is a
+  (`src/serve`) are libraries; the module root only holds `main`. Everything else is a
   package with one job.
 - **Data over chatter.** Libraries return values; only the CLI prints.
 - **Plain output.** HTML, CSS and copied files. Nothing to hydrate, nothing to

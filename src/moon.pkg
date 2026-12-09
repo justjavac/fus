@@ -1,15 +1,9 @@
 import {
-  "justjavac/fus/build",
   "justjavac/fus/cli",
-  "justjavac/fus/check",
-  "justjavac/fus/config",
-  "justjavac/fus/content",
-  "justjavac/fus/core",
-  "justjavac/fus/engine",
-  "justjavac/fus/formats",
-  "justjavac/fus/highlight",
-  "justjavac/fus/i18n",
-  "justjavac/fus/markdown",
+  "justjavac/fus/serve",
+  "moonbitlang/core/env",
 }
 
 supported_targets = "native"
+
+pkgtype(kind: "executable")

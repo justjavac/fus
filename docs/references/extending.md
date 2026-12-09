@@ -20,17 +20,17 @@ selects it, and it becomes available for configuration files, `_data` files and
 front matter at once, because all three go through `FormatRegistry::parse`.
 
 ```moonbit
-let formats = @fus.FormatRegistry::builtin()
+let formats = @api.FormatRegistry::builtin()
 
 formats.register("kv", fn(text : StringView) -> Json {
   let entries : Array[(String, Json)] = []
-  for line in @fus.lines(text) {
-    match @fus.split_once(line, '=') {
-      Some((key, value)) => entries.push((@fus.trim(key), @fus.jstr(@fus.trim(value))))
+  for line in @api.lines(text) {
+    match @api.split_once(line, '=') {
+      Some((key, value)) => entries.push((@api.trim(key), @api.jstr(@api.trim(value))))
       None => ()
     }
   }
-  @fus.jobj(entries)
+  @api.jobj(entries)
 })
 
 // An alias points at an existing extension instead of a second parser.
@@ -59,9 +59,9 @@ it owns and the default `pageExtensions` picks them up automatically, because
 `load_config` asks the registry for its extension list.
 
 ```moonbit
-let contents = @fus.ContentRegistry::builtin()
+let contents = @api.ContentRegistry::builtin()
 
-contents.register(@fus.ContentFormat::new("upper", ["txt"], fn(body : StringView) -> String {
+contents.register(@api.ContentFormat::new("upper", ["txt"], fn(body : StringView) -> String {
   body.to_upper().to_owned()
 }))
 ```
@@ -71,7 +71,7 @@ uppercased. `.md` still goes through cmark because Markdown is registered first
 and later registrations only win for the extensions they declare.
 
 A format that needs its own parsing but still wants Markdown can call
-`@fus.render_markdown` inside `render`; a format that emits non-HTML (CSV, JSON)
+`@api.render_markdown` inside `render`; a format that emits non-HTML (CSV, JSON)
 belongs in `static/` or in a generator template, since the pipeline assumes
 `.html` output for pages.
 
@@ -81,9 +81,9 @@ belongs in `static/` or in a generator template, since the pipeline assumes
 callbacks:
 
 ```moonbit
-let env = @fus.TemplateEnv::new()
+let env = @api.TemplateEnv::new()
 
-env.register(@fus.TemplateEngine::custom(
+env.register(@api.TemplateEngine::custom(
   "plain",
   ["plain"],
   // called once for every layout and include, so `include`/`extends` resolve
@@ -113,10 +113,10 @@ value. Register it on `TemplateEnv` and it becomes available to both built-in
 engines:
 
 ```moonbit
-let env = @fus.TemplateEnv::new()
+let env = @api.TemplateEnv::new()
 
-@fus.register_filter(env, "shout", fn(args) {
-  @fus.jstr(@fus.as_str(args[0]).to_upper())
+@api.register_filter(env, "shout", fn(args) {
+  @api.jstr(@api.as_str(args[0]).to_upper())
 })
 ```
 
@@ -133,10 +133,10 @@ expanded before templating, outside code fences, inline code and `{% raw %}`
 blocks. The function receives the attributes and the body, and returns HTML:
 
 ```moonbit
-let env = @fus.TemplateEnv::new()
+let env = @api.TemplateEnv::new()
 
-@fus.register_shortcode(env, "version", fn(_attrs, _body) {
-  @fus.safe_html("<span class=\"version\">0.2.0</span>")
+@api.register_shortcode(env, "version", fn(_attrs, _body) {
+  @api.safe_html("<span class=\"version\">0.2.0</span>")
 })
 ```
 
@@ -145,24 +145,24 @@ in the source, so a typo is visible instead of silently disappearing. The
 built-ins are `toc`, `note`, `warning`, `tip`, `figure` and `details`.
 
 For a one-off render outside a site build, pass a `ShortcodeRegistry` to
-`@fus.render_markdown_with` instead of registering on an environment.
+`@api.render_markdown_with` instead of registering on an environment.
 
 ## Wiring a custom build
 
 `build_site` uses the built-in registries. `build_site_with` takes yours:
 
 ```moonbit
-let formats = @fus.FormatRegistry::builtin()
+let formats = @api.FormatRegistry::builtin()
 formats.register("kv", parse_kv)
 
-let contents = @fus.ContentRegistry::builtin()
-contents.register(@fus.ContentFormat::new("upper", ["txt"], upper))
+let contents = @api.ContentRegistry::builtin()
+contents.register(@api.ContentFormat::new("upper", ["txt"], upper))
 
-let env = @fus.TemplateEnv::with_engine(@fus.engine_kind("minijinja"))
+let env = @api.TemplateEnv::with_engine(@api.engine_kind("minijinja"))
 env.register(my_engine)
 
-let result = @fus.build_site_with(
-  @fus.make_options("my-site", None, None, false, false, false),
+let result = @api.build_site_with(
+  @api.make_options("my-site", None, None, false, false, false),
   formats,
   contents,
   Some(env),

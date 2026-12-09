@@ -1,0 +1,15 @@
+import {
+  "justjavac/fus/build",
+  "justjavac/fus/cli",
+  "justjavac/fus/check",
+  "justjavac/fus/config",
+  "justjavac/fus/content",
+  "justjavac/fus/core",
+  "justjavac/fus/engine",
+  "justjavac/fus/formats",
+  "justjavac/fus/highlight",
+  "justjavac/fus/i18n",
+  "justjavac/fus/markdown",
+}
+
+supported_targets = "native"

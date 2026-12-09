@@ -1,7 +1,8 @@
 // Facade package.
 //
-// `justjavac/fus` re-exports the public API of every subpackage so embedders can
-// import one package, while the implementation stays split by concern:
+// `justjavac/fus/api` re-exports the public API of every subpackage so embedders
+// can import one package, while the implementation stays split by concern. The
+// module root is the executable (`src/main.mbt`), not this package:
 //
 //   core      Json values, text, paths, filesystem helpers
 //   formats   data formats (YAML/JSON/TOML/INI) and front matter

@@ -6,6 +6,17 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (unreleased)
+
+- **The module root is the executable.** The install command was
+  `moon install justjavac/fus/fus`, because the binary lived in `src/fus` while
+  the module root was the facade. Two `fus` segments for one tool is noise, and
+  the layout had a second problem: `moon check` warns when a package imports a
+  main package, and that warning becomes an error later. So the root package
+  (`src/main.mbt`) is the entrypoint now — `moon install justjavac/fus` installs
+  a `fus` binary — and the facade moved one level down to
+  `justjavac/fus/api`. Embedders change one import line, `@fus` becomes `@api`.
+
 ## Recently done (0.2.0)
 
 - **Generators are switches, not a plugin list.** `plugins: [sitemap, robots]`
@@ -235,7 +246,7 @@ The current supported surface is in [formats.md](formats.md).
 
 ## Recently done (0.1.1)
 
-- **Published on mooncakes.** `moon install justjavac/fus/fus` puts `fus` on
+- **Published on mooncakes.** `moon install justjavac/fus` puts `fus` on
   `PATH`; embedders add `justjavac/fus` and set `supported_targets = "native"`.
 - **A README per package.** Every package documents what it owns, so the
   registry page and `moon doc` explain the boundary instead of only the facade.
