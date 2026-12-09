@@ -40,6 +40,15 @@
   --hl-tag: #7ee787;
   --hl-op: #ff7b72;
   --glow: radial-gradient(600px 320px at 50% -10%, rgba(110, 168, 254, 0.16), transparent 70%);
+  --term-sheen: radial-gradient(120% 150% at 100% 0%, rgba(110, 168, 254, 0.3), rgba(110, 168, 254, 0) 62%),
+    radial-gradient(95% 120% at 0% 100%, rgba(152, 132, 255, 0.17), rgba(152, 132, 255, 0) 66%);
+  --term-surface: linear-gradient(155deg, #1f2c49 0%, #141b2a 30%, #0c1017 72%, #090b10 100%);
+  --term-ring: linear-gradient(225deg, rgba(126, 178, 255, 0.95) 0%, rgba(110, 168, 254, 0.22) 34%, rgba(255, 255, 255, 0.07) 58%, rgba(196, 181, 253, 0.62) 100%);
+  --term-beam: rgba(190, 219, 255, 0.85);
+  --term-edge: rgba(255, 255, 255, 0.07);
+  --term-wash: rgba(255, 255, 255, 0.045);
+  --term-bloom: 0 0 92px -12px rgba(110, 168, 254, 0.6), 0 28px 64px -20px rgba(110, 168, 254, 0.45),
+    0 14px 36px -14px rgba(196, 181, 253, 0.26), 0 40px 90px -44px rgba(0, 0, 0, 0.9);
 }
 
 :root[data-theme="light"] {
@@ -69,6 +78,15 @@
   --hl-tag: #116329;
   --hl-op: #cf222e;
   --glow: radial-gradient(600px 320px at 50% -10%, rgba(31, 111, 235, 0.08), transparent 70%);
+  --term-sheen: radial-gradient(120% 150% at 100% 0%, rgba(31, 111, 235, 0.13), rgba(31, 111, 235, 0) 62%),
+    radial-gradient(95% 120% at 0% 100%, rgba(130, 80, 223, 0.1), rgba(130, 80, 223, 0) 66%);
+  --term-surface: linear-gradient(155deg, #ffffff 0%, #f7f9fd 38%, #eceff7 100%);
+  --term-ring: linear-gradient(225deg, rgba(31, 111, 235, 0.55) 0%, rgba(31, 111, 235, 0.12) 34%, rgba(17, 17, 19, 0.09) 60%, rgba(130, 80, 223, 0.34) 100%);
+  --term-beam: rgba(31, 111, 235, 0.4);
+  --term-edge: rgba(255, 255, 255, 0.9);
+  --term-wash: rgba(255, 255, 255, 0.65);
+  --term-bloom: 0 24px 52px -30px rgba(31, 111, 235, 0.3), 0 12px 34px -20px rgba(130, 80, 223, 0.16),
+    0 30px 80px -46px rgba(17, 17, 19, 0.22);
 }
 
 *,
@@ -454,11 +472,28 @@ svg {
   color: var(--text);
 }
 
+/* The hero screenshot is the one place allowed a gradient: a lit surface that
+   falls off to near-black, a hairline ring that goes blue to violet, and a
+   bloom underneath so the panel sits above the page instead of on it. */
 .terminal {
-  border: 1px solid var(--border);
+  position: relative;
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--code-bg);
+  background-color: var(--code-bg);
+  background-image: var(--term-sheen), var(--term-surface), var(--term-ring);
+  background-clip: padding-box, padding-box, padding-box, border-box;
+  box-shadow: var(--term-bloom), inset 0 1px 0 var(--term-edge);
   overflow: hidden;
+}
+
+/* One lit edge along the top: reads as a light source, not as decoration. */
+.terminal::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 8%, var(--term-beam) 68%, transparent);
+  pointer-events: none;
 }
 
 .terminal-bar {
@@ -467,6 +502,7 @@ svg {
   gap: 6px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--code-border);
+  background: linear-gradient(180deg, var(--term-wash), transparent);
 }
 
 .terminal-bar span {
@@ -489,6 +525,9 @@ svg {
 .terminal pre {
   margin: 0;
   padding: 16px 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   overflow-x: auto;
   font-family: var(--font-mono);
   font-size: 12.5px;
