@@ -85,6 +85,29 @@ FIGURES = [
             "compare-write": "0.66s",
         },
     },
+    {
+        "name": "fus-theme",
+        "out": "diagram-theme.jinja",
+        "crop": ("0 88 760 328", "760", "328"),
+        "title": "How a theme becomes a page",
+        "desc": (
+            "The configuration names a theme. Fus resolves it to a directory on "
+            "disk, or to the theme compiled into the binary when no directory "
+            "exists, and follows the theme's extends chain. The resolved layers "
+            "are then read theme first and site second, so a file in the site "
+            "replaces the one it names. The base layout assembles the document "
+            "shell from its five slots, the page body is wrapped through its "
+            "layout chain, and the build writes the HTML and the stylesheet to "
+            "the output directory."
+        ),
+        "begin": {
+            "config-resolve": "0s",
+            "resolve-theme": "0.3s",
+            "theme-layers": "0.6s",
+            "layers-shell": "1.02s",
+            "shell-output": "1.3s",
+        },
+    },
 ]
 
 # Viewer-only rules: hovering, focusing, legends, reach tracing, route picking,

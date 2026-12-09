@@ -17,6 +17,24 @@ doc: theme
 
 すぐ使える出発点は[テーマギャラリー]({{ page.base | safe }}/themes/)にあります。
 
+## テーマがページになるまで
+
+<div class="diagram-wrap">
+  {% include "diagram-theme.jinja" %}
+</div>
+
+<p class="figure-caption">設定の名前がディレクトリか内蔵テーマに解決され、その上にサイトが重なり、最後に <code>base</code> がスロットから文書を組み立てます。</p>
+
+ビルドは順番に三つの問いに答えます。
+
+**どれが効いているか。** `themes/<name>` ディレクトリがあればそれ、なければ名前が一致する内蔵テーマ、どちらでもなければテーマなし——名前を書いたのに解決できない場合は `fus check` がエラーにします。ディレクトリは常に優先されるので、内蔵テーマを複製して手を入れたサイトでも `theme: fus` はその複製を指します。
+
+**その下に何が敷かれているか。** 解決したテーマの `extends` の連鎖を、最上位の親から現在のテーマまでたどります。子が持たないファイルも親から解決できるので、小さなテーマを共通テーマの上に重ねられます。
+
+**どちらが勝つか。** どの層もテーマを先、サイトを後に読みます。テンプレートは名前、`_data` はキー、`static` はパス、設定はキー単位で上書きされます。サイトがテーマに負けることはありません。
+
+描画にもう一段あります。まずページ本文を描画し、それをレイアウトの連鎖で包み（記事なら `post`、その外側が `base`）、`base` が五つのスロットを埋めます。`_data` と `static` はテンプレートではなく、最初のページを描く前にマージ・コピーが済んでいます。
+
 ## テーマの出どころ
 
 Fus は実行ファイルにテーマを一つ内蔵しています。`base` レイアウトが文書の外枠、`post`
@@ -105,6 +123,107 @@ JSON-LD——は失われません。いずれもページ自身の項目から�
 
 スロットは内蔵 `base` のものです。自分で `base.jinja` を書く場合は
 `{% raw %}{% include "menu.jinja" %}{% endraw %}` で断片を取り込みます。そのときスロットは関与しません。
+
+## テンプレートで使えるもの
+
+拡張子が `.jinja` か `.j2` なら Jinja、`.liquid` なら Liquid で描画されます。決めるのは
+ファイルであって設定ではありません。`templateEngine` が Jinja のサイトでも、
+`_layouts/base.liquid` は Liquid の外枠です。
+
+| タグ | 例 |
+| --- | --- |
+| `if` / `elif` / `else` | `{% raw %}{% if page.date %}…{% elif page.draft %}…{% else %}…{% endif %}{% endraw %}` |
+| `for` | `{% raw %}{% for post in collections.blog %}…{% endfor %}{% endraw %}` |
+| `set` | `{% raw %}{% set label = site.title %}{% endraw %}` |
+| `include` | `{% raw %}{% include "menu" %}{% endraw %}` |
+| `extends` / `block` | `{% raw %}{% extends "base.jinja" %}{% block main %}…{% endblock %}{% endraw %}` |
+| `macro` | `{% raw %}{% macro card(title) %}<h2>{{ title }}</h2>{% endmacro %}{% endraw %}` |
+| `filter` | `{% raw %}{% filter upper %}text{% endfilter %}{% endraw %}` |
+| `raw` | このページの例のように、中身を描画せずそのまま出します |
+
+`for` の中では `loop.index`（1 始まり）、`loop.index0`、`loop.first`、`loop.last`、
+`loop.length` が使えます。`{% raw %}{%-{% endraw %}` と `{% raw %}-%}{% endraw %}` は両側の
+空白を削り、ブロックタグが単独の行にあれば空行は残りません。ループで組んだリストが
+間延びしないのはそのためです。
+
+テーマを静かに壊すのがエスケープの規則です。すべての値がエスケープされ、`/` も対象に
+なります。本文では無害ですが、URL では誤りです。
+
+{% raw %}
+```jinja
+{{ page.root | safe }}/style.css      {# /repo/style.css #}
+{{ page.root }}/style.css             {# &#x2f;repo&#x2f;style.css —— 読み込まれない #}
+```
+{% endraw %}
+
+Fus が標準に加える六つのフィルターは、どちらのエンジンでも動きます。
+
+| フィルター | 効果 |
+| --- | --- |
+| `slugify` | 任意の値から URL スラッグを作る |
+| `date("en")` | ISO 日付を整形する。`long`、`en`、`short`、`iso`、`time`、`rfc822`、`full`、または `YYYY-MM-DD` のパターン |
+| `markdown` | 文字列を Markdown として描画し、安全として扱う |
+| `url` | ソースパスをサイト絶対 URL に。`blog/index.html` は `/blog/` に |
+| `truncate(n)` | 末尾の `...` を含めて `n` 文字に切る |
+| `json` | JSON テキスト。`<script>` の中に安全に埋め込める |
+
+残りはエンジン由来です。`upper`、`lower`、`title`、`trim`、`replace`、`join`、
+`default`、`length`、`sort`、`map`、`select`、`tojson` など、minijinja の標準一式が
+使えます。Liquid は名前が少し違い（`upper` は `upcase`、`set` は `assign`、
+`loop.index` は `forloop.index`）、出力をエスケープしません。
+
+## テンプレートに渡されるもの
+
+| 変数 | 内容 |
+| --- | --- |
+| `site.*` | `site:` ブロック |
+| `config.*` | 設定ドキュメント全体 |
+| `data.*` | `_data` のデータ。テーマとサイトをマージした結果 |
+| `page.*` | front matter に下の表の計算済み項目を重ねたもの |
+| `strings.*` | そのページの言語の翻訳カタログ |
+| `collections.*` | 派生したページ一覧。たとえば `collections.blog` |
+| `pagination.*` | `page`、`size`、`total`、`total_pages`、`pages`、`prev`、`next`。`paginate` を設定したページのみ |
+| `body`、`content` | 包まれたページ本文。信頼済み HTML として、レイアウトの中だけ |
+| `page.seo` | canonical、Open Graph、JSON-LD。レイアウトの中だけ |
+
+`page` は二つの場所で同じものではありません。ここを知らないと空のブロックを延々と
+追いかけることになります。レイアウトでは `page` はコンテキスト全体なので、
+`page.collections`、`page.strings`、`page.seo` のどれも解決します。ページ本文では
+そのページ自身のデータ、つまり front matter と下の計算済み項目だけです。
+`page.site` と `page.strings` はそのデータに含まれるので残りますが、派生した
+collections、pagination、`page.seo` は入っていません。本文からは `collections.*`、
+`pagination.*` で読むか、包んでいるレイアウトから渡します。
+
+次の項目はどのページでも計算されます。front matter に書いた値（`title`、`date`、
+`slug`、`collection`）が優先され、残りはビルドが埋めます。
+
+| 項目 | 例 | 意味 |
+| --- | --- | --- |
+| `page.url` | `/blog/hello/` | permalink から決まるサイト相対 URL |
+| `page.src` | `blog/hello.md` | `srcDir` からのソースパス |
+| `page.file` | `hello.md` | ソースのファイル名 |
+| `page.slug` | `hello` | ファイル名から作るスラッグ |
+| `page.path` | `blog/hello` | 拡張子を除いたソースパス |
+| `page.dir` | `blog` | ソースのあるディレクトリ |
+| `page.lang` | `zh` | 言語コード。単一言語のサイトでは空 |
+| `page.base` | `/zh` | 言語プレフィックス。既定言語では空 |
+| `page.root` | `/repo` | `assetBase`。スタイルシートと画像に使う |
+| `page.date` | `2026-12-01` | `date` 項目、なければファイル名の日付 |
+| `page.collection` | `blog` | コレクション名。既定はディレクトリ |
+| `page.category` | `blog` | `category`、なければ `collection`、なければ `posts` |
+| `page.tags` | `["moonbit"]` | タグの配列 |
+| `page.draft` | `false` | 下書きフラグ |
+| `page.translations` | 配列 | 言語ごとの `code`、`name`、`url`、`active`、`translated` |
+
+このうち二つは書き込みがちです。`page.base` は言語プレフィックスを持つのでページ間の
+リンクに、`page.root` は `assetBase` を持つので `style.css` と画像に使います。どちらも
+`| safe` が必要です（理由は上記）。
+
+スロットは、それを取り込むレイアウトと同じコンテキストを受け取ります。だから `head`、
+`header`、`menu`、`footer`、`pagination` は上の二つの表のどれでも読めます。既定で空
+なのは `head` だけです。サイトが用意するまで何も出力せず、`base` 自身の `<title>`、
+canonical、Open Graph、JSON-LD を押しのけることもありません。それらは `page.seo` から
+来ており、レイアウトからも読めます（[SEO と GEO](../seo/)）。
 
 ## テーマに置けるもの
 

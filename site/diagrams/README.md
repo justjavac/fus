@@ -1,16 +1,21 @@
-# Homepage figures
+# Figures
 
-Two diagrams on the landing page are drawn by [Archify](https://github.com/tt-a1i/archify)
-and inlined by `fus build` through `_includes/diagram-*.jinja`:
+Three diagrams are drawn by [Archify](https://github.com/tt-a1i/archify) and
+inlined by `fus build` through `_includes/diagram-*.jinja`:
 
 | Source | Renders as | Used in |
 | --- | --- | --- |
 | `pipeline.architecture.json` | `_includes/diagram-pipeline.jinja` | “A pipeline, not a framework” |
 | `rebuild.architecture.json` | `_includes/diagram-rebuild.jinja` | “From empty folder to deployed site” |
+| `theme.architecture.json` | `_includes/diagram-theme.jinja` | `/docs/theme/`, “How a theme becomes a page” |
 
 Archify is not a build dependency. The generated includes are committed, and
 nothing here runs during `fus build`; this directory only exists so the figures
 can be regenerated instead of hand-edited.
+
+The theme figure is authored at 760 px wide rather than 1120: it sits in a docs
+column, which is narrower than the landing page, and a 1120 px canvas shrinks its
+labels to about 10 px there.
 
 ## Regenerating
 
@@ -24,6 +29,9 @@ node _build/archify/archify/bin/archify.mjs export-svg architecture \
   --theme both --animate-flow
 node _build/archify/archify/bin/archify.mjs export-svg architecture \
   site/diagrams/rebuild.architecture.json _build/archify/out/fus-rebuild.svg \
+  --theme both --animate-flow
+node _build/archify/archify/bin/archify.mjs export-svg architecture \
+  site/diagrams/theme.architecture.json _build/archify/out/fus-theme.svg \
   --theme both --animate-flow
 
 # inline, re-colour, crop and add the moving dots

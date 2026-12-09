@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "How a theme becomes a page",
+    "output": "fus-theme.html",
+    "quality_profile": "showcase",
+    "legend": { "mode": "hidden" },
+    "viewBox": [760, 420]
+  },
+  "components": [
+    { "id": "config", "type": "external", "label": "fus.config.yaml", "sublabel": "theme: acme", "pos": [20, 96], "size": [200, 84] },
+    { "id": "resolve", "type": "backend", "label": "resolve", "sublabel": "dir · builtin · none", "pos": [280, 96], "size": [200, 84] },
+    { "id": "theme", "type": "database", "label": "themes/acme", "sublabel": "extends → base", "pos": [540, 96], "size": [200, 84] },
+    { "id": "layers", "type": "database", "label": "layers", "sublabel": "theme → site", "pos": [20, 320], "size": [200, 84] },
+    { "id": "shell", "type": "frontend", "label": "base", "sublabel": "shell + 5 slots", "pos": [280, 320], "size": [200, 84] },
+    { "id": "output", "type": "cloud", "label": "_site", "sublabel": "HTML · style.css", "pos": [540, 320], "size": [200, 84] }
+  ],
+  "connections": [
+    { "id": "config-resolve", "from": "config", "to": "resolve" },
+    { "id": "resolve-theme", "from": "resolve", "to": "theme" },
+    { "id": "theme-layers", "from": "theme", "to": "layers", "fromSide": "bottom", "toSide": "top", "via": [[640, 240], [120, 240], [120, 320]] },
+    { "id": "layers-shell", "from": "layers", "to": "shell" },
+    { "id": "shell-output", "from": "shell", "to": "output" }
+  ]
+}
