@@ -40,15 +40,13 @@
   --hl-tag: #7ee787;
   --hl-op: #ff7b72;
   --glow: radial-gradient(600px 320px at 50% -10%, rgba(110, 168, 254, 0.16), transparent 70%);
-  --term-sheen: radial-gradient(120% 150% at 100% 0%, rgba(110, 168, 254, 0.3), rgba(110, 168, 254, 0) 62%),
-    radial-gradient(95% 120% at 0% 100%, rgba(152, 132, 255, 0.17), rgba(152, 132, 255, 0) 66%);
-  --term-surface: linear-gradient(155deg, #1f2c49 0%, #141b2a 30%, #0c1017 72%, #090b10 100%);
-  --term-ring: linear-gradient(225deg, rgba(126, 178, 255, 0.95) 0%, rgba(110, 168, 254, 0.22) 34%, rgba(255, 255, 255, 0.07) 58%, rgba(196, 181, 253, 0.62) 100%);
-  --term-beam: rgba(190, 219, 255, 0.85);
-  --term-edge: rgba(255, 255, 255, 0.07);
-  --term-wash: rgba(255, 255, 255, 0.045);
-  --term-bloom: 0 0 92px -12px rgba(110, 168, 254, 0.6), 0 28px 64px -20px rgba(110, 168, 254, 0.45),
-    0 14px 36px -14px rgba(196, 181, 253, 0.26), 0 40px 90px -44px rgba(0, 0, 0, 0.9);
+  --term-sheen: radial-gradient(58% 82% at 100% 0%, rgba(110, 168, 254, 0.32), rgba(110, 168, 254, 0) 74%);
+  --term-surface: linear-gradient(160deg, #131822 0%, #0b0e14 46%, #08090d 100%);
+  --term-ring: linear-gradient(200deg, rgba(138, 184, 255, 0.5) 0%, rgba(255, 255, 255, 0.085) 44%, rgba(255, 255, 255, 0.06) 62%, rgba(146, 152, 168, 0.24) 100%);
+  --term-beam: rgba(190, 219, 255, 0.45);
+  --term-edge: rgba(255, 255, 255, 0.06);
+  --term-divider: rgba(0, 0, 0, 0.35);
+  --term-bloom: 0 18px 40px -28px rgba(0, 0, 0, 0.95), 0 0 44px -16px rgba(110, 168, 254, 0.4);
 }
 
 :root[data-theme="light"] {
@@ -78,15 +76,13 @@
   --hl-tag: #116329;
   --hl-op: #cf222e;
   --glow: radial-gradient(600px 320px at 50% -10%, rgba(31, 111, 235, 0.08), transparent 70%);
-  --term-sheen: radial-gradient(120% 150% at 100% 0%, rgba(31, 111, 235, 0.13), rgba(31, 111, 235, 0) 62%),
-    radial-gradient(95% 120% at 0% 100%, rgba(130, 80, 223, 0.1), rgba(130, 80, 223, 0) 66%);
-  --term-surface: linear-gradient(155deg, #ffffff 0%, #f7f9fd 38%, #eceff7 100%);
-  --term-ring: linear-gradient(225deg, rgba(31, 111, 235, 0.55) 0%, rgba(31, 111, 235, 0.12) 34%, rgba(17, 17, 19, 0.09) 60%, rgba(130, 80, 223, 0.34) 100%);
-  --term-beam: rgba(31, 111, 235, 0.4);
+  --term-sheen: radial-gradient(86% 120% at 92% 0%, rgba(31, 111, 235, 0.085), rgba(31, 111, 235, 0) 66%);
+  --term-surface: linear-gradient(158deg, #ffffff 0%, #fbfcfe 38%, #f3f5fa 78%, #eff2f8 100%);
+  --term-ring: linear-gradient(200deg, rgba(31, 111, 235, 0.44) 0%, rgba(17, 17, 19, 0.1) 44%, rgba(17, 17, 19, 0.12) 62%, rgba(31, 111, 235, 0.2) 100%);
+  --term-beam: rgba(31, 111, 235, 0.26);
   --term-edge: rgba(255, 255, 255, 0.9);
-  --term-wash: rgba(255, 255, 255, 0.65);
-  --term-bloom: 0 24px 52px -30px rgba(31, 111, 235, 0.3), 0 12px 34px -20px rgba(130, 80, 223, 0.16),
-    0 30px 80px -46px rgba(17, 17, 19, 0.22);
+  --term-divider: rgba(17, 17, 19, 0.08);
+  --term-bloom: 0 16px 34px -24px rgba(17, 17, 19, 0.3), 0 0 22px -12px rgba(31, 111, 235, 0.18);
 }
 
 *,
@@ -472,9 +468,10 @@ svg {
   color: var(--text);
 }
 
-/* The hero screenshot is the one place allowed a gradient: a lit surface that
-   falls off to near-black, a hairline ring that goes blue to violet, and a
-   bloom underneath so the panel sits above the page instead of on it. */
+/* The hero screenshot is the one place allowed a gradient. One light source,
+   at the top right: the surface falls off to near black towards the bottom
+   left, the 1px ring is brightest where the light is, and the bloom is a rim
+   rather than a halo — a wide one turns the panel into a blurry rectangle. */
 .terminal {
   position: relative;
   border: 1px solid transparent;
@@ -501,8 +498,7 @@ svg {
   align-items: center;
   gap: 6px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--code-border);
-  background: linear-gradient(180deg, var(--term-wash), transparent);
+  border-bottom: 1px solid var(--term-divider);
 }
 
 .terminal-bar span {
@@ -543,6 +539,11 @@ svg {
 
 .terminal .ok {
   color: #3fb950;
+}
+
+/* Success green at #3fb950 is unreadable on the light panel. */
+:root[data-theme="light"] .terminal .ok {
+  color: #116329;
 }
 
 .terminal .dim {
