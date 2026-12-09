@@ -113,6 +113,21 @@ publishes under the same name wins — `static/robots.txt` is served as written
 and the `robots` generator is skipped. And without `site.url`, `sitemap`, `rss`
 and `jsonfeed` are skipped, because they are built from absolute links.
 
+### Upgrading from 0.1
+
+0.1 sites selected generators with a list. `plugins: [sitemap, robots]` still
+builds and still means exactly the names it lists, but `fus build` and
+`fus check` now print a deprecation warning. The switch block overrides the
+defaults rather than enumerating them, so the same set is written by turning
+off what the list left out:
+
+```yaml
+generate:
+  rss: false
+  jsonfeed: false
+  minify: false
+```
+
 ## Taxonomies
 
 `taxonomies` names the front-matter fields that behave as tags. For each name,

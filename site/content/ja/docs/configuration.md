@@ -111,6 +111,20 @@ generate:
 スキップされます。そして `site.url` がない場合、`sitemap`、`rss`、`jsonfeed` は絶対リンクに
 依存するためスキップされます。
 
+### 0.1 からの移行
+
+0.1 のサイトはリストで生成器を選んでいました。`plugins: [sitemap, robots]` は今もビルドでき、
+意味も「列挙した名前だけ」のままですが、`fus build` と `fus check` の両方が非推奨の警告を
+出します。スイッチのブロックは既定の集合を上書きするもので、列挙ではありません。同じ集合は、
+リストになかったものを off にして書きます。
+
+```yaml
+generate:
+  rss: false
+  jsonfeed: false
+  minify: false
+```
+
 ## タクソノミー
 
 `taxonomies` はタグとして扱う front matter のフィールドを指定します。`fus build` は
