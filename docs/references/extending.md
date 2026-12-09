@@ -176,10 +176,10 @@ build.
 
 ## Limits
 
-- Liquid 0.2.0 has no native custom-filter hook. Site filters are applied by
-  rewriting the template into placeholders before rendering; `{% raw %}` blocks
-  are left untouched. Very large Liquid templates pay one extra compile per
-  filtered expression.
+- The bundled Liquid engine (`moonbit-community/liquid`) has no native
+  custom-filter hook. Site filters are applied by rewriting the template into
+  placeholders before rendering; `{% raw %}` blocks are left untouched. Very
+  large Liquid templates pay one extra compile per filtered expression.
 - A generator is a switch under `generate` and a branch in
   `src/build/generate.mbt`. The set is closed: there is no extension API and no
   code is loaded at build time.

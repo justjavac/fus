@@ -102,6 +102,19 @@ generate:
 
 有兩種情況不會寫出檔案，而且都會提示：站台自己已經發布同名檔案——`static/robots.txt` 會原樣輸出，`robots` 產生器被略過；以及缺少 `site.url` 時，`sitemap`、`rss`、`jsonfeed` 會被略過，因為它們依賴絕對連結。
 
+### 從 0.1 升級
+
+0.1 的站台用列表挑選產生器。`plugins: [sitemap, robots]` 仍能建置，語意仍是「恰好這些名稱」，
+但 `fus build` 與 `fus check` 現在都會提示已棄用。開關區塊是對預設集合的覆寫，不是列舉，
+所以同樣的集合要寫成關掉列表裡沒有的那些：
+
+```yaml
+generate:
+  rss: false
+  jsonfeed: false
+  minify: false
+```
+
 ## 分類法
 
 `taxonomies` 指定哪些 front matter 欄位當作標籤使用。`fus build` 會為每個名稱，
