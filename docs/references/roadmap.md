@@ -6,7 +6,7 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
-## Recently done (unreleased)
+## Recently done (0.2.0)
 
 - **Generators are switches, not a plugin list.** `plugins: [sitemap, robots]`
   became `generate: { sitemap: true, robots: true }`: one key per built-in

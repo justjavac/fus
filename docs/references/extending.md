@@ -136,7 +136,7 @@ blocks. The function receives the attributes and the body, and returns HTML:
 let env = @fus.TemplateEnv::new()
 
 @fus.register_shortcode(env, "version", fn(_attrs, _body) {
-  @fus.safe_html("<span class=\"version\">0.1.11</span>")
+  @fus.safe_html("<span class=\"version\">0.2.0</span>")
 })
 ```
 
