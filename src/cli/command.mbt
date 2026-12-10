@@ -19,15 +19,24 @@ pub(all) enum CleanScope {
 /// `dispatch` turns one of these into an `Outcome`, which is all `main` needs.
 pub enum Command {
   Help(String?)
-  Version
-  /// Directory and whether an existing site may be replaced.
-  Init(String, Bool)
-  ThemeEject(@build.BuildOptions, String)
-  Clean(@build.BuildOptions, CleanScope)
+  /// Whether to emit a JSON object instead of the version line.
+  Version(Bool)
+  /// Directory, whether an existing site may be replaced, and JSON output.
+  Init(String, Bool, Bool)
+  /// Insert or refresh the managed agent block in a site's AGENTS.md.
+  AgentInit(@build.BuildOptions, Bool)
+  ThemeEject(@build.BuildOptions, String, Bool)
+  Clean(@build.BuildOptions, CleanScope, Bool)
   Serve(@build.BuildOptions, Int32)
   Run(@build.BuildOptions, Int32)
-  Check(@build.BuildOptions)
-  Build(@build.BuildOptions)
+  Check(@build.BuildOptions, Bool)
+  Build(@build.BuildOptions, Bool)
+  /// Optional `--explain` source path, and JSON output.
+  Pages(@build.BuildOptions, String?, Bool)
+  /// Optional snapshot file, and JSON output.
+  Snapshot(@build.BuildOptions, String?, Bool)
+  /// Optional baseline snapshot file, and JSON output.
+  Diff(@build.BuildOptions, String?, Bool)
   Unknown(String)
   /// A command whose options were invalid; `dispatch` prints the reason.
   Invalid(String)
@@ -54,7 +63,7 @@ pub fn help(topic~ : String? = None) -> Unit {
     Some(name) => println(command_help(name))
     None =>
       println(
-        "fus - a fast static site generator for MoonBit\n\nUsage:\n  fus <command> [options]\n\nCommands:\n  build            Build the site into the output directory (default)\n  run              Build, then serve and watch the site\n  serve            Serve the site, rebuilding on change\n  check            Validate config, layouts, includes and permalinks\n  init [DIR]       Create a new site skeleton\n  theme eject      Write the built-in theme as editable files\n  clean            Remove the output and cache directories\n  help [COMMAND]   Show this help, or the usage of one command\n  version          Print the version\n\nOptions:\n  --root DIR       Site root (default: current directory)\n  --dest DIR       Output directory override\n  --config FILE    Configuration file override\n  --port N         HTTP port for run/serve (default: 8000)\n  --force          Ignore the incremental cache\n  --drafts         Include pages marked as drafts\n  -q, --quiet      Suppress the build summary\n  -v, --version    Print version\n  -h, --help       Show this help\n\nFormats:\n  config           fus.config.yaml | .yml | .json | .toml | .ini\n  pages            .md .markdown .html .htm .jinja .j2 .liquid\n  templates        .jinja / .j2 use Jinja, .liquid uses Liquid\n  data             _data/*.yaml .yml .json .toml .ini .md\n\nRun `fus help <command>` for the options of one command.\n",
+        "fus - a fast static site generator for MoonBit\n\nUsage:\n  fus <command> [options]\n\nFor agents (no server needed):\n  fus check --root . --json       machine-readable findings; exit 1 on errors\n  fus build --root . --json       build stats; a second run reports cached pages\n  fus pages --root . --json       scanned pages, URLs and skip reasons\n  fus snapshot --root . base.json && fus diff --root . base.json\n  fus agent-init --root .         add/refresh the managed AGENTS.md block\nDo not start serve/run to inspect a build. Never edit _site/ or .fus-cache/.\n\nCommands:\n  build            Build the site into the output directory (default)\n  run              Build, then serve and watch the site\n  serve            Serve the site, rebuilding on change\n  check            Validate config, layouts, includes and permalinks\n  pages            List scanned pages, their URLs and why a page is skipped\n  snapshot         Hash the generated files for later comparison\n  diff             Compare the current output against a saved snapshot\n  init [DIR]       Create a new site skeleton\n  agent-init       Insert or refresh the managed agent block in AGENTS.md\n  theme eject      Write the built-in theme as editable files\n  clean            Remove the output and cache directories\n  help [COMMAND]   Show this help, or the usage of one command\n  version          Print the version\n\nOptions:\n  --root DIR       Site root (default: current directory)\n  --dest DIR       Output directory override\n  --config FILE    Configuration file override\n  --port N         HTTP port for run/serve (default: 8000)\n  --explain PATH   Explain why one source path was included or skipped (pages)\n  --json           Structured, single-line JSON output on stdout\n  --force          Ignore the incremental cache\n  --drafts         Include pages marked as drafts\n  -q, --quiet      Suppress the build summary\n  -v, --version    Print version\n  -h, --help       Show this help\n\nFormats:\n  config           fus.config.yaml | .yml | .json | .toml | .ini\n  pages            .md .markdown .html .htm .jinja .j2 .liquid\n  templates        .jinja / .j2 use Jinja, .liquid uses Liquid\n  data             _data/*.yaml .yml .json .toml .ini .md\n\nRun `fus help <command>` for the options of one command.\n",
       )
   }
 }
@@ -65,17 +74,25 @@ pub fn help(topic~ : String? = None) -> Unit {
 fn command_help(name : String) -> String {
   match name {
     "build" =>
-      "fus build [--root DIR] [--dest DIR] [--config FILE] [--force] [--drafts] [-q]\n\nScans content, renders pages, copies assets and writes only changed files.\nA configuration file at the root is required; `fus init` writes one.\nThis is the default command when none is given."
+      "fus build [--root DIR] [--dest DIR] [--config FILE] [--force] [--drafts] [-q] [--json]\n\nScans content, renders pages, copies assets and writes only changed files.\nWith --json, prints one object with pages, generated, assets, writes, cached,\nelapsed_ms and warnings; warnings keep their place in the array. The exit\nstatus stays 0 even when warnings were found. This is the default command."
     "run" =>
       "fus run [--root DIR] [--port N] [--force] [--drafts] [-q]\n\nBuilds once, then serves the output and rebuilds whenever a file under the\nsite root changes."
     "serve" =>
       "fus serve [--root DIR] [--port N] [--force] [--drafts]\n\nSame pipeline as `run`; kept for scripts that name the server explicitly."
     "check" =>
-      "fus check [--root DIR] [--config FILE] [--drafts]\n\nValidates the site without writing output: configuration syntax, missing\ncontent/layout directories, unclosed front matter, missing layouts, layout\ncycles, missing includes, duplicate permalinks, unknown generators and drafts.\nExits with status 1 when an error is found."
+      "fus check [--root DIR] [--config FILE] [--drafts] [--json]\n\nValidates the site without writing output: configuration syntax, missing\ncontent/layout directories, unclosed front matter, missing layouts, layout\ncycles, missing includes, duplicate permalinks, unknown generators and drafts.\nWith --json, prints { ok, errors, warnings, pages, assets, issues } with one\n{ level, message } object per finding. Exits 1 when errors were found."
+    "pages" =>
+      "fus pages [--root DIR] [--config FILE] [--drafts] [--json] [--explain PATH]\n\nLists every file under srcDir as Fus sees it: source path, output path, URL,\nlanguage, collection, skip flag and the first reason a page was skipped. With\n--explain PATH, returns only that path with every matching reason plus the\nconfigured srcDir, page extensions and ignore prefixes."
+    "snapshot" =>
+      "fus snapshot [--root DIR] [--config FILE] [FILE] [--json]\n\nHashes every generated file and records title, canonical, hreflang, JSON-LD\npresence and template errors for HTML pages. With FILE (relative to the current\ndirectory), writes a snapshot; otherwise prints it. Exit 0 means it worked."
+    "diff" =>
+      "fus diff [--root DIR] [--config FILE] [BASELINE] [--json]\n\nCompares the current output with a snapshot file in the current directory\n(default .fus-snapshot.json) and reports added, removed and changed paths with\ntheir hashes. Exits 1 when anything differs, 0 when output is identical."
+    "agent-init" =>
+      "fus agent-init [--root DIR] [--json]\n\nInserts a managed Fus block into a site's AGENTS.md, or refreshes it in place.\nUser-written text outside the BEGIN/END markers is never changed."
     "init" =>
-      "fus init [DIR] [--force]\n\nCreates a complete example site at DIR (default `.'): configuration, one layout\nslot that adds to the built-in theme, an include, a data file and Markdown pages\nwith pagination. An existing site is kept unless --force is passed; with --force,\nfiles are only rewritten when their content differs."
+      "fus init [DIR] [--force] [--json]\n\nCreates a complete example site at DIR (default `.'): configuration, one layout\nslot that adds to the built-in theme, an include, a data file, AGENTS.md and\nMarkdown pages with pagination. An existing site is kept unless --force is\npassed; with --force, files are only rewritten when their content differs."
     "clean" =>
-      "fus clean [--root DIR] [--dest DIR] [--config FILE] [--cache] [--output]\n\nRemoves the generated output and the incremental cache. `--output` keeps the\ncache, `--cache` keeps the output. Content sources are never touched; a dest\nthat resolves to the site root or a source directory is refused."
+      "fus clean [--root DIR] [--dest DIR] [--config FILE] [--cache] [--output] [--json]\n\nRemoves the generated output and the incremental cache. `--output` keeps the\ncache, `--cache` keeps the output. Content sources are never touched; a dest\nthat resolves to the site root or a source directory is refused."
     "theme" =>
       "fus theme eject [DIR] [--root DIR] [--force]\n\nWrites the built-in theme as files under DIR (default `themes/fus`): the shell,\nthe article layout, the head slot, the header/menu/footer/pagination includes\nand the stylesheet. This is a copy, not a link: Fus keeps improving the compiled\ntheme, and the ejected files do not change with it. After an upgrade, eject into\nan empty directory and diff. An existing non-empty DIR is kept unless --force."
     "help" =>
@@ -111,7 +128,11 @@ pub struct OptionsResult {
 ///|
 /// Whether a token is one of the global options that takes a value.
 fn takes_value(arg : StringView) -> Bool {
-  arg == "--root" || arg == "--dest" || arg == "--config" || arg == "--port"
+  arg == "--root" ||
+  arg == "--dest" ||
+  arg == "--config" ||
+  arg == "--port" ||
+  arg == "--explain"
 }
 
 ///|
@@ -121,6 +142,7 @@ fn is_option(arg : StringView) -> Bool {
   takes_value(arg) ||
   arg == "--force" ||
   arg == "--drafts" ||
+  arg == "--json" ||
   arg == "-q" ||
   arg == "--quiet" ||
   arg == "--output" ||
@@ -192,6 +214,7 @@ pub fn parse_options_result(
       match name {
         "--force" => force = true
         "--drafts" => drafts = true
+        "--json" => ()
         "-q" | "--quiet" => quiet = true
         "--output" | "--cache" | "--all" => ()
         _ =>
@@ -262,9 +285,52 @@ fn tail_args(args : Array[String], from : Int32) -> Array[String] {
 }
 
 ///|
+/// Whether a command asked for machine-readable output. `--json` is accepted
+/// by every build-like command so an agent never has to parse prose.
+fn json_output(args : Array[String]) -> Bool {
+  for arg in args {
+    if arg == "--json" {
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// Read a value option from raw arguments, accepting both `--name value` and
+/// `--name=value`. Used for options that belong to one command only.
+fn value_option(args : Array[String], name : String) -> String? {
+  let prefix = "\{name}="
+  for i = 0; i < args.length(); i = i + 1 {
+    let arg = args[i]
+    if arg == name && i + 1 < args.length() {
+      return Some(args[i + 1])
+    }
+    if arg.has_prefix(prefix) {
+      let value = @core.slice(arg, prefix.length(), arg.length())
+      if value != "" {
+        return Some(value)
+      }
+    }
+  }
+  None
+}
+
+///|
 /// Turn a nonempty list of parse errors into the single line `dispatch` prints.
 fn invalid(errors : Array[String]) -> Command {
   Invalid(errors.join("; "))
+}
+
+///|
+/// Print one configuration or command failure in the shape the caller asked
+/// for. Human output keeps the existing `error: ` prefix.
+fn fail_with(command : StringView, message : StringView, json : Bool) -> Unit {
+  if json {
+    emit_json(error_json(command, message))
+  } else {
+    println("error: \{message}")
+  }
 }
 
 ///|
@@ -285,12 +351,10 @@ pub fn parse_command(args : Array[String]) -> Command {
   match command {
     "-h" | "--help" | "help" =>
       Help(if args.length() > 2 { Some(args[2]) } else { None })
-    "-v" | "--version" | "version" => Version
+    "-v" | "--version" | "version" => Version(json_output(args))
     "init" | "new" => {
-      let parsed = parse_options_result(
-        tail_args(args, 2),
-        @build.default_options(),
-      )
+      let tail = tail_args(args, 2)
+      let parsed = parse_options_result(tail, @build.default_options())
       if !parsed.errors.is_empty() {
         invalid(parsed.errors)
       } else {
@@ -299,28 +363,56 @@ pub fn parse_command(args : Array[String]) -> Command {
         } else {
           parsed.options.root
         }
-        Init(dir, parsed.options.force)
+        Init(dir, parsed.options.force, json_output(tail))
       }
     }
-    "clean" => {
-      let parsed = parse_options_result(
-        tail_args(args, 2),
-        @build.default_options(),
-      )
+    "agent-init" => {
+      let tail = tail_args(args, 2)
+      let parsed = parse_options_result(tail, @build.default_options())
       if !parsed.errors.is_empty() {
         invalid(parsed.errors)
       } else {
-        Clean(parsed.options, parse_clean_scope(args))
+        AgentInit(parsed.options, json_output(tail))
+      }
+    }
+    "pages" | "snapshot" | "diff" => {
+      let tail = tail_args(args, 2)
+      let parsed = parse_options_result(tail, @build.default_options())
+      if !parsed.errors.is_empty() {
+        invalid(parsed.errors)
+      } else {
+        let file = if parsed.positionals.length() > 0 {
+          Some(parsed.positionals[0])
+        } else {
+          None
+        }
+        match command {
+          "pages" =>
+            Pages(
+              parsed.options,
+              value_option(tail, "--explain"),
+              json_output(tail),
+            )
+          "snapshot" => Snapshot(parsed.options, file, json_output(tail))
+          _ => Diff(parsed.options, file, json_output(tail))
+        }
+      }
+    }
+    "clean" => {
+      let tail = tail_args(args, 2)
+      let parsed = parse_options_result(tail, @build.default_options())
+      if !parsed.errors.is_empty() {
+        invalid(parsed.errors)
+      } else {
+        Clean(parsed.options, parse_clean_scope(args), json_output(tail))
       }
     }
     "theme" =>
       if args.length() < 3 {
         Unknown("theme")
       } else if args[2] == "eject" {
-        let parsed = parse_options_result(
-          tail_args(args, 3),
-          @build.default_options(),
-        )
+        let tail = tail_args(args, 3)
+        let parsed = parse_options_result(tail, @build.default_options())
         if !parsed.errors.is_empty() {
           invalid(parsed.errors)
         } else {
@@ -329,24 +421,23 @@ pub fn parse_command(args : Array[String]) -> Command {
           } else {
             "themes/fus"
           }
-          ThemeEject(parsed.options, dir)
+          ThemeEject(parsed.options, dir, json_output(tail))
         }
       } else {
         Unknown("theme \{args[2]}")
       }
     "serve" | "run" | "check" | "build" => {
-      let parsed = parse_options_result(
-        tail_args(args, 2),
-        @build.default_options(),
-      )
+      let tail = tail_args(args, 2)
+      let parsed = parse_options_result(tail, @build.default_options())
       if !parsed.errors.is_empty() {
         invalid(parsed.errors)
       } else {
+        let json = json_output(tail)
         match command {
           "serve" => Serve(parsed.options, parsed.port)
           "run" => Run(parsed.options, parsed.port)
-          "check" => Check(parsed.options)
-          _ => Build(parsed.options)
+          "check" => Check(parsed.options, json)
+          _ => Build(parsed.options, json)
         }
       }
     }
@@ -365,26 +456,80 @@ pub async fn dispatch(args : Array[String]) -> Outcome {
       help(topic~)
       Done
     }
-    Version => {
-      print_version()
+    Version(json) => {
+      if json {
+        emit_json(
+          @core.jobj([
+            ("command", @core.jstr("version")),
+            ("version", @core.jstr(@core.version)),
+          ]),
+        )
+      } else {
+        print_version()
+      }
       Done
     }
-    Init(root, force) =>
-      if init_site_with_force(root, force) {
+    Init(root, force, json) =>
+      if init_site_with_force(root, force, json~) {
         Done
       } else {
         Fail
       }
-    ThemeEject(opts, dir) => if eject_theme(opts, dir) { Done } else { Fail }
-    Clean(opts, scope) => if clean_site(opts, scope) { Done } else { Fail }
-    Build(opts) =>
-      if require_config(opts) {
-        build_command(opts)
+    AgentInit(opts, json) =>
+      if agent_init_command(opts, json) {
         Done
       } else {
         Fail
       }
-    Check(opts) => if check_command(opts) { Done } else { Fail }
+    ThemeEject(opts, dir, json) =>
+      if eject_theme(opts, dir, json~) {
+        Done
+      } else {
+        Fail
+      }
+    Clean(opts, scope, json) =>
+      if clean_site(opts, scope, json~) {
+        Done
+      } else {
+        Fail
+      }
+    Build(opts, json) =>
+      match config_error(opts) {
+        Some(message) => {
+          fail_with("build", message, json)
+          Fail
+        }
+        None => {
+          build_command(opts, json~)
+          Done
+        }
+      }
+    Check(opts, json) =>
+      match config_error(opts) {
+        Some(message) => {
+          fail_with("check", message, json)
+          Fail
+        }
+        None => if check_command(opts, json~) { Done } else { Fail }
+      }
+    Pages(opts, explain, json) =>
+      if pages_command(opts, explain, json) {
+        Done
+      } else {
+        Fail
+      }
+    Snapshot(opts, file, json) =>
+      if snapshot_command(opts, file, json) {
+        Done
+      } else {
+        Fail
+      }
+    Diff(opts, baseline, json) =>
+      if diff_command(opts, baseline, json) {
+        Done
+      } else {
+        Fail
+      }
     Serve(opts, port) =>
       if require_config(opts) {
         Serve("serve", opts, port)
@@ -416,15 +561,44 @@ pub async fn dispatch(args : Array[String]) -> Outcome {
 ///
 /// Returns false without writing anything when the guard fires. Embedders that
 /// own their own target directory can call `init_site` directly.
-pub async fn init_site_with_force(root : String, force : Bool) -> Bool {
-  if !force && existing_site(root) {
-    println(
-      "Refusing to replace \{root}: it already looks like a Fus site. Pass --force to overwrite, or choose an empty directory.",
-    )
-    return false
+pub async fn init_site_with_force(
+  root : String,
+  force : Bool,
+  json~ : Bool = false,
+) -> Bool {
+  let (ok, message, written) = init_scaffold(root, force)
+  if json {
+    if ok {
+      emit_json(
+        @core.jobj([
+          ("command", @core.jstr("init")),
+          ("ok", @core.jbool(true)),
+          ("root", @core.jstr(root)),
+          ("written", @core.jnum(written.to_double())),
+        ]),
+      )
+    } else {
+      emit_json(error_json("init", message))
+    }
+  } else {
+    println(message)
   }
-  init_site(root)
-  true
+  ok
+}
+
+///|
+/// The shared implementation behind `init` and `init_site`: guard, write, and
+/// report the number of files whose content actually changed.
+async fn init_scaffold(root : String, force : Bool) -> (Bool, String, Int32) {
+  if !force && existing_site(root) {
+    return (
+      false,
+      "Refusing to replace \{root}: it already looks like a Fus site. Pass --force to overwrite, or choose an empty directory.",
+      0,
+    )
+  }
+  let written = write_scaffold(root)
+  (true, "Created a sample site at \{root}", written)
 }
 
 // Whether `root` already holds a config or a file the scaffold writes. A bare
@@ -434,9 +608,9 @@ pub async fn init_site_with_force(root : String, force : Bool) -> Bool {
 async fn existing_site(root : String) -> Bool {
   let names = [
     "fus.config.yaml", "fus.config.yml", "fus.config.json", "fus.config.toml", "fus.config.ini",
-    "_layouts/head.jinja", "_includes/hello.jinja", "_data/site.yaml", "content/index.md",
-    "content/blog/hello-fus.md", "content/blog/second-post.md", "content/blog/third-post.md",
-    "content/blog/index.md",
+    "AGENTS.md", "_layouts/head.jinja", "_includes/hello.jinja", "_data/site.yaml",
+    "content/index.md", "content/blog/hello-fus.md", "content/blog/second-post.md",
+    "content/blog/third-post.md", "content/blog/index.md",
   ]
   for name in names {
     if @fs.exists(@core.join_path(root, name)) {
@@ -451,54 +625,50 @@ async fn existing_site(root : String) -> Bool {
 /// differs. This is idempotent and does not guard an existing site; the CLI
 /// calls `init_site_with_force` for that.
 pub async fn init_site(root : String) -> Unit {
-  @core.ensure_dir(root) |> ignore
-  @core.ensure_dir("\{root}/_layouts") |> ignore
-  @core.ensure_dir("\{root}/_includes") |> ignore
-  @core.ensure_dir("\{root}/_data") |> ignore
-  @core.ensure_dir("\{root}/content") |> ignore
-  @core.write_if_changed(
-    "\{root}/fus.config.yaml",
-    "# Every key here is documented at https://fus.justjavac.com/docs/configuration/\nsite:\n  title: My Fus Site\n  description: Built with MoonBit\n  url: http://localhost:8000\n\n# Convention over configuration: pages in content/, layouts in _layouts/,\n# includes in _includes/, data in _data/, assets in static/, and the built-in\n# `fus` theme. Add a key only to point somewhere else.\n#\n# The built-in generators — sitemap, rss, jsonfeed, robots, llms — run by\n# default. `search` and `minify` are off; switch any of them in `generate`:\n#\n# generate:\n#   search: true\n",
-  )
-  |> ignore
-  @core.write_if_changed(
-    "\{root}/_layouts/head.jinja",
-    "{# Extra <head> tags. The built-in theme already wrote canonical, Open Graph,\n   Twitter and JSON-LD; this slot comes after them. #}\n{% if data.site.author %}<meta name=\"author\" content=\"{{ data.site.author }}\">\n{% endif %}\n",
-  )
-  |> ignore
-  @core.write_if_changed(
-    "\{root}/_includes/hello.jinja",
-    "<span>Hello from an include: {{ site.title }}</span>\n",
-  )
-  |> ignore
-  @core.write_if_changed("\{root}/_data/site.yaml", "author: Fus User\n")
-  |> ignore
-  @core.write_if_changed(
-    "\{root}/content/index.md",
-    "---\ntitle: Home\nlayout: base\n---\n# Welcome to Fus\n\nThis page was generated by **Fus**, the MoonBit static site generator.\n\n{% include \"hello\" %}\n\n- Fast native builds\n- Incremental caching\n- Markdown, Jinja templates, data and generators\n",
-  )
-  |> ignore
-  @core.write_if_changed(
-    "\{root}/content/blog/hello-fus.md",
-    "---\ntitle: Hello Fus\nlayout: post\ndate: 2026-12-01\ntags: [moonbit, static-site]\ndescription: A first post built with Fus.\n---\nFus renders Markdown into HTML and applies your layouts automatically.\n\n```moonbit\nfn main {\n  println(\"hello\")\n}\n```\n",
-  )
-  |> ignore
-  @core.write_if_changed(
-    "\{root}/content/blog/second-post.md",
-    "---\ntitle: Second Post\nlayout: post\ndate: 2026-11-20\ntags: [moonbit]\ndescription: Another post.\n---\nCollections, tags and pagination are derived from front matter.\n",
-  )
-  |> ignore
-  @core.write_if_changed(
-    "\{root}/content/blog/third-post.md",
-    "---\ntitle: Third Post\nlayout: post\ndate: 2026-11-10\ntags: [static-site]\n---\nCollections and pagination are derived from front matter.\n",
-  )
-  |> ignore
-  @core.write_if_changed(
-    "\{root}/content/blog/index.md",
-    "---\ntitle: Archive\nlayout: base\npaginate: 2\ncollectionSrc: blog\n---\n# Archive\n\n{% for post in pagination.pages %}\n- [{{ post.title }}]({{ page.root }}{{ post.url }}) — {{ post.date }}\n{% endfor %}\n\nThe theme draws the prev/next links for a paginated page.\n",
-  )
-  |> ignore
+  write_scaffold(root) |> ignore
   println("Created a sample site at \{root}")
+}
+
+///|
+/// The files a new site owns. Keeping them in one table means the scaffold,
+/// `examples/fresh` and the JSON `init` report cannot drift apart.
+async fn write_scaffold(root : String) -> Int32 {
+  @core.ensure_dir(root) |> ignore
+  let files = [
+    (
+      "fus.config.yaml", "# Every key here is documented at https://fus.justjavac.com/docs/configuration/\nsite:\n  title: My Fus Site\n  description: Built with MoonBit\n  url: http://localhost:8000\n\n# Convention over configuration: pages in content/, layouts in _layouts/,\n# includes in _includes/, data in _data/, assets in static/, and the built-in\n# `fus` theme. Add a key only to point somewhere else.\n#\n# The built-in generators — sitemap, rss, jsonfeed, robots, llms — run by\n# default. `search` and `minify` are off; switch any of them in `generate`:\n#\n# generate:\n#   search: true\n",
+    ),
+    ("AGENTS.md", agents_block()),
+    (
+      "_layouts/head.jinja", "{# Extra <head> tags. The built-in theme already wrote canonical, Open Graph,\n   Twitter and JSON-LD; this slot comes after them. #}\n{% if data.site.author %}<meta name=\"author\" content=\"{{ data.site.author }}\">\n{% endif %}\n",
+    ),
+    (
+      "_includes/hello.jinja", "<span>Hello from an include: {{ site.title }}</span>\n",
+    ),
+    ("_data/site.yaml", "author: Fus User\n"),
+    (
+      "content/index.md", "---\ntitle: Home\nlayout: base\n---\n# Welcome to Fus\n\nThis page was generated by **Fus**, the MoonBit static site generator.\n\n{% include \"hello\" %}\n\n- Fast native builds\n- Incremental caching\n- Markdown, Jinja templates, data and generators\n",
+    ),
+    (
+      "content/blog/hello-fus.md", "---\ntitle: Hello Fus\nlayout: post\ndate: 2026-12-01\ntags: [moonbit, static-site]\ndescription: A first post built with Fus.\n---\nFus renders Markdown into HTML and applies your layouts automatically.\n\n```moonbit\nfn main {\n  println(\"hello\")\n}\n```\n",
+    ),
+    (
+      "content/blog/second-post.md", "---\ntitle: Second Post\nlayout: post\ndate: 2026-11-20\ntags: [moonbit]\ndescription: Another post.\n---\nCollections, tags and pagination are derived from front matter.\n",
+    ),
+    (
+      "content/blog/third-post.md", "---\ntitle: Third Post\nlayout: post\ndate: 2026-11-10\ntags: [static-site]\n---\nCollections and pagination are derived from front matter.\n",
+    ),
+    (
+      "content/blog/index.md", "---\ntitle: Archive\nlayout: base\npaginate: 2\ncollectionSrc: blog\n---\n# Archive\n\n{% for post in pagination.pages %}\n- [{{ post.title }}]({{ page.root }}{{ post.url }}) — {{ post.date }}\n{% endfor %}\n\nThe theme draws the prev/next links for a paginated page.\n",
+    ),
+  ]
+  let mut written = 0
+  for (path, content) in files {
+    if @core.write_if_changed(@core.join_path(root, path), content) {
+      written += 1
+    }
+  }
+  written
 }
 
 ///|
@@ -507,14 +677,25 @@ pub async fn init_site(root : String) -> Unit {
 /// The copy is never merged into an existing one: a site may have edited these
 /// files, and silently replacing them would lose that work. `--force` is for a
 /// directory the caller is happy to recreate.
-pub async fn eject_theme(opts : @build.BuildOptions, dir : String) -> Bool {
-  let target = @core.join_path(opts.root, dir)
+pub async fn eject_theme(
+  opts : @build.BuildOptions,
+  dir : String,
+  json~ : Bool = false,
+) -> Bool {
+  let target = if @core.is_absolute(dir) {
+    @core.normalize_slashes(dir)
+  } else {
+    @core.join_path(opts.root, dir)
+  }
   let files = @theme.ejected()
   let existing = @core.collect_files(target, fn(_) { false })
   if !existing.is_empty() && !opts.force {
-    println(
-      "Refusing to replace \{dir}: it already has \{existing.length()} file(s). Pass --force to overwrite, or eject into an empty directory.",
-    )
+    let message = "Refusing to replace \{dir}: it already has \{existing.length()} file(s). Pass --force to overwrite, or eject into an empty directory."
+    if json {
+      emit_json(error_json("theme eject", message))
+    } else {
+      println(message)
+    }
     return false
   }
   let mut written = 0
@@ -525,7 +706,19 @@ pub async fn eject_theme(opts : @build.BuildOptions, dir : String) -> Bool {
       written += 1
     }
   }
-  println("Ejected \{files.length()} files to \{dir} (\{written} written)")
+  if json {
+    emit_json(
+      @core.jobj([
+        ("command", @core.jstr("theme eject")),
+        ("ok", @core.jbool(true)),
+        ("target", @core.jstr(target)),
+        ("files", @core.jnum(files.length().to_double())),
+        ("written", @core.jnum(written.to_double())),
+      ]),
+    )
+  } else {
+    println("Ejected \{files.length()} files to \{dir} (\{written} written)")
+  }
   true
 }
 
@@ -539,6 +732,7 @@ pub async fn eject_theme(opts : @build.BuildOptions, dir : String) -> Bool {
 pub async fn clean_site(
   options : @build.BuildOptions,
   scope : CleanScope,
+  json~ : Bool = false,
 ) -> Bool {
   let cfg = @config.load_config(
     options.root,
@@ -550,9 +744,12 @@ pub async fn clean_site(
   let cache = cfg.cache_path()
   let config_file = @config.resolve_config_path(options.root, options.config)
   if unsafe_output(cfg, config_file, output) {
-    println(
-      "Refusing to clean \{output}: it resolves to the site root or a source directory. Fix `dest` first.",
-    )
+    let message = "Refusing to clean \{output}: it resolves to the site root or a source directory. Fix `dest` first."
+    if json {
+      emit_json(error_json("clean", message))
+    } else {
+      println(message)
+    }
     return false
   }
   let removed : Array[String] = []
@@ -564,7 +761,23 @@ pub async fn clean_site(
     @fs.remove(cache, recursive=true) |> ignore
     removed.push(cache)
   }
-  if removed.length() == 0 {
+  if json {
+    let scope_name = match scope {
+      OutputOnly => "output"
+      CacheOnly => "cache"
+      OutputAndCache => "all"
+    }
+    emit_json(
+      @core.jobj([
+        ("command", @core.jstr("clean")),
+        ("ok", @core.jbool(true)),
+        ("scope", @core.jstr(scope_name)),
+        ("output", @core.jstr(output)),
+        ("cache", @core.jstr(cache)),
+        ("removed", @core.jarr(removed.map(fn(path) { @core.jstr(path) }))),
+      ]),
+    )
+  } else if removed.length() == 0 {
     println("Nothing to clean")
   } else {
     println("Removed \{removed.join(", ")}")
@@ -652,18 +865,16 @@ fn canonical_path(path : String) -> String? {
 /// and a missing `srcDir` still produced a zero-page build that exited `0` —
 /// both read as success to CI while writing nothing useful. `check` reports the
 /// same conditions through `Config::source_error`.
-async fn require_config(options : @build.BuildOptions) -> Bool {
+async fn config_error(options : @build.BuildOptions) -> String? {
   let path = @config.resolve_config_path(options.root, options.config)
   let text = @core.trim(@core.read_text_or(path, ""))
   if text == "" {
-    println("error: no configuration at \{path}; run `fus init` to create one")
-    return false
+    return Some("no configuration at \{path}; run `fus init` to create one")
   }
   // A config that cannot be parsed used to fall back to the defaults, so a typo
   // quietly changed nothing: the build succeeded against settings nobody wrote.
   if !@formats.parse_ok(text, @formats.format_of_path(path)) {
-    println("error: cannot parse \{path}; check indentation and quoting")
-    return false
+    return Some("cannot parse \{path}; check indentation and quoting")
   }
   let cfg = @config.load_config(
     options.root,
@@ -672,26 +883,57 @@ async fn require_config(options : @build.BuildOptions) -> Bool {
     options.force,
   )
   match cfg.source_error() {
+    Some(message) => Some(message)
+    None => None
+  }
+}
+
+///|
+/// Print a human-readable configuration error, if any. Shared by the commands
+/// that need a usable site before they can run.
+async fn require_config(options : @build.BuildOptions) -> Bool {
+  match config_error(options) {
     Some(message) => {
       println("error: \{message}")
-      return false
+      false
     }
-    None => ()
+    None => true
   }
-  true
 }
 
 ///|
 /// Build a site and print the summary unless quiet mode is requested.
-pub async fn build_command(options : @build.BuildOptions) -> Unit {
+pub async fn build_command(
+  options : @build.BuildOptions,
+  json~ : Bool = false,
+) -> Unit {
   let result = @build.build_site(options)
-  if !options.quiet {
-    println(
-      "Built \{result.pages} pages, \{result.generated} paginated, \{result.assets} assets in \{result.elapsed_ms} ms (\{result.writes} writes, \{result.skipped} cached)",
+  if json {
+    emit_json(
+      @core.jobj([
+        ("command", @core.jstr("build")),
+        ("ok", @core.jbool(true)),
+        ("pages", @core.jnum(result.pages.to_double())),
+        ("generated", @core.jnum(result.generated.to_double())),
+        ("assets", @core.jnum(result.assets.to_double())),
+        ("writes", @core.jnum(result.writes.to_double())),
+        ("cached", @core.jnum(result.skipped.to_double())),
+        ("elapsed_ms", @core.jnum(result.elapsed_ms.to_double())),
+        (
+          "warnings",
+          @core.jarr(result.warnings.map(fn(item) { @core.jstr(item) })),
+        ),
+      ]),
     )
-  }
-  for warning in result.warnings {
-    println("warning: \{warning}")
+  } else {
+    if !options.quiet {
+      println(
+        "Built \{result.pages} pages, \{result.generated} paginated, \{result.assets} assets in \{result.elapsed_ms} ms (\{result.writes} writes, \{result.skipped} cached)",
+      )
+    }
+    for warning in result.warnings {
+      println("warning: \{warning}")
+    }
   }
 }
 
@@ -700,12 +942,38 @@ pub async fn build_command(options : @build.BuildOptions) -> Unit {
 ///
 /// Returns true when no errors were found. Warnings do not fail the check, so
 /// this suits a CI gate while leaving room for non-fatal notes.
-pub async fn check_command(options : @build.BuildOptions) -> Bool {
+pub async fn check_command(
+  options : @build.BuildOptions,
+  json~ : Bool = false,
+) -> Bool {
   let report = @check.check_site(options)
-  for issue in report.issues {
-    println("\{issue.level_name()}: \{issue.message}")
+  if json {
+    let issues : Array[Json] = []
+    for issue in report.issues {
+      issues.push(
+        @core.jobj([
+          ("level", @core.jstr(issue.level_name())),
+          ("message", @core.jstr(issue.message)),
+        ]),
+      )
+    }
+    emit_json(
+      @core.jobj([
+        ("command", @core.jstr("check")),
+        ("ok", @core.jbool(report.is_ok())),
+        ("errors", @core.jnum(report.errors.to_double())),
+        ("warnings", @core.jnum(report.warnings.to_double())),
+        ("pages", @core.jnum(report.pages.to_double())),
+        ("assets", @core.jnum(report.assets.to_double())),
+        ("issues", @core.jarr(issues)),
+      ]),
+    )
+  } else {
+    for issue in report.issues {
+      println("\{issue.level_name()}: \{issue.message}")
+    }
+    let summary = "Checked \{report.pages} pages, \{report.assets} assets: \{report.errors} errors, \{report.warnings} warnings"
+    println(summary)
   }
-  let summary = "Checked \{report.pages} pages, \{report.assets} assets: \{report.errors} errors, \{report.warnings} warnings"
-  println(summary)
   report.is_ok()
 }

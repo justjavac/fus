@@ -5,14 +5,18 @@
 fn command_name(command : @cli.Command) -> String {
   match command {
     @cli.Help(_) => "help"
-    @cli.Version => "version"
-    @cli.Init(_, _) => "init"
-    @cli.ThemeEject(_, _) => "theme eject"
-    @cli.Clean(_, _) => "clean"
+    @cli.Version(_) => "version"
+    @cli.Init(_, _, _) => "init"
+    @cli.AgentInit(_, _) => "agent-init"
+    @cli.ThemeEject(_, _, _) => "theme eject"
+    @cli.Clean(_, _, _) => "clean"
     @cli.Serve(_, _) => "serve"
     @cli.Run(_, _) => "run"
-    @cli.Check(_) => "check"
-    @cli.Build(_) => "build"
+    @cli.Check(_, _) => "check"
+    @cli.Build(_, _) => "build"
+    @cli.Pages(_, _, _) => "pages"
+    @cli.Snapshot(_, _, _) => "snapshot"
+    @cli.Diff(_, _, _) => "diff"
     @cli.Unknown(_) => "unknown"
     @cli.Invalid(_) => "invalid"
   }
@@ -23,7 +27,7 @@ test "cli: no arguments builds the current directory" {
   let command = @cli.parse_command(["fus"])
   inspect(command_name(command), content="build")
   match command {
-    @cli.Build(opts) => {
+    @cli.Build(opts, _) => {
       inspect(opts.root, content=".")
       inspect(opts.drafts, content="false")
       inspect(opts.force, content="false")
@@ -43,7 +47,7 @@ test "cli: init and new are the same command with a default directory" {
     content="init",
   )
   match @cli.parse_command(["fus", "init"]) {
-    @cli.Init(root, force) => {
+    @cli.Init(root, force, _) => {
       inspect(root, content=".")
       inspect(force, content="false")
     }
@@ -58,11 +62,11 @@ test "cli: theme eject takes an optional directory" {
     content="theme eject",
   )
   match @cli.parse_command(["fus", "theme", "eject"]) {
-    @cli.ThemeEject(_, dir) => inspect(dir, content="themes/fus")
+    @cli.ThemeEject(_, dir, _) => inspect(dir, content="themes/fus")
     _ => ()
   }
   match @cli.parse_command(["fus", "theme", "eject", "out"]) {
-    @cli.ThemeEject(_, dir) => inspect(dir, content="out")
+    @cli.ThemeEject(_, dir, _) => inspect(dir, content="out")
     _ => ()
   }
   inspect(command_name(@cli.parse_command(["fus", "theme"])), content="unknown")
@@ -139,7 +143,7 @@ fn scope_name(scope : @cli.CleanScope) -> String {
 test "cli: clean reads its scope from --output and --cache" {
   let scope_of = fn(args : Array[String]) -> String {
     match @cli.parse_command(args) {
-      @cli.Clean(_, scope) => scope_name(scope)
+      @cli.Clean(_, scope, _) => scope_name(scope)
       _ => "not clean"
     }
   }
@@ -217,7 +221,7 @@ test "cli: unknown options and missing values are errors, not ignored" {
   // An option with `=` is accepted as a value, and a bare trailing flag is a
   // missing value instead of being swallowed as the directory.
   match @cli.parse_command(["fus", "build", "--root=my-site"]) {
-    @cli.Build(opts) => inspect(opts.root, content="my-site")
+    @cli.Build(opts, _) => inspect(opts.root, content="my-site")
     other => inspect(command_name(other), content="build")
   }
   match @cli.parse_command(["fus", "build", "--config"]) {
@@ -233,7 +237,7 @@ test "cli: positional arguments work in any order relative to flags" {
     @cli.parse_command([
       "fus", "theme", "eject", "--root", "site", "my-theme", "--force",
     ]) {
-    @cli.ThemeEject(opts, dir) => {
+    @cli.ThemeEject(opts, dir, _) => {
       inspect(dir, content="my-theme")
       inspect(opts.root, content="site")
       inspect(opts.force, content="true")
@@ -241,14 +245,14 @@ test "cli: positional arguments work in any order relative to flags" {
     other => inspect(command_name(other), content="theme eject")
   }
   match @cli.parse_command(["fus", "init", "--root", "my-site"]) {
-    @cli.Init(dir, force) => {
+    @cli.Init(dir, force, _) => {
       inspect(dir, content="my-site")
       inspect(force, content="false")
     }
     other => inspect(command_name(other), content="init")
   }
   match @cli.parse_command(["fus", "init", "--force", "site-a"]) {
-    @cli.Init(dir, force) => {
+    @cli.Init(dir, force, _) => {
       inspect(dir, content="site-a")
       inspect(force, content="true")
     }
@@ -259,20 +263,89 @@ test "cli: positional arguments work in any order relative to flags" {
 ///|
 test "cli: init takes its directory from --root as well as a positional" {
   match @cli.parse_command(["fus", "init", "--root", "my-site"]) {
-    @cli.Init(dir, _) => inspect(dir, content="my-site")
+    @cli.Init(dir, _, _) => inspect(dir, content="my-site")
     _ => inspect("not init", content="my-site")
   }
   // A positional directory still wins, and no argument means the current one.
   match @cli.parse_command(["fus", "init", "site-a", "--root", "site-b"]) {
-    @cli.Init(dir, _) => inspect(dir, content="site-a")
+    @cli.Init(dir, _, _) => inspect(dir, content="site-a")
     _ => inspect("not init", content="site-a")
   }
   match @cli.parse_command(["fus", "init", "--force"]) {
-    @cli.Init(dir, force) => {
+    @cli.Init(dir, force, _) => {
       inspect(dir, content=".")
       inspect(force, content="true")
     }
     _ => inspect("not init", content=".")
+  }
+}
+
+///|
+test "cli: --json is accepted by every command that reports a result" {
+  let names = [
+    command_name(@cli.parse_command(["fus", "version", "--json"])),
+    command_name(@cli.parse_command(["fus", "check", "--json"])),
+    command_name(@cli.parse_command(["fus", "build", "--json"])),
+    command_name(@cli.parse_command(["fus", "clean", "--json"])),
+    command_name(@cli.parse_command(["fus", "init", "site", "--json"])),
+    command_name(@cli.parse_command(["fus", "agent-init", "--json"])),
+    command_name(@cli.parse_command(["fus", "pages", "--json"])),
+    command_name(@cli.parse_command(["fus", "snapshot", "--json"])),
+    command_name(@cli.parse_command(["fus", "diff", "--json"])),
+    command_name(@cli.parse_command(["fus", "theme", "eject", "--json"])),
+  ]
+  inspect(
+    names.join(", "),
+    content="version, check, build, clean, init, agent-init, pages, snapshot, diff, theme eject",
+  )
+  match @cli.parse_command(["fus", "check", "--json"]) {
+    @cli.Check(_, json) => inspect(json, content="true")
+    _ => inspect("not check", content="true")
+  }
+  match @cli.parse_command(["fus", "check"]) {
+    @cli.Check(_, json) => inspect(json, content="false")
+    _ => inspect("not check", content="false")
+  }
+}
+
+///|
+test "cli: pages --explain and snapshot/diff take one path" {
+  match
+    @cli.parse_command(["fus", "pages", "--explain", "content/a.md", "--json"]) {
+    @cli.Pages(_, explain, json) => {
+      match explain {
+        Some(path) => inspect(path, content="content/a.md")
+        None => inspect("missing explain", content="content/a.md")
+      }
+      inspect(json, content="true")
+    }
+    other => inspect(command_name(other), content="pages")
+  }
+  match @cli.parse_command(["fus", "pages", "--explain=content/a.md"]) {
+    @cli.Pages(_, explain, _) =>
+      match explain {
+        Some(path) => inspect(path, content="content/a.md")
+        None => inspect("missing explain", content="content/a.md")
+      }
+    other => inspect(command_name(other), content="pages")
+  }
+  match @cli.parse_command(["fus", "snapshot", "base.json"]) {
+    @cli.Snapshot(_, file, _) =>
+      match file {
+        Some(path) => inspect(path, content="base.json")
+        None => inspect("missing file", content="base.json")
+      }
+    other => inspect(command_name(other), content="snapshot")
+  }
+  match @cli.parse_command(["fus", "diff", "--root", "site", "base.json"]) {
+    @cli.Diff(opts, file, _) => {
+      inspect(opts.root, content="site")
+      match file {
+        Some(path) => inspect(path, content="base.json")
+        None => inspect("missing file", content="base.json")
+      }
+    }
+    other => inspect(command_name(other), content="diff")
   }
 }
 

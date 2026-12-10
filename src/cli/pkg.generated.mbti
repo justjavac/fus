@@ -3,24 +3,37 @@ package "justjavac/fus/cli"
 
 import {
   "justjavac/fus/build",
+  "moonbitlang/core/json",
 }
 
 // Values
-pub async fn build_command(@build.BuildOptions) -> Unit
+pub async fn agent_init_command(@build.BuildOptions, Bool) -> Bool
 
-pub async fn check_command(@build.BuildOptions) -> Bool
+pub fn agents_block() -> String
 
-pub async fn clean_site(@build.BuildOptions, CleanScope) -> Bool
+pub async fn build_command(@build.BuildOptions, json? : Bool) -> Unit
+
+pub async fn check_command(@build.BuildOptions, json? : Bool) -> Bool
+
+pub async fn clean_site(@build.BuildOptions, CleanScope, json? : Bool) -> Bool
+
+pub async fn diff_command(@build.BuildOptions, String?, Bool) -> Bool
 
 pub async fn dispatch(Array[String]) -> Outcome
 
-pub async fn eject_theme(@build.BuildOptions, String) -> Bool
+pub async fn eject_theme(@build.BuildOptions, String, json? : Bool) -> Bool
+
+pub fn emit_json(@json.Json) -> Unit
+
+pub fn error_json(StringView, StringView) -> @json.Json
 
 pub fn help(topic? : String?) -> Unit
 
 pub async fn init_site(String) -> Unit
 
-pub async fn init_site_with_force(String, Bool) -> Bool
+pub async fn init_site_with_force(String, Bool, json? : Bool) -> Bool
+
+pub async fn pages_command(@build.BuildOptions, String?, Bool) -> Bool
 
 pub fn parse_command(Array[String]) -> Command
 
@@ -29,6 +42,8 @@ pub fn parse_options(Array[String], @build.BuildOptions) -> (@build.BuildOptions
 pub fn parse_options_result(Array[String], @build.BuildOptions) -> OptionsResult
 
 pub fn print_version() -> Unit
+
+pub async fn snapshot_command(@build.BuildOptions, String?, Bool) -> Bool
 
 // Errors
 
@@ -42,14 +57,18 @@ pub(all) enum CleanScope {
 
 pub enum Command {
   Help(String?)
-  Version
-  Init(String, Bool)
-  ThemeEject(@build.BuildOptions, String)
-  Clean(@build.BuildOptions, CleanScope)
+  Version(Bool)
+  Init(String, Bool, Bool)
+  AgentInit(@build.BuildOptions, Bool)
+  ThemeEject(@build.BuildOptions, String, Bool)
+  Clean(@build.BuildOptions, CleanScope, Bool)
   Serve(@build.BuildOptions, Int32)
   Run(@build.BuildOptions, Int32)
-  Check(@build.BuildOptions)
-  Build(@build.BuildOptions)
+  Check(@build.BuildOptions, Bool)
+  Build(@build.BuildOptions, Bool)
+  Pages(@build.BuildOptions, String?, Bool)
+  Snapshot(@build.BuildOptions, String?, Bool)
+  Diff(@build.BuildOptions, String?, Bool)
   Unknown(String)
   Invalid(String)
 }

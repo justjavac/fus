@@ -200,5 +200,9 @@ pub using @cli {
   build_command,
   check_command,
   clean_site,
+  agent_init_command,
+  pages_command,
+  snapshot_command,
+  diff_command,
   print_version,
 }

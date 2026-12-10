@@ -14,6 +14,8 @@ import {
 }
 
 // Values
+pub async fn agent_init_command(@build.BuildOptions, Bool) -> Bool
+
 pub fn as_array(@json.Json) -> Array[@json.Json]
 
 pub fn as_bool(@json.Json) -> Bool
@@ -30,7 +32,7 @@ pub fn bool_field(@json.Json, StringView) -> Bool
 
 pub fn build_collections(Array[@build.Page]) -> @json.Json
 
-pub async fn build_command(@build.BuildOptions) -> Unit
+pub async fn build_command(@build.BuildOptions, json? : Bool) -> Unit
 
 pub async fn build_site(@build.BuildOptions) -> @build.BuildResult
 
@@ -46,17 +48,19 @@ pub fn catalog(@json.Json, StringView, StringView) -> @json.Json
 
 pub fn char_at(StringView, Int32) -> Char
 
-pub async fn check_command(@build.BuildOptions) -> Bool
+pub async fn check_command(@build.BuildOptions, json? : Bool) -> Bool
 
 pub async fn check_site(@build.BuildOptions) -> @check.CheckReport
 
 pub async fn check_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry) -> @check.CheckReport
 
-pub async fn clean_site(@build.BuildOptions, @cli.CleanScope) -> Bool
+pub async fn clean_site(@build.BuildOptions, @cli.CleanScope, json? : Bool) -> Bool
 
 pub async fn collect_files(String, (String) -> Bool) -> Array[String]
 
 pub fn default_options() -> @build.BuildOptions
+
+pub async fn diff_command(@build.BuildOptions, String?, Bool) -> Bool
 
 pub fn dirname(StringView) -> String
 
@@ -66,7 +70,7 @@ pub fn display(@json.Json) -> String
 
 pub fn display_name(StringView) -> String
 
-pub async fn eject_theme(@build.BuildOptions, String) -> Bool
+pub async fn eject_theme(@build.BuildOptions, String, json? : Bool) -> Bool
 
 pub fn engine_kind(StringView) -> @engine.EngineKind
 
@@ -106,7 +110,7 @@ pub fn html_escape(StringView) -> String
 
 pub async fn init_site(String) -> Unit
 
-pub async fn init_site_with_force(String, Bool) -> Bool
+pub async fn init_site_with_force(String, Bool, json? : Bool) -> Bool
 
 pub fn is_document(StringView) -> Bool
 
@@ -147,6 +151,8 @@ pub fn minify_html(StringView) -> String
 pub fn normalize_slashes(StringView) -> String
 
 pub fn page_shell(String, @json.Json, @config.Config, (StringView) -> Bool, Bool) -> @build.PageShell
+
+pub async fn pages_command(@build.BuildOptions, String?, Bool) -> Bool
 
 pub fn parse_command(Array[String]) -> @cli.Command
 
@@ -215,6 +221,8 @@ pub fn set_str(@json.Json, String, StringView) -> @json.Json
 pub fn slice(StringView, Int32, Int32) -> String
 
 pub fn slugify(StringView) -> String
+
+pub async fn snapshot_command(@build.BuildOptions, String?, Bool) -> Bool
 
 pub fn split_front_matter(StringView) -> (@json.Json, String)
 

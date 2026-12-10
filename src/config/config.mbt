@@ -526,7 +526,7 @@ pub async fn load_config_with(
     None => string_value(@core.get(raw, "dest"), "_site")
   }
   let ignore_default = [
-    "_site", ".git", ".fus-cache", "_build", "node_modules", ".DS_Store",
+    "_site", ".git", ".fus-cache", "_build", "node_modules", ".DS_Store", "AGENTS.md",
   ]
   let ignore = string_list(@core.get(raw, "ignore"), ignore_default)
   // The output directory is ignored only where it actually sits inside the
