@@ -21,7 +21,7 @@ Inside a checkout, prefix the same arguments with `moon run src --`.
 | `theme eject [DIR]` | Write the built-in theme as editable files at `DIR` (default `themes/fus`) |
 | `clean` | Remove the output directory, the cache, or both |
 | `help [COMMAND]` | Show the command list, or usage for one command |
-| `version`, `-v`, `--version` | Print `fus 0.2.0` |
+| `version`, `-v`, `--version` | Print `fus 0.2.1` |
 
 ## build
 

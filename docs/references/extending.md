@@ -136,7 +136,7 @@ blocks. The function receives the attributes and the body, and returns HTML:
 let env = @api.TemplateEnv::new()
 
 @api.register_shortcode(env, "version", fn(_attrs, _body) {
-  @api.safe_html("<span class=\"version\">0.2.0</span>")
+  @api.safe_html("<span class=\"version\">0.2.1</span>")
 })
 ```
 

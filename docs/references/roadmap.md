@@ -6,7 +6,7 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
-## Recently done (unreleased)
+## Recently done (0.2.1)
 
 - **The module root is the executable.** The install command was
   `moon install justjavac/fus/fus`, because the binary lived in `src/fus` while
