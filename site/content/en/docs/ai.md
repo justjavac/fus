@@ -31,7 +31,8 @@ agent, which prompts work, and how to keep the loop honest.
 
 Point the agent at any of these, in order of preference:
 
-1. Your repository, with `README.md` and `docs/references/` as the source of truth.
+1. Your repository: `AGENTS.md` for the rules, `README.md` and
+   `docs/references/` for the source of truth.
 2. `https://fus.justjavac.com/llms.txt` — a short index of pages with descriptions.
 3. `https://fus.justjavac.com/llms-full.txt` — the raw page bodies for deeper retrieval.
 4. This documentation site, especially
@@ -46,9 +47,12 @@ generate:
   llms: true
 ```
 
-The command surface is fixed too: `init`, `check`, `build`, `run` and `clean`,
-with stable flags, all listed in `llms.txt`. An agent that knows those five
-commands knows the whole tool.
+The command surface is fixed too: `init`, `check`, `build`, `pages`, `snapshot`,
+`diff`, `agent-init`, `run` and `clean`, with stable flags, all listed in
+`llms.txt`. Every command that reports a result accepts `--json`, so an agent
+never has to parse a prose summary. `fus init` and `fus agent-init` also write a
+managed block into the site's `AGENTS.md`, putting the same rules where any
+agent will look for them.
 
 ## Prompt templates
 
@@ -85,25 +89,36 @@ Run fus check and fus build after each fix.
 ## The loop to enforce
 
 ```bash
-# 1. Read: let the agent inspect the current state
-fus help
-fus check --root .
+# 1. Read: machine-readable state, no server
+fus check --root . --json
+fus pages --root . --json
+fus pages --root . --explain content/about.md --json   # why one file was skipped
 
 # 2. Write: agent edits content/, _layouts/, _data/ and fus.config.yaml
 
 # 3. Verify: fail fast on structural problems
-fus check --root .
+fus check --root . --json        # exit 1 on errors
 
 # 4. Build: produce reviewable files
-fus build --root .
+fus build --root . --json
 
-# 5. Inspect: look at generated HTML and the companion outputs
+# 5. Prove what changed: capture a baseline, edit, rebuild, compare
+fus snapshot --root . base.json
+fus build --root . --json
+fus diff --root . base.json --json   # exit 1 when anything differs
+
+# 6. Inspect: look at generated HTML and the companion outputs
 ls _site
 head -40 _site/llms.txt
 ```
 
-Tell the agent explicitly: **never edit `_site/` or `.fus-cache/` by hand**, and
-**never claim success while `fus check` fails**.
+A snapshot records a hash for every generated file plus `title`, `canonical`,
+`hreflang`, `json_ld` and `template_error` for HTML pages, so a change in
+metadata is visible even when the body is unchanged.
+
+Tell the agent explicitly: **never edit `_site/` or `.fus-cache/` by hand**,
+**never start `serve` or `run` just to inspect a build**, and **never claim
+success while `fus check --json` reports errors**.
 
 ## Make your site readable by models
 

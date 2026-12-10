@@ -1,6 +1,6 @@
 ---
 name: fus
-description: Build, run, check, serve, clean and debug Fus static sites from the command line. Use when creating a new site, running builds, validating a site, changing fus.config.yaml or fus.config.toml, writing Markdown/front matter and Jinja or Liquid templates, customizing, overriding or ejecting the built-in theme, checking which template or file formats are supported, adding a data format, page format or template engine, setting up collections or pagination, switching the built-in generators on or off, interpreting the incremental cache, or troubleshooting a Fus build.
+description: Build, run, check, serve, clean, inspect and debug Fus static sites from the command line. Use when creating a new site, running builds, validating a site, changing fus.config.yaml or fus.config.toml, writing Markdown/front matter and Jinja or Liquid templates, customizing, overriding or ejecting the built-in theme, checking which template or file formats are supported, adding a data format, page format or template engine, setting up collections or pagination, switching the built-in generators on or off, interpreting the incremental cache, finding out why a page was skipped, comparing generated output before and after a change, or troubleshooting a Fus build.
 ---
 
 # Fus CLI manual
@@ -93,6 +93,11 @@ Rules that hold for every task:
 4. A build summary of `0 writes, N cached` means success, not that nothing ran.
 5. For an unknown token in `fus.config.yaml`, consult `configuration.md` before
    adding it; unknown keys are ignored rather than reported.
+6. Pass `--json` to `check`, `build`, `version`, `clean`, `init`, `agent-init`,
+   `pages`, `snapshot`, `diff` and `theme eject` when you need machine-readable
+   results. Every one returns a single JSON object; warnings stay in an array.
+7. Do not start `serve` or `run` just to inspect a build. Use `pages --json` to
+   see what was scanned, and `snapshot`/`diff` to prove what changed.
 
 | When the user wants | Read |
 | --- | --- |
@@ -100,6 +105,10 @@ Rules that hold for every task:
 | A one-off build or a destination change | [commands.md](references/commands.md#build) |
 | Live preview while editing | [commands.md](references/commands.md#run), [serve.md](references/serve.md) |
 | Validate a site or gate CI | [commands.md](references/commands.md#check) |
+| Machine-readable results for an agent | [commands.md](references/commands.md#build), [commands.md](references/commands.md#pages), [commands.md](references/commands.md#snapshot-and-diff) |
+| Find out why a page was skipped | [commands.md](references/commands.md#pages) |
+| Compare output before and after a change | [commands.md](references/commands.md#snapshot-and-diff) |
+| Add managed agent instructions to a site | [commands.md](references/commands.md#agent-init) |
 | Delete output or reset the cache | [commands.md](references/commands.md#clean), [caching.md](references/caching.md) |
 | A config key or site metadata | [configuration.md](references/configuration.md) |
 | A page URL or front matter field | [content.md](references/content.md) |

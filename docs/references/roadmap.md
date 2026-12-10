@@ -6,6 +6,19 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (unreleased)
+
+- **Agent-first CLI surface.** `check`, `build`, `version`, `clean`, `init`,
+  `agent-init`, `pages`, `snapshot`, `diff` and `theme eject` accept `--json`,
+  each returning one object with stable keys and the same exit codes as before.
+  `fus help` opens with an agent short-circuit: no server, no hand-editing
+  `_site/`, verify with `check`/`build`. `fus init` writes a managed block into
+  `AGENTS.md`; `fus agent-init` refreshes it in existing sites without touching
+  text outside the markers. `pages --json` exposes every source file with its
+  URL and skip reason, and `--explain PATH` returns the config behind one
+  decision. `snapshot`/`diff` hash the generated files, including HTML
+  metadata, so an agent can prove exactly which outputs changed.
+
 ## Recently done (0.2.1)
 
 - **The module root is the executable.** The install command was

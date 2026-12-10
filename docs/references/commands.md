@@ -17,7 +17,11 @@ Inside a checkout, prefix the same arguments with `moon run src --`.
 | `run` | Build, then serve and watch the site. The shortest path to a preview |
 | `serve` | Same pipeline as `run`, named for scripts that start a server |
 | `check` | Validate the site without writing output; exits 1 on errors |
+| `pages` | List scanned pages, URLs and skip reasons |
+| `snapshot [FILE]` | Hash the generated files for later comparison |
+| `diff [BASELINE]` | Compare the output with a snapshot; exits 1 when it differs |
 | `init [DIR]`, `new [DIR]` | Scaffold a full example site at `DIR` (default `.`) |
+| `agent-init` | Insert or refresh the managed agent block in `AGENTS.md` |
 | `theme eject [DIR]` | Write the built-in theme as editable files at `DIR` (default `themes/fus`) |
 | `clean` | Remove the output directory, the cache, or both |
 | `help [COMMAND]` | Show the command list, or usage for one command |
@@ -30,6 +34,7 @@ fus build --root my-site
 fus build --root my-site --dest dist --force
 fus build --root my-site --config custom.yaml --drafts
 fus build --root my-site --quiet
+fus build --root my-site --json
 ```
 
 The summary reads:
@@ -43,6 +48,15 @@ Built 5 pages, 1 paginated, 1 assets in 3 ms (7 writes, 0 cached)
 - `assets`: static files copied in this run
 - `writes`: files actually written to disk
 - `cached`: pages whose render was reused
+
+With `--json`, the same facts arrive as one compact object. `--json` overrides
+`--quiet`, and warnings stay in an array instead of being printed as lines:
+
+```json
+{"command":"build","ok":true,"pages":5,"generated":1,"assets":1,"writes":0,"cached":7,"elapsed_ms":42,"warnings":[]}
+```
+
+The exit status remains 0: warnings never fail a build.
 
 ## run
 
@@ -75,6 +89,7 @@ deploy.
 ```bash
 fus check --root my-site
 fus check --root my-site --drafts
+fus check --root my-site --json
 ```
 
 It reports:
@@ -112,8 +127,58 @@ warning: d.md: draft, excluded unless --drafts is passed
 Checked 3 pages, 0 assets: 1 errors, 1 warnings
 ```
 
+With `--json`, the report is one object. `ok` mirrors the exit status and every
+finding carries its level and message:
+
+```json
+{"command":"check","ok":false,"errors":1,"warnings":1,"pages":3,"assets":0,"issues":[{"level":"error","message":"b.md: output same/index.html collides with a.md"},{"level":"warning","message":"d.md: draft, excluded unless --drafts is passed"}]}
+```
+
 The exit status is `1` when at least one error was reported, `0` otherwise.
 Warnings never fail the command.
+
+## pages
+
+Read-only view of page discovery. It answers "was my file scanned, and if not,
+why?" without building anything.
+
+```bash
+fus pages --root my-site --json
+fus pages --root my-site --explain content/drafts/secret.md --json
+```
+
+Each entry has `src`, `path`, `dest`, `url`, `lang`, `collection`, `page`,
+`skip`, `reason` and the full `reasons` array. A skipped page carries at least
+one reason such as `not a configured page extension`, `matches the configured
+ignore list`, `inside excluded directory ...`, `draft excluded without
+--drafts`, or `permalink produced an empty URL`.
+
+With `--explain PATH`, only that source path is returned, together with `found`
+and a `config` object holding `srcDir`, `pageExtensions`, `ignore`,
+`excludedPrefixes` and the effective `drafts` flag. Paths are matched against
+the source-relative name shown in `src`.
+
+## snapshot and diff
+
+A snapshot records a hash for every generated file plus metadata worth
+comparing for HTML: `title`, `canonical`, `hreflang`, `json_ld` and
+`template_error`. Nothing is written unless a file name is given.
+
+```bash
+fus snapshot --root my-site --json            # print the snapshot
+fus snapshot --root my-site base.json         # write a file
+fus diff --root my-site base.json --json      # compare with the baseline
+```
+
+Snapshot paths are ordinary CLI paths: relative paths are resolved against the
+current directory, not the site root. `diff` without a file reads
+`.fus-snapshot.json` from the current directory. It prints `added`, `removed`
+and `changed` arrays with old and new hashes, exits `0` when identical and `1`
+when anything differs, so it works as a CI gate.
+
+Together with `check --json` and `build --json`, this closes the agent loop:
+inspect inputs, verify structure, build, and prove exactly which output bytes
+changed.
 
 ## init
 
@@ -124,13 +189,31 @@ site is kept unless `--force` is passed; `new` is an alias.
 fus init my-site
 fus new my-site       # same thing
 fus init .            # scaffold in the current directory
+fus init my-site --json
 ```
 
-Created files: `fus.config.yaml`, `_layouts/head.jinja`,
+Created files: `fus.config.yaml`, `AGENTS.md`, `_layouts/head.jinja`,
 `_includes/hello.jinja`, `_data/site.yaml`, and several Markdown pages under
 `content/`. The site renders through the built-in theme, so it starts with the
 document shell, the stylesheet and the SEO tags; `head.jinja` adds to one slot
 instead of replacing the shell.
+
+`AGENTS.md` carries a managed Fus block: the agent-facing commands, the rule
+not to start a server just to inspect a build, and the generated files that
+must never be hand-edited. The `--json` form reports `root` and `written`.
+
+## agent-init
+
+```bash
+fus agent-init --root my-site
+fus agent-init --root my-site --json
+```
+
+Adds the managed Fus block to an existing site's `AGENTS.md`, or refreshes it
+in place. Text outside the `<!-- BEGIN FUS AGENTS -->` and
+`<!-- END FUS AGENTS -->` markers is left alone. A file with a BEGIN marker but
+no END marker is refused rather than duplicated. The JSON form reports
+`changed`, so a CI job can tell whether the managed instructions were stale.
 
 ## theme eject
 
@@ -188,6 +271,8 @@ fus help check
 | `--dest DIR` | config `dest` | build, run, serve, check, clean | Output directory override |
 | `--config FILE` | `fus.config.yaml` | build, run, serve, check, clean | Config file override; `.json` also accepted |
 | `--port N` | `8000` | run, serve | HTTP listen port |
+| `--explain PATH` | off | pages | Explain one source path instead of listing all files |
+| `--json` | off | build, check, version, clean, init, agent-init, pages, snapshot, diff, theme eject | One compact JSON object on stdout |
 | `--force` | off | build, run, serve, init, theme eject | Ignore the incremental cache; for `init` and `theme eject`, overwrite the target |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
 | `--output` | off | clean | Remove only the output directory |

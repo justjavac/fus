@@ -51,7 +51,7 @@ generate:
 | `templateEngine` | string | `minijinja` | 既定のエンジン: `minijinja` か `liquid` |
 | `paginate` | int | `0` | アーカイブページの既定の件数 |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | ページとして扱う拡張子 |
-| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | 走査時に飛ばす接頭辞 |
+| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store`, `AGENTS.md` | 走査時に飛ばす接頭辞 |
 | `generate` | bool または map | `sitemap, rss, jsonfeed, robots, llms` | 組み込み生成器のスイッチ。キーで個別に on/off、`false` ですべて停止 |
 | `taxonomies` | array | `[]` | タグとして扱う front matter のフィールド。用語ページと索引ページを生成する |
 | `assetHash` | bool | `false` | CSS/JS を `name.<hash>.ext` に改名し、参照も書き換える |

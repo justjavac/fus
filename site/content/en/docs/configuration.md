@@ -51,7 +51,7 @@ every common key explicitly so the table below has a reference point.
 | `templateEngine` | string | `minijinja` | Default engine: `minijinja` or `liquid` |
 | `paginate` | int | `0` | Default page size for archive pages |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | Extensions treated as pages |
-| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | Prefixes skipped while scanning |
+| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store`, `AGENTS.md` | Prefixes skipped while scanning |
 | `generate` | bool or map | `sitemap, rss, jsonfeed, robots, llms` | Switches for the built-in generators: a key turns one on or off, `false` turns them all off |
 | `taxonomies` | array | `[]` | Front-matter list fields that produce term and index pages |
 | `assetHash` | bool | `false` | Rename CSS and JavaScript to `name.<hash>.ext` and rewrite the links |

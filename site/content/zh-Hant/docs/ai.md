@@ -26,7 +26,7 @@ doc: ai
 
 按以下順序把代理指向：
 
-1. 你的儲存庫，以 `README.md` 和 `docs/references/` 為準。
+1. 你的儲存庫：先看 `AGENTS.md` 的規則，再以 `README.md` 和 `docs/references/` 為準。
 2. `https://fus.justjavac.com/llms.txt`——帶說明的頁面索引。
 3. `https://fus.justjavac.com/llms-full.txt`——用於深度檢索的原始頁面正文。
 4. 本站文件，尤其是[快速開始](../)、[指令](../commands/)與[設定](../configuration/)。
@@ -39,8 +39,10 @@ generate:
   llms: true
 ```
 
-指令集同樣固定：`init`、`check`、`build`、`run`、`clean`，參數穩定，都寫進了
-`llms.txt`。記住這五道指令，就掌握了整個工具。
+指令集同樣固定：`init`、`check`、`build`、`pages`、`snapshot`、`diff`、
+`agent-init`、`run`、`clean`，參數穩定，都寫進了 `llms.txt`。所有會回傳結果的
+指令都接受 `--json`，代理不必解析自然語言摘要。`fus init` 與 `fus agent-init`
+也會把同樣的規則寫進網站的 `AGENTS.md` 受管段落。
 
 ## 提示詞範本
 
@@ -76,24 +78,35 @@ hreflang、JSON-LD，以及 sitemap.xml、robots.txt、llms.txt 是否產生。
 ## 要求它走這個迴圈
 
 ```bash
-# 1. 讀：讓代理先看現況
-fus help
-fus check --root .
+# 1. 讀：用機器可讀的輸出看現況，不必啟動伺服器
+fus check --root . --json
+fus pages --root . --json
+fus pages --root . --explain content/about.md --json   # 某個檔案為何被跳過
 
 # 2. 寫：代理只編輯 content/、_layouts/、_data/ 與 fus.config.yaml
 
 # 3. 驗證：結構問題快速失敗
-fus check --root .
+fus check --root . --json        # 有錯誤時結束碼為 1
 
 # 4. 建置：產出可審閱的檔案
-fus build --root .
+fus build --root . --json
 
-# 5. 檢查：看產生的 HTML 與附帶產物
+# 5. 證明改了什麼：先存快照，改完重建再比較
+fus snapshot --root . base.json
+fus build --root . --json
+fus diff --root . base.json --json   # 有差異時結束碼為 1
+
+# 6. 檢查：看產生的 HTML 與附帶產物
 ls _site
 head -40 _site/llms.txt
 ```
 
-明確告訴代理：**不要手動編輯 `_site/` 或 `.fus-cache/`**，**`fus check` 沒通過就不算完成**。
+快照會為每個產生的檔案記錄雜湊，並為 HTML 記錄 `title`、`canonical`、
+`hreflang`、`json_ld` 與 `template_error`，所以即使本文不變，中繼資料的改變也看得出來。
+
+明確告訴代理：**不要手動編輯 `_site/` 或 `.fus-cache/`**、
+**不要為了看建置結果而啟動 `serve` 或 `run`**、
+**`fus check --json` 回報錯誤時就不算完成**。
 
 ## 讓網站更易被模型讀取
 

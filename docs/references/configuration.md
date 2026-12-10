@@ -36,7 +36,7 @@ a default, so `site:` plus `content/` is a complete site.
 | `templateEngine` | string | `minijinja` | Default engine: `minijinja` (Jinja2) or `liquid` |
 | `paginate` | int | `0` | Default page size for archive pages |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | Extensions treated as pages |
-| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | Path prefixes skipped while scanning |
+| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store`, `AGENTS.md` | Path prefixes skipped while scanning |
 | `generate` | bool or map | `sitemap, rss, jsonfeed, robots, llms` | Built-in output generators: a key under `generate` turns one on or off, `false` turns them all off; see [generators.md](generators.md) |
 | `taxonomies` | array | `[]` | Front-matter list fields that produce term pages and a term index |
 | `assetHash` | bool | `false` | Rename CSS and JavaScript to `name.<hash>.ext` and rewrite the links |

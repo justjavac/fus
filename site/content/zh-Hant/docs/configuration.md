@@ -50,7 +50,7 @@ generate:
 | `templateEngine` | string | `minijinja` | 預設樣板引擎：`minijinja` 或 `liquid` |
 | `paginate` | int | `0` | 彙整頁的預設每頁筆數 |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | 視為頁面的副檔名 |
-| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store` | 掃描時跳過的前綴 |
+| `ignore` | array | `_site`, `.git`, `.fus-cache`, `_build`, `node_modules`, `.DS_Store`, `AGENTS.md` | 掃描時跳過的前綴 |
 | `generate` | bool 或 map | `sitemap, rss, jsonfeed, robots, llms` | 內建產生器的開關：一個鍵開或關一個，`false` 全部關閉 |
 | `taxonomies` | array | `[]` | 當作標籤使用的 front matter 欄位，會產生詞條頁與索引頁 |
 | `assetHash` | bool | `false` | 把 CSS/JS 改名為 `name.<hash>.ext` 並改寫引用 |

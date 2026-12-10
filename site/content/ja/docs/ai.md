@@ -31,7 +31,8 @@ doc: ai
 
 優先順に、次のいずれかを指し示します。
 
-1. リポジトリ。`README.md` と `docs/references/` を正とします。
+1. リポジトリ。まず `AGENTS.md` の規則を読み、`README.md` と `docs/references/` を
+   正とします。
 2. `https://fus.justjavac.com/llms.txt` — 説明付きのページ索引。
 3. `https://fus.justjavac.com/llms-full.txt` — 深い検索向けの生の本文。
 4. このドキュメントサイト。とくに[はじめに](../)、[コマンド](../commands/)、
@@ -45,9 +46,11 @@ generate:
   llms: true
 ```
 
-コマンドも固定です。`init`、`check`、`build`、`run`、`clean` とそのフラグは安定して
-いて、すべて `llms.txt` に載っています。この 5 つを知っていれば、ツール全体を知って
-いることになります。
+コマンドも固定です。`init`、`check`、`build`、`pages`、`snapshot`、`diff`、
+`agent-init`、`run`、`clean` とそのフラグは安定していて、すべて `llms.txt` に
+載っています。結果を返すコマンドはすべて `--json` を受け付けるので、エージェントは
+文章の要約を解析する必要がありません。`fus init` と `fus agent-init` は同じ規則を
+サイトの `AGENTS.md` にある管理ブロックにも書き込みます。
 
 ## プロンプトの雛形
 
@@ -84,25 +87,36 @@ Run fus check and fus build after each fix.
 ## 守らせるループ
 
 ```bash
-# 1. 読む: まず現状を調べさせる
-fus help
-fus check --root .
+# 1. 読む: サーバーを起動せず、機械が読める形で現状を調べる
+fus check --root . --json
+fus pages --root . --json
+fus pages --root . --explain content/about.md --json   # 1 ファイルが除外された理由
 
 # 2. 書く: エージェントが触るのは content/、_layouts/、_data/、fus.config.yaml だけ
 
 # 3. 検証する: 構造の問題は早く失敗させる
-fus check --root .
+fus check --root . --json        # エラーがあれば終了コード 1
 
 # 4. ビルドする: レビューできるファイルを出す
-fus build --root .
+fus build --root . --json
 
-# 5. 確認する: 生成された HTML と付随する成果物を見る
+# 5. 差分を証明する: 基準を保存し、編集・再ビルドして比較する
+fus snapshot --root . base.json
+fus build --root . --json
+fus diff --root . base.json --json   # 差分があれば終了コード 1
+
+# 6. 確認する: 生成された HTML と付随する成果物を見る
 ls _site
 head -40 _site/llms.txt
 ```
 
+スナップショットは生成物ごとのハッシュと、HTML については `title`、`canonical`、
+`hreflang`、`json_ld`、`template_error` を記録します。本文が同じでもメタデータの
+変化を検出できます。
+
 エージェントにはっきり伝えます。**`_site/` と `.fus-cache/` を手で編集しない**、
-**`fus check` が通らないうちは成功と言わない**。
+**確認のためだけに `serve` / `run` を起動しない**、
+**`fus check --json` がエラーを返している間は成功と言わない**。
 
 ## モデルが読めるサイトにする
 

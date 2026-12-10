@@ -7,8 +7,8 @@ doc: commands
 ---
 # コマンド
 
-実行ファイル 1 つ、コマンドは 8 つ。`build` が既定なので、引数なしの `fus` はカレント
-ディレクトリのサイトをビルドします。
+実行ファイルは 1 つ、コマンド表も 1 つ。`build` が既定なので、引数なしの `fus` は
+カレントディレクトリのサイトをビルドします。
 
 | コマンド | 何をするか |
 | --- | --- |
@@ -16,7 +16,11 @@ doc: commands
 | `run` | ビルドしてから配信と監視——プレビューへの最短経路 |
 | `serve` | `run` と同じ流れ。スクリプト向けの名前 |
 | `check` | 設定、レイアウト、include、permalink、下書きを検証する。出力は書かない |
+| `pages` | スキャンされたページ、URL、スキップ理由を一覧する |
+| `snapshot [FILE]` | 生成物のハッシュを記録して後で比較する |
+| `diff [BASELINE]` | スナップショットと比較し、差分があれば終了コード 1 |
 | `init [DIR]` | 動くサンプルサイトの雛形を作る |
+| `agent-init` | `AGENTS.md` の管理ブロックを挿入・更新する |
 | `theme eject [DIR]` | 内蔵テーマを編集できるファイルとして書き出す |
 | `clean` | 出力ディレクトリと増分キャッシュを削除する |
 | `help [CMD]` | コマンド一覧、または 1 つのコマンドの使い方 |
@@ -30,6 +34,8 @@ doc: commands
 | `--dest DIR` | 設定の `dest` | build、run、serve、check、clean | 出力ディレクトリの上書き |
 | `--config FILE` | `fus.config.yaml` | build、run、serve、check、clean | 設定ファイルの上書き |
 | `--port N` | `8000` | run、serve | HTTP の待ち受けポート |
+| `--explain PATH` | オフ | pages | 全件ではなく 1 つのソースを説明する |
+| `--json` | オフ | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | stdout に 1 行の JSON を出す |
 | `--force` | オフ | build、run、serve、init | 増分キャッシュを無視する。`init` では既存サイトを上書きする |
 | `--drafts` | オフ | build、run、serve、check | `draft: true` のページを含める |
 | `-q`、`--quiet` | オフ | build | ビルドの要約を出さない |
@@ -39,6 +45,8 @@ doc: commands
 ```bash
 fus build --root my-site
 # Built 7 pages, 1 paginated, 2 assets in 3 ms (10 writes, 0 cached)
+fus build --root my-site --json
+# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[]}
 ```
 
 各ページは front matter、本文、レイアウト、共有データツリーに対してハッシュされます。
@@ -84,6 +92,8 @@ fus run --root my-site --port 8000
 fus check --root my-site
 # warning: content/blog/wip.md: draft, excluded unless --drafts is passed
 # Checked 7 pages, 2 assets: 0 errors, 1 warnings
+fus check --root my-site --json
+# {"command":"check","ok":true,"errors":0,"warnings":1,"pages":7,"assets":2,"issues":[{"level":"warning","message":"..."}]}
 ```
 
 `check` はビルドと同じスキャナを共有するので、permalink と ignore の規則が実際の
@@ -91,13 +101,35 @@ fus check --root my-site
 コード例と外部 URL は無視します。エラーがあれば終了コード 1 を返すため、そのまま
 CI の関門として使えます。
 
+## エージェント向けコマンド
+
+`pages`、`snapshot`、`diff` は開発サーバーを起動せずにビルドを検査します。
+3 つとも `--json` に対応し、`pages --explain PATH` は 1 つのファイルが採用・除外された
+設定の根拠も返します。
+
+```bash
+fus pages --root my-site --json
+fus pages --root my-site --explain content/drafts/wip.md --json
+fus snapshot --root my-site base.json
+fus diff --root my-site base.json --json
+```
+
+スナップショットは生成物ごとのハッシュと、HTML の `title`、`canonical`、
+`hreflang`、`json_ld`、`template_error` を記録します。パスはカレントディレクトリ
+基準です。`diff` は追加・削除・変更があれば終了コード 1 を返すので、エージェントと
+CI の両方が変更の結果を証明できます。
+
+`fus agent-init --root my-site` はこれらの規則を `AGENTS.md` の管理ブロックに
+書き込みます。`fus init` も新しいサイトに同じブロックを入れます。`BEGIN`/`END`
+の外側にある文章は変更しません。
+
 ## init
 
 ```bash
 fus init my-site
 ```
 
-ディレクトリ、設定、レイアウトのスロット 1 つ（`_layouts/head.jinja`）、include、
+ディレクトリ、設定、`AGENTS.md`、レイアウトのスロット 1 つ（`_layouts/head.jinja`）、include、
 データファイル、Markdown ページ 5 つを作ります。サイトは内蔵テーマで描画されるため、
 最初から文書の骨格、スタイルシート、SEO タグが揃います。このスロットは、骨格全体を
 置き換えずに一部だけ足す方法を示します。既存のサイトは `--force` を渡さない限り保持され、

@@ -7,7 +7,7 @@ doc: commands
 ---
 # 命令
 
-一个可执行文件，八个命令。`build` 是默认命令，不带参数运行时就是构建当前目录。
+一个可执行文件，一套命令。`build` 是默认命令，不带参数运行时就是构建当前目录。
 
 | 命令 | 作用 |
 | --- | --- |
@@ -15,7 +15,11 @@ doc: commands
 | `run` | 构建后启动服务器并监听变化，最常用的预览方式 |
 | `serve` | 与 `run` 同一套实现，给脚本用的名字 |
 | `check` | 只读校验配置、布局、include、permalink 与草稿 |
+| `pages` | 列出扫描到的页面、URL 与跳过原因 |
+| `snapshot [FILE]` | 为生成的文件记录哈希，供之后比较 |
+| `diff [BASELINE]` | 与快照比较；有差异时退出码 1 |
 | `init [DIR]` | 生成一份完整的示例站点 |
+| `agent-init` | 在 `AGENTS.md` 中插入或更新受管的 agent 段落 |
 | `theme eject [DIR]` | 把内置主题写成可编辑的文件 |
 | `clean` | 删除输出目录与增量缓存 |
 | `help [CMD]` | 命令列表，或某个命令的用法 |
@@ -29,6 +33,8 @@ doc: commands
 | `--dest DIR` | 配置里的 `dest` | build, run, serve, check, clean | 覆盖输出目录 |
 | `--config FILE` | `fus.config.yaml` | build、run、serve、check、clean | 覆盖配置文件 |
 | `--port N` | `8000` | run, serve | HTTP 端口 |
+| `--explain PATH` | 关 | pages | 只解释一个源文件，而不是列出全部 |
+| `--json` | 关 | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | 在 stdout 输出单行 JSON |
 | `--force` | 关 | build, run, serve, init | 忽略增量缓存；对 `init` 表示覆盖已有站点 |
 | `--drafts` | 关 | build, run, serve, check | 包含 `draft: true` 的页面 |
 | `-q`, `--quiet` | 关 | build | 不打印构建摘要 |
@@ -38,6 +44,8 @@ doc: commands
 ```bash
 fus build --root my-site
 # Built 7 pages, 1 paginated, 2 assets in 3 ms (10 writes, 0 cached)
+fus build --root my-site --json
+# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[]}
 ```
 
 每个页面都会和它的 front matter、正文、布局以及共享数据一起做哈希。只有哈希
@@ -78,11 +86,32 @@ fus run --root my-site --port 8000
 fus check --root my-site
 # warning: content/blog/wip.md: draft, excluded unless --drafts is passed
 # Checked 7 pages, 2 assets: 0 errors, 1 warnings
+fus check --root my-site --json
+# {"command":"check","ok":true,"errors":0,"warnings":1,"pages":7,"assets":2,"issues":[{"level":"warning","message":"..."}]}
 ```
 
 `check` 与构建共用扫描器，permalink 与忽略规则不会和真实构建产生偏差。它还会
 检查 Markdown 与 HTML 中的站内断链，忽略代码示例和外部 URL。发现错误时退出码
 为 1，可以直接当作 CI 门禁。
+
+## 面向 agent 的命令
+
+`pages`、`snapshot` 和 `diff` 让构建过程可检查，无需启动开发服务器。三者都支持
+`--json`；`pages --explain PATH` 还会给出某个文件被纳入或跳过的配置依据。
+
+```bash
+fus pages --root my-site --json
+fus pages --root my-site --explain content/drafts/wip.md --json
+fus snapshot --root my-site base.json
+fus diff --root my-site base.json --json
+```
+
+快照为每个生成文件保存哈希，并记录 HTML 的 `title`、`canonical`、`hreflang`、
+`json_ld` 和 `template_error`。快照路径相对于当前目录。`diff` 在文件新增、删除或
+改变时退出码为 1，代理和 CI 都能据此证明一次改动到底改了什么。
+
+`fus agent-init --root my-site` 会把这些规则写进 `AGENTS.md` 的受管段落；
+`fus init` 为新站点写入同样的段落。`BEGIN`/`END` 标记之外的内容不会被改动。
 
 ## init
 
@@ -90,8 +119,8 @@ fus check --root my-site
 fus init my-site
 ```
 
-生成目录、配置、一个布局槽位（`_layouts/head.jinja`）、一个 include、一个数据文件和
-五个 Markdown 页面。站点由内置主题渲染，因此开箱即有文档骨架、样式表与 SEO 标签；
+生成目录、配置、`AGENTS.md`、一个布局槽位（`_layouts/head.jinja`）、一个 include、
+一个数据文件和五个 Markdown 页面。站点由内置主题渲染，因此开箱即有文档骨架、样式表与 SEO 标签；
 这个槽位演示如何只增加其中一块，而不替换整个骨架。已有站点会被保留，除非传入
 `--force`；使用 `--force` 时，只有内容不同才重写。
 

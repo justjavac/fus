@@ -50,7 +50,7 @@ generate:
 | `templateEngine` | string | `minijinja` | 默认引擎：`minijinja` 或 `liquid` |
 | `paginate` | int | `0` | 归档页默认分页大小 |
 | `pageExtensions` | array | `md, markdown, html, htm, jinja, j2, liquid` | 视为页面的扩展名 |
-| `ignore` | array | `_site`、`.git`、`.fus-cache`、`_build`、`node_modules`、`.DS_Store` | 扫描时跳过的前缀 |
+| `ignore` | array | `_site`、`.git`、`.fus-cache`、`_build`、`node_modules`、`.DS_Store`、`AGENTS.md` | 扫描时跳过的前缀 |
 | `generate` | bool 或 map | `sitemap, rss, jsonfeed, robots, llms` | 内置生成器的开关：一个键开或关一个，`false` 全部关闭 |
 | `taxonomies` | array | `[]` | 当作标签用的 front matter 字段，会生成词条页与索引页 |
 | `assetHash` | bool | `false` | 把 CSS/JS 改名为 `name.<hash>.ext` 并改写引用 |

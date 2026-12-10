@@ -26,7 +26,7 @@ doc: ai
 
 按以下顺序把代理指向：
 
-1. 你的仓库，以 `README.md` 和 `docs/references/` 为准。
+1. 你的仓库：先看 `AGENTS.md` 里的规则，再以 `README.md` 和 `docs/references/` 为准。
 2. `https://fus.justjavac.com/llms.txt`——带描述的页面索引。
 3. `https://fus.justjavac.com/llms-full.txt`——用于深度检索的原始页面正文。
 4. 本站文档，尤其是[快速开始](../)、[命令](../commands/)与[配置](../configuration/)。
@@ -39,8 +39,10 @@ generate:
   llms: true
 ```
 
-命令面同样固定：`init`、`check`、`build`、`run`、`clean`，参数稳定，都写进了
-`llms.txt`。记住这五条命令，就掌握了整个工具。
+命令面同样固定：`init`、`check`、`build`、`pages`、`snapshot`、`diff`、
+`agent-init`、`run`、`clean`，参数稳定，都写进了 `llms.txt`。所有会返回结果的
+命令都接受 `--json`，代理不需要解析自然语言。`fus init` 与 `fus agent-init`
+还会在站点的 `AGENTS.md` 中写入受管段落，把同样的规则放在代理会去找的地方。
 
 ## 提示词模板
 
@@ -76,24 +78,34 @@ hreflang、JSON-LD，以及 sitemap.xml、robots.txt、llms.txt 是否生成。
 ## 要求它走这个循环
 
 ```bash
-# 1. 读：让代理先看现状
-fus help
-fus check --root .
+# 1. 读：机器可读的现状，不启动服务器
+fus check --root . --json
+fus pages --root . --json
+fus pages --root . --explain content/about.md --json   # 某个文件为何被跳过
 
 # 2. 写：代理只编辑 content/、_layouts/、_data/ 与 fus.config.yaml
 
 # 3. 验证：结构问题快速失败
-fus check --root .
+fus check --root . --json        # 有错误时退出码 1
 
 # 4. 构建：产出可审阅的文件
-fus build --root .
+fus build --root . --json
 
-# 5. 检查：看生成的 HTML 与附带产物
+# 5. 证明改了什么：先存基线，修改，重建，比较
+fus snapshot --root . base.json
+fus build --root . --json
+fus diff --root . base.json --json   # 有差异时退出码 1
+
+# 6. 检查：看生成的 HTML 与附带产物
 ls _site
 head -40 _site/llms.txt
 ```
 
-明确告诉代理：**不要手动编辑 `_site/` 或 `.fus-cache/`**，**`fus check` 没通过就不算完成**。
+快照会为每个生成文件记录哈希，并为 HTML 页面记录 `title`、`canonical`、
+`hreflang`、`json_ld` 和 `template_error`，因此即使正文没变，元数据变化也能看出来。
+
+明确告诉代理：**不要手动编辑 `_site/` 或 `.fus-cache/`**，**不要为了看构建结果而启动
+`serve` 或 `run`**，**`fus check --json` 报错时不要宣称完成**。
 
 ## 让站点更易被模型读取
 

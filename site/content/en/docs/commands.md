@@ -7,7 +7,7 @@ doc: commands
 ---
 # Commands
 
-One executable, eight commands. `build` is the default, so `fus` with no
+One executable, one command table. `build` is the default, so `fus` with no
 argument builds the site in the current directory.
 
 | Command | What it does |
@@ -16,7 +16,11 @@ argument builds the site in the current directory.
 | `run` | Build, then serve and watch — the short path to a preview |
 | `serve` | Same pipeline as `run`, named for scripts |
 | `check` | Validate config, layouts, includes, permalinks and drafts without writing output |
+| `pages` | List scanned pages, URLs and skip reasons |
+| `snapshot [FILE]` | Hash the generated files for later comparison |
+| `diff [BASELINE]` | Compare output with a snapshot; exit 1 when it differs |
 | `init [DIR]` | Scaffold a complete example site |
+| `agent-init` | Insert or refresh the managed agent block in `AGENTS.md` |
 | `theme eject [DIR]` | Write the built-in theme as editable files |
 | `clean` | Remove the output directory and the incremental cache |
 | `help [CMD]` | Command list, or the usage of one command |
@@ -30,6 +34,8 @@ argument builds the site in the current directory.
 | `--dest DIR` | config `dest` | build, run, serve, check, clean | Output directory override |
 | `--config FILE` | `fus.config.yaml` | build, run, serve, check, clean | Configuration file override |
 | `--port N` | `8000` | run, serve | HTTP listen port |
+| `--explain PATH` | off | pages | Explain one source path instead of listing all |
+| `--json` | off | build, check, version, clean, init, agent-init, pages, snapshot, diff, theme eject | One compact JSON object on stdout |
 | `--force` | off | build, run, serve, init | Ignore the incremental cache; overwrite an existing site for `init` |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
 | `-q`, `--quiet` | off | build | Suppress the build summary |
@@ -39,6 +45,8 @@ argument builds the site in the current directory.
 ```bash
 fus build --root my-site
 # Built 7 pages, 1 paginated, 2 assets in 3 ms (10 writes, 0 cached)
+fus build --root my-site --json
+# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[]}
 ```
 
 Every page is hashed against its front matter, body, layout and the shared data
@@ -85,6 +93,8 @@ which paths the content scanner skips, which is not the same list.
 fus check --root my-site
 # warning: content/blog/wip.md: draft, excluded unless --drafts is passed
 # Checked 7 pages, 2 assets: 0 errors, 1 warnings
+fus check --root my-site --json
+# {"command":"check","ok":true,"errors":0,"warnings":1,"pages":7,"assets":2,"issues":[{"level":"warning","message":"..."}]}
 ```
 
 `check` shares the scanner with the build, so its permalink and ignore rules
@@ -92,16 +102,39 @@ cannot drift from a real build. It also reports broken internal links in Markdow
 and HTML, ignoring code samples and external URLs. It exits with status 1 when
 an error is found, which makes it a usable CI gate.
 
+## Agent commands
+
+`pages`, `snapshot` and `diff` make the build inspectable without starting the
+dev server. All three accept `--json`; `pages --explain PATH` adds the config
+that caused one file to be included or skipped.
+
+```bash
+fus pages --root my-site --json
+fus pages --root my-site --explain content/drafts/wip.md --json
+fus snapshot --root my-site base.json
+fus diff --root my-site base.json --json
+```
+
+A snapshot stores a hash per generated file plus HTML metadata (`title`,
+`canonical`, `hreflang`, `json_ld`, `template_error`). Snapshot file paths are
+relative to the current directory. `diff` exits `1` when any file was added,
+removed or changed, so agents and CI can prove what a change did.
+
+`fus agent-init --root my-site` adds a managed block to `AGENTS.md` with these
+rules; `fus init` writes the same block for new sites. Text outside the
+`BEGIN`/`END` markers is never touched.
+
 ## init
 
 ```bash
 fus init my-site
 ```
 
-Creates the directories, configuration, one layout slot (`_layouts/head.jinja`),
-an include, a data file and five Markdown pages. The site renders through the
-built-in theme, so it starts with the document shell, a stylesheet and the SEO
-tags; the slot shows how to add to one piece without replacing the shell.
+Creates the directories, configuration, `AGENTS.md`, one layout slot
+(`_layouts/head.jinja`), an include, a data file and five Markdown pages. The
+site renders through the built-in theme, so it starts with the document shell,
+a stylesheet and the SEO tags; the slot shows how to add to one piece without
+replacing the shell.
 An existing site is kept unless `--force` is passed; with `--force`, files are
 only rewritten when their content differs.
 
