@@ -57,6 +57,20 @@ fus run --root my-site --port 8000     # build, serve and watch
 fus build --root my-site               # output: my-site/_site/
 ```
 
+For agents and CI, the same commands return JSON, exit non-zero on failure and
+never start a server:
+
+```bash
+fus check --root my-site --json        # findings; exit 1 on errors
+fus pages --root my-site --json        # every scanned file and its skip reason
+fus build --root my-site --json        # pages, writes, cached
+fus snapshot --root my-site base.json  # hash every generated file
+fus diff --root my-site base.json      # exit 1 when anything changed
+```
+
+`fus agent-init --root my-site` writes those rules into `AGENTS.md`; `fus init`
+does it for a new site.
+
 A page is a Markdown file with front matter:
 
 ```markdown

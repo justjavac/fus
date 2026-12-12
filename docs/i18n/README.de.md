@@ -58,6 +58,20 @@ fus run --root my-site --port 8000     # bauen, ausliefern und Änderungen über
 fus build --root my-site               # Ausgabe: my-site/_site/
 ```
 
+Für Agenten und CI liefern dieselben Befehle JSON, enden bei Fehlern mit einem
+Code ungleich 0 und starten nie einen Server:
+
+```bash
+fus check --root my-site --json        # Befunde; Exit 1 bei Fehlern
+fus pages --root my-site --json        # jede gescannte Datei mit Ausschlussgrund
+fus build --root my-site --json        # Seiten, Schreibvorgänge, Cache
+fus snapshot --root my-site base.json  # jede erzeugte Datei hashen
+fus diff --root my-site base.json      # Exit 1, wenn sich etwas geändert hat
+```
+
+`fus agent-init --root my-site` schreibt diese Regeln in `AGENTS.md`; `fus init`
+tut das für eine neue Site.
+
 Eine Seite ist eine Markdown-Datei mit Front Matter:
 
 ```markdown

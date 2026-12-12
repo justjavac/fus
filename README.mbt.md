@@ -64,8 +64,16 @@ format, page-format and template-engine registries.
 | `fus theme eject [dir]` | Write the built-in theme as editable files. |
 | `fus build` | Render the site into `_site/`. |
 | `fus check` | Validate config, content and templates without writing. |
+| `fus pages` | List scanned files, their URLs and why one was skipped. |
+| `fus snapshot [file]` | Hash the generated output for later comparison. |
+| `fus diff [baseline]` | Compare output with a snapshot; exit 1 on any change. |
 | `fus run` | Build, serve and rebuild on change. |
 | `fus serve` | Same as `run`, for scripts that name the server. |
+| `fus agent-init` | Insert or refresh the managed block in `AGENTS.md`. |
 | `fus clean` | Remove the output directory and cache. |
 | `fus version` | Print the version. |
 | `fus help` | Print the command list. |
+
+`check`, `build`, `pages`, `snapshot`, `diff`, `init`, `agent-init`, `clean`,
+`theme eject` and `version` accept `--json`: one object on stdout, the same exit
+codes, and no server. That is how an agent or a CI job reads a result.

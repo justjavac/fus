@@ -51,6 +51,20 @@ fus run --root my-site --port 8000     # ビルド、配信、変更の監視
 fus build --root my-site               # my-site/_site/ に出力
 ```
 
+エージェントと CI 向けも同じコマンドです。JSON を返し、失敗時は非 0 で終了し、
+サーバーは起動しません。
+
+```bash
+fus check --root my-site --json        # 検査結果。エラーなら終了コード 1
+fus pages --root my-site --json        # 走査したファイルと除外理由
+fus build --root my-site --json        # ページ、書き込み、キャッシュ
+fus snapshot --root my-site base.json  # 生成物ごとのハッシュを記録
+fus diff --root my-site base.json      # 差分があれば終了コード 1
+```
+
+`fus agent-init --root my-site` はこれらの規則を `AGENTS.md` に書き込みます。
+`fus init` は新しいサイトで同じことをします。
+
 ページとは、front matter を持つ Markdown ファイルです。
 
 ```markdown

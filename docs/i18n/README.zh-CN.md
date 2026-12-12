@@ -49,6 +49,18 @@ fus run --root my-site --port 8000     # 构建、预览并监听变更
 fus build --root my-site               # 输出到 my-site/_site/
 ```
 
+面向代理和 CI 的是同一组命令：它们输出 JSON、失败时退出码非 0，且从不启动服务器。
+
+```bash
+fus check --root my-site --json        # 检查结果；有错误退出 1
+fus pages --root my-site --json        # 每个被扫描文件及其跳过原因
+fus build --root my-site --json        # 页面、写入、缓存
+fus snapshot --root my-site base.json  # 为每个生成文件记录哈希
+fus diff --root my-site base.json      # 有任何变化即退出 1
+```
+
+`fus agent-init --root my-site` 会把这些规则写进 `AGENTS.md`；`fus init` 为新站点做同样的事。
+
 页面就是带 front matter 的 Markdown 文件：
 
 ```markdown
