@@ -316,6 +316,55 @@ pub fn render_layout(
   }
 }
 
+// Compiled Liquid templates, keyed by the source they were compiled from.
+//
+// Liquid has no environment object, so `@liquid.compile` ran once per render:
+// a 300-page site with a `.liquid` layout parsed the same layout 300 times.
+// Layouts, includes and generator templates repeat; page bodies do not, so
+// `render_str` gets a throwaway cache and keeps no AST alive for the build.
+//
+// Failed compiles are remembered too: a broken layout would otherwise be
+// re-parsed and re-diagnosed on every page.
+
+///|
+priv struct LiquidCache {
+  compiled : Map[String, @liquid.Template]
+  failed : Map[String, String]
+}
+
+///|
+fn LiquidCache::new() -> LiquidCache {
+  LiquidCache::{ compiled: Map([]), failed: Map([]), }
+}
+
+///|
+/// Compile once per source. `Err` carries the joined diagnostics, so a cached
+/// failure produces the same message a fresh parse would.
+fn LiquidCache::compile(
+  self : LiquidCache,
+  source : String,
+) -> Result[@liquid.Template, String] {
+  match self.compiled.get(source) {
+    Some(template) => Ok(template)
+    None =>
+      match self.failed.get(source) {
+        Some(message) => Err(message)
+        None =>
+          match @liquid.compile(source) {
+            Ok(template) => {
+              self.compiled.set(source, template)
+              Ok(template)
+            }
+            Err(diags) => {
+              let message = liquid_errors(diags)
+              self.failed.set(source, message)
+              Err(message)
+            }
+          }
+      }
+  }
+}
+
 // Render one Liquid template. Liquid does not escape by default, and `include`
 // resolves through the templates registered on the context.
 
@@ -326,11 +375,12 @@ fn render_liquid(
   templates : Map[String, String],
   body_html : String?,
   filters : Map[String, FilterFn],
+  cache : LiquidCache,
 ) -> String {
   let (rewritten, plans) = rewrite_liquid_filters(source, filters)
-  let template = match @liquid.compile(rewritten) {
+  let template = match cache.compile(rewritten) {
     Ok(t) => t
-    Err(diags) => return "<!-- liquid error: \{liquid_errors(diags)} -->"
+    Err(message) => return "<!-- liquid error: \{message} -->"
   }
   let context = @liquid.LiquidContext::new()
   match ctx {
@@ -354,7 +404,7 @@ fn render_liquid(
   // rewritten into a placeholder; evaluate it here and publish the value as a
   // context variable before rendering the main template.
   for plan in plans {
-    let piped = liquid_filter_value(plan.prefix, context)
+    let piped = liquid_filter_value(plan.prefix, context, cache)
     let args : Array[Json] = [piped]
     for arg in plan.args {
       args.push(arg)
@@ -379,12 +429,13 @@ fn render_liquid(
 fn liquid_filter_value(
   prefix : String,
   context : @liquid.LiquidContext,
+  cache : LiquidCache,
 ) -> Json {
   match context.get(prefix) {
     Some(value) => liquid_to_json(value)
     None => {
       let expression = "{{ \{prefix} }}"
-      match @liquid.compile(expression) {
+      match cache.compile(expression) {
         Ok(t) =>
           match t.render(context) {
             Ok(text) => @core.jstr(text)

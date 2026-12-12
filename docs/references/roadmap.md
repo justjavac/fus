@@ -8,6 +8,13 @@ The current supported surface is in [formats.md](formats.md).
 
 ## Recently done (unreleased)
 
+- **Liquid templates compile once per build.** Jinja caches compiled templates
+  in its `Environment`; the Liquid path had no such object and called
+  `@liquid.compile` for every render, so a 300-page site with a `.liquid` layout
+  parsed the same layout 300 times. The engine now keeps a cache keyed by
+  source, failures included, and page bodies get a throwaway cache because each
+  body is rendered once. A 301-page site with a Liquid layout and an include
+  went from ~298 ms to ~216 ms on a forced rebuild, with byte-identical output.
 - **Agent-first CLI surface.** `check`, `build`, `version`, `clean`, `init`,
   `agent-init`, `pages`, `snapshot`, `diff` and `theme eject` accept `--json`,
   each returning one object with stable keys and the same exit codes as before.
@@ -301,9 +308,6 @@ The current supported surface is in [formats.md](formats.md).
 
 ## P1 — template engine
 
-- **Liquid recompiles on every render.** Jinja caches compiled templates in
-  `Environment`; the Liquid path calls `@liquid.compile` per page. Cache by
-  template name.
 - **`check` cannot detect template render failures.** `build` now reports them
   in its warnings with the page name, but the failed page is still written with
   a `<!-- template error: … -->` comment. `check` skips examples inside code

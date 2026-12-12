@@ -75,11 +75,16 @@ fn jinja_engine(
 ///|
 fn liquid_engine(filters : Map[String, FilterFn]) -> TemplateEngine {
   let templates : Map[String, String] = Map([])
+  // Layouts, includes and generator templates are rendered once per page, so
+  // the same source compiles once per build instead of once per page. A page
+  // body is unique, so `render_str` gets a fresh cache and nothing is kept
+  // alive for the length of the build.
+  let named_cache = LiquidCache::new()
   let add_template = fn(name : String, source : String) -> Unit {
     templates.set(name, source)
   }
   let render_str = fn(source : String, ctx : Json) -> String {
-    render_liquid(source, ctx, templates, None, filters)
+    render_liquid(source, ctx, templates, None, filters, LiquidCache::new())
   }
   let render_named = fn(
     _name : String,
@@ -88,7 +93,7 @@ fn liquid_engine(filters : Map[String, FilterFn]) -> TemplateEngine {
     body : String?,
   ) -> String {
     let (_front, template) = @formats.split_front_matter(source)
-    render_liquid(template, ctx, templates, body, filters)
+    render_liquid(template, ctx, templates, body, filters, named_cache)
   }
   TemplateEngine::{
     name: "liquid",
