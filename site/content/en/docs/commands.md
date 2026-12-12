@@ -24,7 +24,7 @@ argument builds the site in the current directory.
 | `theme eject [DIR]` | Write the built-in theme as editable files |
 | `clean` | Remove the output directory and the incremental cache |
 | `help [CMD]` | Command list, or the usage of one command |
-| `version` | Print the version line |
+| `version` | Print the version line; `--json` prints `{ command, ok, version }` |
 
 ## Options
 
@@ -187,4 +187,5 @@ source directory is refused.
 
 ## Exit codes
 
-`0` on success, `1` when a command fails or `check` finds an error.
+`0` on success, `1` when a command fails or `check` finds an error. `fus help`
+with an unknown topic is a failure too, so a typo in a script is visible.

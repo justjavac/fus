@@ -23,7 +23,7 @@ doc: commands
 | `theme eject [DIR]` | 把內建主題寫成可編輯的檔案 |
 | `clean` | 刪除輸出目錄與增量快取 |
 | `help [CMD]` | 列出指令，或顯示單一指令的用法 |
-| `version` | 印出版本號 |
+| `version` | 印出版本號；`--json` 輸出 `{ command, ok, version }` |
 
 ## 選項
 
@@ -169,4 +169,5 @@ fus clean --cache         # 保留輸出
 
 ## 結束碼
 
-成功為 `0`；指令失敗或 `check` 發現錯誤時為 `1`。
+成功為 `0`；指令失敗或 `check` 發現錯誤時為 `1`。`fus help` 指定不存在的指令也算失敗，
+這樣腳本裡的錯字不會被當成成功。

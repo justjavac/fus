@@ -23,7 +23,7 @@ doc: commands
 | `theme eject [DIR]` | 把内置主题写成可编辑的文件 |
 | `clean` | 删除输出目录与增量缓存 |
 | `help [CMD]` | 命令列表，或某个命令的用法 |
-| `version` | 打印版本号 |
+| `version` | 打印版本号；`--json` 输出 `{ command, ok, version }` |
 
 ## 参数
 
@@ -166,4 +166,5 @@ fus clean --cache         # 保留输出
 
 ## 退出码
 
-成功为 `0`；命令失败或 `check` 发现错误为 `1`。
+成功为 `0`；命令失败或 `check` 发现错误为 `1`。`fus help` 遇到不存在的主题也算失败，
+这样脚本里的拼写错误不会被当成成功。

@@ -43,6 +43,18 @@ pub enum Command {
 }
 
 ///|
+/// Whether the command reported a failure.
+///
+/// `main` matches every case because `Serve` needs the HTTP server; an embedder
+/// that only wants an exit status asks this instead.
+pub fn Outcome::failed(self : Outcome) -> Bool {
+  match self {
+    Fail => true
+    _ => false
+  }
+}
+
+///|
 /// What the executable should do after the shared dispatch has run.
 ///
 /// `serve` and `run` need the HTTP server, which lives in its own package, so
@@ -58,9 +70,19 @@ pub(all) enum Outcome {
 
 ///|
 /// Print the command list, or the usage of one command when `topic` is set.
+///
+/// An unknown topic prints a hint and nothing else; `dispatch` turns that into
+/// exit code 1, so a typo in a script is not reported as success.
 pub fn help(topic~ : String? = None) -> Unit {
   match topic {
-    Some(name) => println(command_help(name))
+    Some(name) =>
+      match command_help(name) {
+        Some(text) => println(text)
+        None =>
+          println(
+            "Unknown command: \{name}\n\nRun `fus help` for the command list.",
+          )
+      }
     None =>
       println(
         "fus - a fast static site generator for MoonBit\n\nUsage:\n  fus <command> [options]\n\nFor agents (no server needed):\n  fus check --root . --json       machine-readable findings; exit 1 on errors\n  fus build --root . --json       build stats; a second run reports cached pages\n  fus pages --root . --json       scanned pages, URLs and skip reasons\n  fus snapshot --root . base.json && fus diff --root . base.json\n  fus agent-init --root .         add/refresh the managed AGENTS.md block\nDo not start serve/run to inspect a build. Never edit _site/ or .fus-cache/.\n\nCommands:\n  build            Build the site into the output directory (default)\n  run              Build, then serve and watch the site\n  serve            Serve the site, rebuilding on change\n  check            Validate config, layouts, includes and permalinks\n  pages            List scanned pages, their URLs and why a page is skipped\n  snapshot         Hash the generated files for later comparison\n  diff             Compare the current output against a saved snapshot\n  init [DIR]       Create a new site skeleton\n  agent-init       Insert or refresh the managed agent block in AGENTS.md\n  theme eject      Write the built-in theme as editable files\n  clean            Remove the output and cache directories\n  help [COMMAND]   Show this help, or the usage of one command\n  version          Print the version\n\nOptions:\n  --root DIR       Site root (default: current directory)\n  --dest DIR       Output directory override\n  --config FILE    Configuration file override\n  --port N         HTTP port for run/serve (default: 8000)\n  --explain PATH   Explain why one source path was included or skipped (pages)\n  --json           Structured, single-line JSON output on stdout\n  --force          Ignore the incremental cache\n  --drafts         Include pages marked as drafts\n  -q, --quiet      Suppress the build summary\n  -v, --version    Print version\n  -h, --help       Show this help\n\nFormats:\n  config           fus.config.yaml | .yml | .json | .toml | .ini\n  pages            .md .markdown .html .htm .jinja .j2 .liquid\n  templates        .jinja / .j2 use Jinja, .liquid uses Liquid\n  data             _data/*.yaml .yml .json .toml .ini .md\n\nRun `fus help <command>` for the options of one command.\n",
@@ -68,11 +90,12 @@ pub fn help(topic~ : String? = None) -> Unit {
   }
 }
 
-// Usage text for one command, used by `help <command>`.
+// Usage text for one command, used by `help <command>`. `None` means the topic
+// is not a command, which is a failure rather than an empty page.
 
 ///|
-fn command_help(name : String) -> String {
-  match name {
+fn command_help(name : String) -> String? {
+  let text = match name {
     "build" =>
       "fus build [--root DIR] [--dest DIR] [--config FILE] [--force] [--drafts] [-q] [--json]\n\nScans content, renders pages, copies assets and writes only changed files.\nWith --json, prints one object with pages, generated, assets, writes, cached,\nelapsed_ms and warnings; warnings keep their place in the array. The exit\nstatus stays 0 even when warnings were found. This is the default command."
     "run" =>
@@ -98,9 +121,10 @@ fn command_help(name : String) -> String {
     "help" =>
       "fus help [COMMAND]\n\nWithout an argument, prints the command list."
     "version" =>
-      "fus version\n\nPrints the version line. `-v` and `--version` do the same."
-    other => "Unknown command: \{other}\n\nRun `fus help` for the command list."
+      "fus version [--json]\n\nPrints the version line. `-v` and `--version` do the same.\nWith --json, prints { command, ok, version } instead."
+    _ => return None
   }
+  Some(text)
 }
 
 ///|
@@ -452,15 +476,31 @@ pub fn parse_command(args : Array[String]) -> Command {
 /// `main` only has to start the server when this returns `Serve`.
 pub async fn dispatch(args : Array[String]) -> Outcome {
   match parse_command(args) {
-    Help(topic) => {
-      help(topic~)
-      Done
-    }
+    Help(topic) =>
+      match topic {
+        None => {
+          help()
+          Done
+        }
+        Some(name) =>
+          match command_help(name) {
+            Some(text) => {
+              println(text)
+              Done
+            }
+            None => {
+              // A typo asked for help that does not exist; scripts check this.
+              help(topic~)
+              Fail
+            }
+          }
+      }
     Version(json) => {
       if json {
         emit_json(
           @core.jobj([
             ("command", @core.jstr("version")),
+            ("ok", @core.jbool(true)),
             ("version", @core.jstr(@core.version)),
           ]),
         )

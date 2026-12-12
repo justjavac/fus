@@ -25,7 +25,7 @@ Inside a checkout, prefix the same arguments with `moon run src --`.
 | `theme eject [DIR]` | Write the built-in theme as editable files at `DIR` (default `themes/fus`) |
 | `clean` | Remove the output directory, the cache, or both |
 | `help [COMMAND]` | Show the command list, or usage for one command |
-| `version`, `-v`, `--version` | Print `fus 0.2.1` |
+| `version`, `-v`, `--version` | Print `fus 0.2.1`; `--json` prints `{ command, ok, version }` |
 
 ## build
 
@@ -268,6 +268,10 @@ cannot erase the sources.
 fus help
 fus help check
 ```
+
+`fus help TOPIC` prints the usage of one command and exits `0`. A topic that is
+not a command prints the hint and exits `1`: a script asking for help that does
+not exist should not look like success.
 
 ## Global options
 

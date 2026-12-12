@@ -186,6 +186,10 @@ pub using @check {
 
 ///|
 /// The command table behind the executable.
+///
+/// `Outcome` is part of the API. Its constructors are not re-exported — a
+/// `using` block carries types and functions, not enum cases — so the method
+/// `Outcome::failed` is what an embedder uses to pick an exit status.
 pub using @cli {
   type CleanScope,
   type Command,

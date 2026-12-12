@@ -84,6 +84,20 @@ async test "pages: the reason names the ignore rule that matched" {
 }
 
 ///|
+/// `fus help <topic>` is a question, and a topic that is not a command has no
+/// answer. Exit code 1 keeps a typo from looking like success in a script.
+async test "help: an unknown topic exits 1, a known one exits 0" {
+  let missing = @tests.within(30, async fn() {
+    @lib.dispatch(["fus", "help", "nope"])
+  })
+  inspect(missing.failed(), content="true")
+  let known = @tests.within(30, async fn() {
+    @lib.dispatch(["fus", "help", "check"])
+  })
+  inspect(known.failed(), content="false")
+}
+
+///|
 async test "snapshot and diff detect a one-file change" {
   let root = "_build/agent-snapshot"
   @tests.reset_dir(root)

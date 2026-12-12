@@ -85,6 +85,7 @@ pub(all) enum Outcome {
   Fail
   Serve(String, @build.BuildOptions, Int32)
 }
+pub fn Outcome::failed(Self) -> Bool
 
 // Type aliases
 
