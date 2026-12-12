@@ -90,7 +90,7 @@ Run fus check and fus build after each fix.
 # 1. 読む: サーバーを起動せず、機械が読める形で現状を調べる
 fus check --root . --json
 fus pages --root . --json
-fus pages --root . --explain content/about.md --json   # 1 ファイルが除外された理由
+fus pages --root . --explain about.md --json   # 1 ファイルが除外された理由
 
 # 2. 書く: エージェントが触るのは content/、_layouts/、_data/、fus.config.yaml だけ
 

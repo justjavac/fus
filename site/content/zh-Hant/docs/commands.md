@@ -33,7 +33,7 @@ doc: commands
 | `--dest DIR` | 設定中的 `dest` | build、run、serve、check、clean | 覆寫輸出目錄 |
 | `--config FILE` | `fus.config.yaml` | build、run、serve、check、clean | 覆寫設定檔 |
 | `--port N` | `8000` | run、serve | HTTP 監聽埠 |
-| `--explain PATH` | 關 | pages | 只解釋一個來源檔，而不是列出全部 |
+| `--explain PATH` | 關 | pages | 只解釋一個來源檔（相對於 `srcDir`），而不是列出全部 |
 | `--json` | 關 | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | 在 stdout 輸出單行 JSON |
 | `--force` | 關 | build、run、serve、init | 忽略增量快取；對 `init` 表示覆寫既有網站 |
 | `--drafts` | 關 | build、run、serve、check | 納入 `draft: true` 的頁面 |
@@ -102,14 +102,20 @@ fus check --root my-site --json
 
 ```bash
 fus pages --root my-site --json
-fus pages --root my-site --explain content/drafts/wip.md --json
+fus pages --root my-site --explain drafts/wip.md --json
 fus snapshot --root my-site base.json
 fus diff --root my-site base.json --json
 ```
 
 快照為每個產生的檔案保存雜湊，並記錄 HTML 的 `title`、`canonical`、`hreflang`、
 `json_ld` 與 `template_error`。快照路徑相對於目前目錄。`diff` 在檔案新增、刪除或
-改變時結束碼為 1，代理與 CI 都能據此證明一次改動到底改了什麼。
+改變時結束碼為 1，代理與 CI 都能據此證明一次改動到底改了什麼。加上 `--json`
+會回傳三個帶雜湊的陣列；不加則每個差異檔案一行，並給出把目前輸出接受為新基線的
+`snapshot` 指令。
+
+`--explain` 的路徑相對於 `srcDir`（寫 `drafts/wip.md`，不是
+`content/drafts/wip.md`）。比對不到任何檔案時結束碼為 1，而不是回傳空清單：
+「沒有這個檔案」與「沒有被跳過的檔案」是兩個不同的答案。
 
 `fus agent-init --root my-site` 會把這些規則寫進 `AGENTS.md` 的受管段落；
 `fus init` 為新網站寫入同樣的段落。`BEGIN`/`END` 標記之外的內容不會被改動。

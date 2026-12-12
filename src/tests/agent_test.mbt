@@ -38,7 +38,7 @@ async test "agent-init: refreshes only the managed block" {
 }
 
 ///|
-async test "pages: classifies scaffold files and explains a missing path" {
+async test "pages: classifies scaffold files and rejects a missing path" {
   let root = "_build/agent-pages"
   @tests.reset_dir(root)
   @lib.init_site(root)
@@ -47,11 +47,40 @@ async test "pages: classifies scaffold files and explains a missing path" {
     @lib.pages_command(opts, None, false)
   })
   inspect(ok, content="true")
-  // The scaffold has five Markdown pages; AGENTS.md is not a page.
+  // The scaffold has five Markdown pages; AGENTS.md sits outside `content/`, so
+  // a path relative to srcDir finds a page.
   let explained = @tests.within(60, async fn() {
-    @lib.pages_command(opts, Some("AGENTS.md"), false)
+    @lib.pages_command(opts, Some("index.md"), false)
   })
   inspect(explained, content="true")
+  // A path that is not scanned is an error, not an empty success: an agent that
+  // mistypes a path must not read "Scanned 0 file(s)" as a clean answer.
+  let missing = @tests.within(60, async fn() {
+    @lib.pages_command(opts, Some("content/nope.md"), false)
+  })
+  inspect(missing, content="false")
+}
+
+///|
+/// `pages` reports the `ignore` entry that matched, not just "the ignore list":
+/// an agent has to know which line of the config to change.
+async test "pages: the reason names the ignore rule that matched" {
+  let root = "_build/agent-pages-ignore"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Ignore\nsrcDir: content\nignore: [skip]\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.ensure_dir("\{root}/content/skip")
+  @tests.write_file("\{root}/content/skip/a.md", "---\ntitle: A\n---\na\n")
+  let cfg = @tests.within(30, async fn() {
+    @lib.load_config(root, None, None, false)
+  })
+  assert_eq(cfg.ignore_pattern("skip/a.md"), Some("skip"))
+  assert_eq(cfg.ignore_pattern("index.md"), None)
+  // The list mode uses the same lookup, so the two cannot disagree.
+  assert_eq(cfg.is_ignored("skip/a.md"), true)
 }
 
 ///|

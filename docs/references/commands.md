@@ -146,19 +146,21 @@ why?" without building anything.
 
 ```bash
 fus pages --root my-site --json
-fus pages --root my-site --explain content/drafts/secret.md --json
+fus pages --root my-site --explain drafts/secret.md --json
 ```
 
 Each entry has `src`, `path`, `dest`, `url`, `lang`, `collection`, `page`,
 `skip`, `reason` and the full `reasons` array. A skipped page carries at least
-one reason such as `not a configured page extension`, `matches the configured
-ignore list`, `inside excluded directory ...`, `draft excluded without
---drafts`, or `permalink produced an empty URL`.
+one reason such as `not a configured page extension`, `matches ignore pattern
+"skip"` (the entry from `ignore` that matched), `inside excluded directory ...`,
+`draft excluded without --drafts`, or `permalink produced an empty URL`.
 
 With `--explain PATH`, only that source path is returned, together with `found`
 and a `config` object holding `srcDir`, `pageExtensions`, `ignore`,
 `excludedPrefixes` and the effective `drafts` flag. Paths are matched against
-the source-relative name shown in `src`.
+the source-relative name shown in `src`, so `content/about.md` never matches
+`about.md`. A path that no file matches is an error: it exits `1` and prints
+`{ ok: false, error }` instead of an empty page list.
 
 ## snapshot and diff
 
@@ -174,9 +176,11 @@ fus diff --root my-site base.json --json      # compare with the baseline
 
 Snapshot paths are ordinary CLI paths: relative paths are resolved against the
 current directory, not the site root. `diff` without a file reads
-`.fus-snapshot.json` from the current directory. It prints `added`, `removed`
-and `changed` arrays with old and new hashes, exits `0` when identical and `1`
-when anything differs, so it works as a CI gate.
+`.fus-snapshot.json` from the current directory. With `--json` it prints
+`added`, `removed` and `changed` arrays with old and new hashes. Without `--json`
+it prints one line per differing file and the command that accepts the new
+output as the baseline. It exits `0` when identical and `1` when anything
+differs, so it works as a CI gate.
 
 Together with `check --json` and `build --json`, this closes the agent loop:
 inspect inputs, verify structure, build, and prove exactly which output bytes
@@ -273,7 +277,7 @@ fus help check
 | `--dest DIR` | config `dest` | build, run, serve, check, clean | Output directory override |
 | `--config FILE` | `fus.config.yaml` | build, run, serve, check, clean | Config file override; `.json` also accepted |
 | `--port N` | `8000` | run, serve | HTTP listen port |
-| `--explain PATH` | off | pages | Explain one source path instead of listing all files |
+| `--explain PATH` | off | pages | Explain one source path (relative to `srcDir`) instead of listing all files |
 | `--json` | off | build, check, version, clean, init, agent-init, pages, snapshot, diff, theme eject | One compact JSON object on stdout |
 | `--force` | off | build, run, serve, init, theme eject | Ignore the incremental cache; for `init` and `theme eject`, overwrite the target |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |

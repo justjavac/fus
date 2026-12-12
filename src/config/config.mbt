@@ -706,6 +706,14 @@ pub fn Config::cache_path(self : Config) -> String {
 ///|
 /// Whether a relative path matches any configured ignore prefix.
 pub fn Config::is_ignored(self : Config, relative : StringView) -> Bool {
+  self.ignore_pattern(relative) is Some(_)
+}
+
+///|
+/// The `ignore` entry that excludes a relative path, or `None` when the path is
+/// scanned. `pages --explain` needs the name: "matches the ignore list" tells an
+/// agent nothing it can act on.
+pub fn Config::ignore_pattern(self : Config, relative : StringView) -> String? {
   for pattern in self.ignore {
     let p = @core.normalize_slashes(pattern)
     if relative == p ||
@@ -715,10 +723,10 @@ pub fn Config::is_ignored(self : Config, relative : StringView) -> Bool {
         !p.has_suffix("/") &&
         @core.basename(relative) == p
       ) {
-      return true
+      return Some(pattern)
     }
   }
-  false
+  None
 }
 
 ///|

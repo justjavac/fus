@@ -217,8 +217,9 @@ pub async fn pages_command(
     if !is_page {
       reasons.push("not a configured page extension")
     }
-    if cfg.is_ignored(rel) {
-      reasons.push("matches the configured `ignore` list")
+    match cfg.ignore_pattern(rel) {
+      Some(pattern) => reasons.push("matches ignore pattern \"\{pattern}\"")
+      None => ()
     }
     for prefix in prefixes {
       if rel == prefix || rel.has_prefix("\{prefix}/") {
@@ -274,6 +275,19 @@ pub async fn pages_command(
     ),
     ("drafts", @core.jbool(options.drafts)),
   ])
+  // A path the scanner never sees is a dead end for an agent: saying "scanned 0
+  // files" and exiting 0 looks like a clean answer. Report it as an error, and
+  // name the two mistakes that cause it — a path outside srcDir, or one written
+  // absolute when the command expects it relative.
+  if wanted != "" && !found.val {
+    let message = "no file under \{source} matches \"\{wanted}\"; --explain takes a path relative to srcDir"
+    if json {
+      emit_json(error_json("pages", message))
+    } else {
+      println("error: \{message}")
+    }
+    return false
+  }
   let result = @core.jobj([
     ("command", @core.jstr("pages")),
     ("ok", @core.jbool(true)),
@@ -286,6 +300,27 @@ pub async fn pages_command(
   ])
   if json {
     emit_json(result)
+  } else if wanted != "" {
+    // One explained path: print the fields an agent would read from the JSON,
+    // with every reason instead of the single `reason` the list mode shows.
+    let entry = entries[0]
+    println(
+      "\{@core.as_str(@core.get(entry, "src"))} -> \{@core.as_str(@core.get(entry, "url"))}",
+    )
+    println("  dest: \{@core.as_str(@core.get(entry, "dest"))}")
+    println("  collection: \{@core.as_str(@core.get(entry, "collection"))}")
+    let lang = @core.as_str(@core.get(entry, "lang"))
+    if lang != "" {
+      println("  lang: \{lang}")
+    }
+    let reasons = @core.as_array(@core.get(entry, "reasons"))
+    if reasons.is_empty() {
+      println("  reason: included")
+    } else {
+      for item in reasons {
+        println("  reason: \{@core.as_str(item)}")
+      }
+    }
   } else {
     for entry in entries {
       let src = @core.as_str(@core.get(entry, "src"))
@@ -516,10 +551,27 @@ pub async fn diff_command(
     ("removed", @core.jarr(removed)),
     ("changed", @core.jarr(changed)),
   ])
-  if json || !same {
+  if json {
     emit_json(result)
-  } else {
+  } else if same {
     println("Output matches \{path} (\{after.length()} file(s))")
+  } else {
+    // A person reading the terminal gets one line per file. The JSON above keeps
+    // the hashes; here the path is the actionable part.
+    let total = added.length() + removed.length() + changed.length()
+    println("\{total} file(s) differ from \{path}")
+    for entry in removed {
+      println("  removed  \{@core.as_str(@core.get(entry, "path"))}")
+    }
+    for entry in added {
+      println("  added    \{@core.as_str(@core.get(entry, "path"))}")
+    }
+    for entry in changed {
+      println("  changed  \{@core.as_str(@core.get(entry, "path"))}")
+    }
+    println(
+      "Run `fus snapshot --root \{options.root} \{name}` to accept this as the new baseline.",
+    )
   }
   same
 }

@@ -57,6 +57,7 @@ pub struct Config {
 }
 pub fn Config::cache_path(Self) -> String
 pub fn Config::has_lang(Self, StringView) -> Bool
+pub fn Config::ignore_pattern(Self, StringView) -> String?
 pub fn Config::is_ignored(Self, StringView) -> Bool
 pub fn Config::is_multilingual(Self) -> Bool
 pub fn Config::lang_name(Self, StringView) -> String

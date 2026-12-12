@@ -81,7 +81,7 @@ hreflang、JSON-LD，以及 sitemap.xml、robots.txt、llms.txt 是否產生。
 # 1. 讀：用機器可讀的輸出看現況，不必啟動伺服器
 fus check --root . --json
 fus pages --root . --json
-fus pages --root . --explain content/about.md --json   # 某個檔案為何被跳過
+fus pages --root . --explain about.md --json   # 某個檔案為何被跳過
 
 # 2. 寫：代理只編輯 content/、_layouts/、_data/ 與 fus.config.yaml
 

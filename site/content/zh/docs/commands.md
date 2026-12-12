@@ -33,7 +33,7 @@ doc: commands
 | `--dest DIR` | 配置里的 `dest` | build, run, serve, check, clean | 覆盖输出目录 |
 | `--config FILE` | `fus.config.yaml` | build、run、serve、check、clean | 覆盖配置文件 |
 | `--port N` | `8000` | run, serve | HTTP 端口 |
-| `--explain PATH` | 关 | pages | 只解释一个源文件，而不是列出全部 |
+| `--explain PATH` | 关 | pages | 只解释一个源文件（相对于 `srcDir`），而不是列出全部 |
 | `--json` | 关 | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | 在 stdout 输出单行 JSON |
 | `--force` | 关 | build, run, serve, init | 忽略增量缓存；对 `init` 表示覆盖已有站点 |
 | `--drafts` | 关 | build, run, serve, check | 包含 `draft: true` 的页面 |
@@ -101,14 +101,20 @@ fus check --root my-site --json
 
 ```bash
 fus pages --root my-site --json
-fus pages --root my-site --explain content/drafts/wip.md --json
+fus pages --root my-site --explain drafts/wip.md --json
 fus snapshot --root my-site base.json
 fus diff --root my-site base.json --json
 ```
 
 快照为每个生成文件保存哈希，并记录 HTML 的 `title`、`canonical`、`hreflang`、
 `json_ld` 和 `template_error`。快照路径相对于当前目录。`diff` 在文件新增、删除或
-改变时退出码为 1，代理和 CI 都能据此证明一次改动到底改了什么。
+改变时退出码为 1，代理和 CI 都能据此证明一次改动到底改了什么。加 `--json` 返回
+三个带哈希的数组；不加则每个差异文件一行，并给出把当前输出接受为新基线的
+`snapshot` 命令。
+
+`--explain` 的参数相对于 `srcDir`（写 `drafts/wip.md`，不是
+`content/drafts/wip.md`）。匹配不到任何文件时退出码为 1，而不是返回空列表：
+“没有这个文件”和“没有被跳过的文件”是两个不同的答案。
 
 `fus agent-init --root my-site` 会把这些规则写进 `AGENTS.md` 的受管段落；
 `fus init` 为新站点写入同样的段落。`BEGIN`/`END` 标记之外的内容不会被改动。

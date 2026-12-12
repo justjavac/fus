@@ -81,7 +81,7 @@ hreflang、JSON-LD，以及 sitemap.xml、robots.txt、llms.txt 是否生成。
 # 1. 读：机器可读的现状，不启动服务器
 fus check --root . --json
 fus pages --root . --json
-fus pages --root . --explain content/about.md --json   # 某个文件为何被跳过
+fus pages --root . --explain about.md --json   # 某个文件为何被跳过
 
 # 2. 写：代理只编辑 content/、_layouts/、_data/ 与 fus.config.yaml
 

@@ -34,7 +34,7 @@ doc: commands
 | `--dest DIR` | 設定の `dest` | build、run、serve、check、clean | 出力ディレクトリの上書き |
 | `--config FILE` | `fus.config.yaml` | build、run、serve、check、clean | 設定ファイルの上書き |
 | `--port N` | `8000` | run、serve | HTTP の待ち受けポート |
-| `--explain PATH` | オフ | pages | 全件ではなく 1 つのソースを説明する |
+| `--explain PATH` | オフ | pages | 全件ではなく、`srcDir` からの相対パス 1 つを説明する |
 | `--json` | オフ | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | stdout に 1 行の JSON を出す |
 | `--force` | オフ | build、run、serve、init | 増分キャッシュを無視する。`init` では既存サイトを上書きする |
 | `--drafts` | オフ | build、run、serve、check | `draft: true` のページを含める |
@@ -109,7 +109,7 @@ CI の関門として使えます。
 
 ```bash
 fus pages --root my-site --json
-fus pages --root my-site --explain content/drafts/wip.md --json
+fus pages --root my-site --explain drafts/wip.md --json
 fus snapshot --root my-site base.json
 fus diff --root my-site base.json --json
 ```
@@ -117,7 +117,14 @@ fus diff --root my-site base.json --json
 スナップショットは生成物ごとのハッシュと、HTML の `title`、`canonical`、
 `hreflang`、`json_ld`、`template_error` を記録します。パスはカレントディレクトリ
 基準です。`diff` は追加・削除・変更があれば終了コード 1 を返すので、エージェントと
-CI の両方が変更の結果を証明できます。
+CI の両方が変更の結果を証明できます。`--json` ではハッシュ付きの 3 つの配列、
+なしでは差分のあったファイルごとに 1 行と、現在の出力を新しい基準として受け入れる
+`snapshot` コマンドを出力します。
+
+`--explain` のパスは `srcDir` からの相対です（`drafts/wip.md` であり、
+`content/drafts/wip.md` ではありません）。どのファイルにも一致しない場合は
+空のリストではなく終了コード 1 を返します。「ファイルが存在しない」と
+「除外されたファイルがない」は別の答えだからです。
 
 `fus agent-init --root my-site` はこれらの規則を `AGENTS.md` の管理ブロックに
 書き込みます。`fus init` も新しいサイトに同じブロックを入れます。`BEGIN`/`END`

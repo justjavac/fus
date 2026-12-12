@@ -34,7 +34,7 @@ argument builds the site in the current directory.
 | `--dest DIR` | config `dest` | build, run, serve, check, clean | Output directory override |
 | `--config FILE` | `fus.config.yaml` | build, run, serve, check, clean | Configuration file override |
 | `--port N` | `8000` | run, serve | HTTP listen port |
-| `--explain PATH` | off | pages | Explain one source path instead of listing all |
+| `--explain PATH` | off | pages | Explain one source path (relative to `srcDir`) instead of listing all |
 | `--json` | off | build, check, version, clean, init, agent-init, pages, snapshot, diff, theme eject | One compact JSON object on stdout |
 | `--force` | off | build, run, serve, init | Ignore the incremental cache; overwrite an existing site for `init` |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
@@ -110,7 +110,7 @@ that caused one file to be included or skipped.
 
 ```bash
 fus pages --root my-site --json
-fus pages --root my-site --explain content/drafts/wip.md --json
+fus pages --root my-site --explain drafts/wip.md --json
 fus snapshot --root my-site base.json
 fus diff --root my-site base.json --json
 ```
@@ -118,7 +118,14 @@ fus diff --root my-site base.json --json
 A snapshot stores a hash per generated file plus HTML metadata (`title`,
 `canonical`, `hreflang`, `json_ld`, `template_error`). Snapshot file paths are
 relative to the current directory. `diff` exits `1` when any file was added,
-removed or changed, so agents and CI can prove what a change did.
+removed or changed, so agents and CI can prove what a change did. With `--json`
+it returns the three arrays with hashes; without it, one line per differing
+file and the `snapshot` command that accepts the new output as the baseline.
+
+`--explain` takes a path relative to `srcDir` (so `drafts/wip.md`, not
+`content/drafts/wip.md`). A path that matches no file exits `1` instead of
+returning an empty list, because "no such file" and "no skipped files" are
+different answers.
 
 `fus agent-init --root my-site` adds a managed block to `AGENTS.md` with these
 rules; `fus init` writes the same block for new sites. Text outside the

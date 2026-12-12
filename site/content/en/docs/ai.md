@@ -92,7 +92,7 @@ Run fus check and fus build after each fix.
 # 1. Read: machine-readable state, no server
 fus check --root . --json
 fus pages --root . --json
-fus pages --root . --explain content/about.md --json   # why one file was skipped
+fus pages --root . --explain about.md --json   # why one file was skipped
 
 # 2. Write: agent edits content/, _layouts/, _data/ and fus.config.yaml
 
