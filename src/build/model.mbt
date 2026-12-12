@@ -32,6 +32,9 @@ pub struct BuildOptions {
   force : Bool
   drafts : Bool
   quiet : Bool
+  /// Render everything the build renders but write nothing. `check` uses it to
+  /// find template errors without touching the output directory or the cache.
+  render_only : Bool
 }
 
 ///|
@@ -54,6 +57,10 @@ pub struct BuildResult {
   /// `fus build` prints them after the summary; `check` reports the same
   /// conditions with a file name per page.
   warnings : Array[String]
+  /// Source paths whose page or layout produced `<!-- template error -->`.
+  /// Kept apart from `warnings` because `check` needs one entry per file to
+  /// report an error per file, while the summary reads better aggregated.
+  template_errors : Array[String]
   elapsed_ms : Int64
 }
 
@@ -71,7 +78,35 @@ pub fn make_options(
   drafts : Bool,
   quiet : Bool,
 ) -> BuildOptions {
-  BuildOptions::{ root, config, dest, force, drafts, quiet, }
+  BuildOptions::{
+    root,
+    config,
+    dest,
+    force,
+    drafts,
+    quiet,
+    render_only: false,
+  }
+}
+
+///|
+/// The same options with every write turned off.
+///
+/// A validation pass uses this to render the whole site — pages, layouts,
+/// includes — without touching the output directory, the cache or stale files.
+/// `force` is on as well: a cached page proves what the output was, not what the
+/// current template says, and a build that already shipped an error comment
+/// would otherwise make the next check skip the very page it should re-read.
+pub fn BuildOptions::without_writes(self : BuildOptions) -> BuildOptions {
+  BuildOptions::{
+    root: self.root,
+    config: self.config,
+    dest: self.dest,
+    force: true,
+    drafts: self.drafts,
+    quiet: true,
+    render_only: true,
+  }
 }
 
 ///|
@@ -87,6 +122,7 @@ pub fn default_options() -> BuildOptions {
     force: false,
     drafts: false,
     quiet: false,
+    render_only: false,
   }
 }
 

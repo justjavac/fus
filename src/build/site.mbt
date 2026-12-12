@@ -49,7 +49,11 @@ pub async fn build_site_with(
     NoTheme => false
     _ => true
   }
-  @core.ensure_dir(output_root) |> ignore
+  // The validator renders the site without writing it: creating the output
+  // directory would already be a side effect `check` promises not to have.
+  if !options.render_only {
+    @core.ensure_dir(output_root) |> ignore
+  }
   let prefixes = content_prefixes(cfg)
   let env = match engine_env {
     Some(ready) => ready
@@ -233,7 +237,7 @@ pub async fn build_site_with(
       asset_plan.images,
       cfg.base_path,
     )
-    if @core.write_if_changed(out_path, output) {
+    if !options.render_only && @core.write_if_changed(out_path, output) {
       writes += 1
     }
   }
@@ -328,7 +332,7 @@ pub async fn build_site_with(
         asset_plan.images,
         cfg.base_path,
       )
-      if @core.write_if_changed(out_path, output) {
+      if !options.render_only && @core.write_if_changed(out_path, output) {
         writes += 1
       }
       generated.push(Page::{
@@ -350,22 +354,25 @@ pub async fn build_site_with(
   // rebuild copies nothing, and "0 assets" for a site that has a stylesheet
   // reads as if the asset had disappeared. Work per run is `writes`/`skipped`.
   let asset_total = asset_plan.count()
-  let (_asset_copied, asset_skipped, asset_writes) = copy_assets(
-    assets,
-    output_root,
-    cached_files,
-    new_files,
-    cache_valid,
-    asset_plan.targets,
-  )
-  skipped += asset_skipped
-  writes += asset_writes
+  // A render-only pass copies nothing: `check` must leave `_site` untouched.
+  if !options.render_only {
+    let (_asset_copied, asset_skipped, asset_writes) = copy_assets(
+      assets,
+      output_root,
+      cached_files,
+      new_files,
+      cache_valid,
+      asset_plan.targets,
+    )
+    skipped += asset_skipped
+    writes += asset_writes
+  }
   // The built-in stylesheet is linked by the compiled `base`, so it is worth
   // writing only when that layout can still be used: a site that overrides
   // `base` links its own CSS. Whether a page was rendered is not a signal —
   // a fully cached build renders nothing and must still claim the file, or the
   // stale-output pass deletes a stylesheet the site uses.
-  if !embedded_assets.is_empty() {
+  if !options.render_only && !embedded_assets.is_empty() {
     let (_embedded_written, extra_skipped, extra_writes) = write_embedded_assets(
       embedded_assets,
       output_root,
@@ -398,7 +405,7 @@ pub async fn build_site_with(
       new_files.set(dest_rel, @core.jstr(digest))
       let out_path = @core.join_path(output_root, dest_rel)
       let text = @core.trim(page.body) + "\n"
-      if @core.write_if_changed(out_path, text) {
+      if !options.render_only && @core.write_if_changed(out_path, text) {
         writes += 1
       }
     }
@@ -420,45 +427,57 @@ pub async fn build_site_with(
   }
   let blocked_generators : Array[String] = []
   let deferred_generators : Array[String] = []
-  for name in cfg.generate {
-    // Generator outputs join the manifest so that switching a generator off
-    // later removes the file it used to write.
-    let report = run_generator(name, cfg, all_outputs, site_ctx, env, reserved)
-    for rel in report.written {
-      new_files.set(
-        rel,
-        @core.jstr(
-          @core.hash("generator:\{rel}:\{shared_hash}:\{aggregate_hash}"),
-        ),
+  // Generators write files; a render-only pass has nothing to do with them, and
+  // their templates are covered by the layout/include checks.
+  if !options.render_only {
+    for name in cfg.generate {
+      // Generator outputs join the manifest so that switching a generator off
+      // later removes the file it used to write.
+      let report = run_generator(
+        name, cfg, all_outputs, site_ctx, env, reserved,
       )
-      reserved.set(rel, true)
-    }
-    for rel in report.blocked {
-      blocked_generators.push(rel)
-    }
-    for rel in report.deferred {
-      deferred_generators.push(rel)
+      for rel in report.written {
+        new_files.set(
+          rel,
+          @core.jstr(
+            @core.hash("generator:\{rel}:\{shared_hash}:\{aggregate_hash}"),
+          ),
+        )
+        reserved.set(rel, true)
+      }
+      for rel in report.blocked {
+        blocked_generators.push(rel)
+      }
+      for rel in report.deferred {
+        deferred_generators.push(rel)
+      }
     }
   }
   debug_step("removing stale outputs")
   // Outputs from deleted pages, renamed permalinks, removed assets or disabled
   // generators would otherwise stay on disk forever and remain publicly
   // reachable. Everything in the manifest is a file this build wrote once, so
-  // anything the current build did not claim is stale.
-  for key in @core.keys(cached_files) {
-    match new_files.get(key) {
-      None => {
-        let stale = @core.join_path(output_root, key)
-        if @fs.exists(stale) && @fs.kind(stale) == Regular {
-          @fs.remove(stale, allow_missing=true) |> ignore
+  // anything the current build did not claim is stale. `check` deletes nothing.
+  if !options.render_only {
+    for key in @core.keys(cached_files) {
+      match new_files.get(key) {
+        None => {
+          let stale = @core.join_path(output_root, key)
+          if @fs.exists(stale) && @fs.kind(stale) == Regular {
+            @fs.remove(stale, allow_missing=true) |> ignore
+          }
         }
+        Some(_) => ()
       }
-      Some(_) => ()
     }
   }
   debug_step("writing manifest")
-  write_manifest(cfg.cache_path(), shared_hash, aggregate_hash, new_files)
-  |> ignore
+  // `check` runs this pass render-only; writing a manifest there would be the
+  // one thing that changes the site behind the user's back.
+  if !options.render_only {
+    write_manifest(cfg.cache_path(), shared_hash, aggregate_hash, new_files)
+    |> ignore
+  }
   let warnings : Array[String] = []
   if !shellless.is_empty() {
     warnings.push(
@@ -502,6 +521,7 @@ pub async fn build_site_with(
     skipped,
     writes,
     warnings,
+    template_errors,
     // `@env.now()` is already in milliseconds; dividing by 1e6 reported 0 ms
     // for every build.
     elapsed_ms: (@env.now() - started).reinterpret_as_int64(),

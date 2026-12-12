@@ -225,11 +225,15 @@ fn layout_cycle(parents : Map[String, String], start : String) -> String? {
 
 ///|
 /// Validate a site without writing any output, using the built-in formats.
-pub async fn check_site(options : @build.BuildOptions) -> CheckReport {
+pub async fn check_site(
+  options : @build.BuildOptions,
+  render~ : Bool = true,
+) -> CheckReport {
   check_site_with(
     options,
     @formats.FormatRegistry::builtin(),
     @content.ContentRegistry::builtin(),
+    render~,
   )
 }
 
@@ -244,6 +248,7 @@ pub async fn check_site_with(
   options : @build.BuildOptions,
   formats : @formats.FormatRegistry,
   contents : @content.ContentRegistry,
+  render~ : Bool = true,
 ) -> CheckReport {
   let issues : Array[CheckIssue] = []
   let config_path = @config.resolve_config_path(options.root, options.config)
@@ -700,6 +705,23 @@ pub async fn check_site_with(
           "\{rel}: broken internal link \"\{target}\"",
         )
       }
+    }
+  }
+  // A template that fails to compile does not raise: the engine writes an HTML
+  // comment into the page and the build ships it. That made `check` green on a
+  // site whose pages were visibly broken. The probe below runs the real
+  // pipeline with writes turned off, so it sees the same data, collections,
+  // page fields and engine selection the build does, and reports one error per
+  // offending source file. `--no-render` skips it for a structural-only pass.
+  if render {
+    let probe = @build.BuildOptions::without_writes(options)
+    let rendered = @build.build_site_with(probe, formats, contents, None)
+    for src in rendered.template_errors {
+      report_issue(
+        issues,
+        Error,
+        "\{src}: template error; the page renders an HTML comment instead of content",
+      )
     }
   }
   let mut errors = 0

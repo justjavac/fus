@@ -15,7 +15,7 @@ doc: commands
 | `build` | ページを描画し、アセットをコピーし、変わったものだけ書き出す |
 | `run` | ビルドしてから配信と監視——プレビューへの最短経路 |
 | `serve` | `run` と同じ流れ。スクリプト向けの名前 |
-| `check` | 設定、レイアウト、include、permalink、下書きを検証する。出力は書かない |
+| `check` | 設定、レイアウト、include、リンク、テンプレートを検証する。メモリ上で描画し、ファイルは書かない |
 | `pages` | スキャンされたページ、URL、スキップ理由を一覧する |
 | `snapshot [FILE]` | 生成物のハッシュを記録して後で比較する |
 | `diff [BASELINE]` | スナップショットと比較し、差分があれば終了コード 1 |
@@ -38,6 +38,7 @@ doc: commands
 | `--json` | オフ | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | stdout に 1 行の JSON を出す |
 | `--force` | オフ | build、run、serve、init | 増分キャッシュを無視する。`init` では既存サイトを上書きする |
 | `--drafts` | オフ | build、run、serve、check | `draft: true` のページを含める |
+| `--no-render` | オフ | check | メモリ上の描画を省略し、構造検査だけを行う |
 | `--cache`、`--output` | 両方削除 | clean | 片側だけ削除する。`--cache` は出力を残し、`--output` はキャッシュを残す |
 | `-q`、`--quiet` | オフ | build | ビルドの要約を出さない |
 
@@ -47,7 +48,7 @@ doc: commands
 fus build --root my-site
 # Built 7 pages, 1 paginated, 2 assets in 3 ms (10 writes, 0 cached)
 fus build --root my-site --json
-# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[]}
+# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[],"template_errors":[]}
 ```
 
 各ページは front matter、本文、レイアウト、共有データツリーに対してハッシュされます。
@@ -114,6 +115,14 @@ fus check --root my-site --json
 ビルドからずれることはありません。Markdown と HTML の内部リンク切れも検出し、
 コード例と外部 URL は無視します。エラーがあれば終了コード 1 を返すため、そのまま
 CI の関門として使えます。
+
+コンパイルに失敗したテンプレートは例外を出しません。エンジンは
+`<!-- template error -->` というコメントをページに書き込み、ビルドは警告だけを出して
+そのまま出力します。そこで `check` はさらに、サイトをメモリ上で 1 回描画します。
+同じデータ、同じコレクション、同じエンジンを使い、書き込みだけを行いません。
+書き出されるものは何もなく、`_site` も `.fus-cache` も作られず、削除もされません。
+この描画のため `check` の所要時間はキャッシュなしのビルドと同程度になります。`--no-render` を付ければ
+構造検査だけの速いモードになります。
 
 ## エージェント向けコマンド
 

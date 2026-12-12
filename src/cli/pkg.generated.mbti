@@ -13,7 +13,7 @@ pub fn agents_block() -> String
 
 pub async fn build_command(@build.BuildOptions, json? : Bool) -> Unit
 
-pub async fn check_command(@build.BuildOptions, json? : Bool) -> Bool
+pub async fn check_command(@build.BuildOptions, json? : Bool, render? : Bool) -> Bool
 
 pub async fn clean_site(@build.BuildOptions, CleanScope, json? : Bool) -> Bool
 
@@ -64,7 +64,7 @@ pub enum Command {
   Clean(@build.BuildOptions, CleanScope, Bool)
   Serve(@build.BuildOptions, Int32)
   Run(@build.BuildOptions, Int32)
-  Check(@build.BuildOptions, Bool)
+  Check(@build.BuildOptions, Bool, Bool)
   Build(@build.BuildOptions, Bool)
   Pages(@build.BuildOptions, String?, Bool)
   Snapshot(@build.BuildOptions, String?, Bool)

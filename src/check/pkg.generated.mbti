@@ -8,9 +8,9 @@ import {
 }
 
 // Values
-pub async fn check_site(@build.BuildOptions) -> CheckReport
+pub async fn check_site(@build.BuildOptions, render? : Bool) -> CheckReport
 
-pub async fn check_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry) -> CheckReport
+pub async fn check_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry, render? : Bool) -> CheckReport
 
 pub fn collect_links(StringView) -> Array[String]
 

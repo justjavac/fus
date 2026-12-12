@@ -16,7 +16,7 @@ Inside a checkout, prefix the same arguments with `moon run src --`.
 | `build` | Build the site and print a summary. Default when no command is given |
 | `run` | Build, then serve and watch the site. The shortest path to a preview |
 | `serve` | Same pipeline as `run`, named for scripts that start a server |
-| `check` | Validate the site without writing output; exits 1 on errors |
+| `check` | Validate the site, render it in memory, exit 1 on errors; writes nothing |
 | `pages` | List scanned pages, URLs and skip reasons |
 | `snapshot [FILE]` | Hash the generated files for later comparison |
 | `diff [BASELINE]` | Compare the output with a snapshot; exits 1 when it differs |
@@ -53,10 +53,12 @@ Built 5 pages, 1 paginated, 1 assets in 3 ms (7 writes, 0 cached)
   pages alone
 
 With `--json`, the same facts arrive as one compact object. `--json` overrides
-`--quiet`, and warnings stay in an array instead of being printed as lines:
+`--quiet`, and warnings stay in an array instead of being printed as lines.
+`template_errors` names the pages that rendered an error comment this run, one
+entry per file, so an agent does not have to split the warning text:
 
 ```json
-{"command":"build","ok":true,"pages":5,"generated":1,"assets":1,"writes":0,"cached":7,"elapsed_ms":42,"warnings":[]}
+{"command":"build","ok":true,"pages":5,"generated":1,"assets":1,"writes":0,"cached":7,"elapsed_ms":42,"warnings":[],"template_errors":[]}
 ```
 
 The exit status remains 0: warnings never fail a build.
@@ -92,6 +94,7 @@ deploy.
 ```bash
 fus check --root my-site
 fus check --root my-site --drafts
+fus check --root my-site --no-render
 fus check --root my-site --json
 ```
 
@@ -107,6 +110,7 @@ It reports:
 | Page or layout names a layout that does not exist | error |
 | Two pages resolve to the same output path | error |
 | Internal link points to a page or asset that will not be written | error |
+| Layout, include or page template fails to render | error |
 | Layout chain loops back on itself | error |
 | `include "name"` target missing | warning |
 | Unknown generator name | warning |
@@ -138,6 +142,20 @@ finding carries its level and message:
 ```
 
 The exit status is `1` when at least one error was reported, `0` otherwise.
+
+Template errors are the last finding on the list and the only one that costs a
+render: a template that fails to compile does not raise, the engine writes an
+`<!-- template error -->` comment into the page, and a build ships it. `check`
+therefore runs the build pipeline a second time in memory — same data, same
+collections, same engine selection — with every write turned off, and reports one
+error per source file. Nothing is written: no `_site`, no `.fus-cache`, no stale
+file removed. `--no-render` skips that pass for a structural-only check, which is
+faster but cannot catch a broken template.
+
+`build` reports the same condition as a warning, and only for pages it rendered
+in that run: a cached page keeps its previous output, so the warning does not
+reappear on an unchanged rebuild. `check` always re-renders, which is why it is
+the reliable gate.
 
 `pages` counts source pages and `assets` counts the asset set the build plans,
 so the two commands agree on assets. `build` additionally counts generated
@@ -291,6 +309,7 @@ not exist should not look like success.
 | `--json` | off | build, check, version, clean, init, agent-init, pages, snapshot, diff, theme eject | One compact JSON object on stdout |
 | `--force` | off | build, run, serve, init, theme eject | Ignore the incremental cache; for `init` and `theme eject`, overwrite the target |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
+| `--no-render` | off | check | Skip the in-memory render; structural checks only |
 | `--cache`, `--output` | both on | clean | Delete one side only: `--cache` keeps the output, `--output` keeps the cache |
 | `--output` | off | clean | Remove only the output directory |
 | `--cache` | off | clean | Remove only `.fus-cache` |

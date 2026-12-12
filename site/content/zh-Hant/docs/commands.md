@@ -14,7 +14,7 @@ doc: commands
 | `build` | 轉譯頁面、複製資源、只寫入有變動的檔案 |
 | `run` | 建置後提供服務並監看——預覽的最短路徑 |
 | `serve` | 與 `run` 相同的流程，名字給腳本用 |
-| `check` | 驗證設定、版面、include、permalink 與草稿，但不寫出檔案 |
+| `check` | 驗證設定、版面、include、連結與樣板；在記憶體中渲染，不寫檔案 |
 | `pages` | 列出掃描到的頁面、URL 與跳過原因 |
 | `snapshot [FILE]` | 為產生的檔案記錄雜湊，供之後比較 |
 | `diff [BASELINE]` | 與快照比較；有差異時結束碼為 1 |
@@ -37,6 +37,7 @@ doc: commands
 | `--json` | 關 | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | 在 stdout 輸出單行 JSON |
 | `--force` | 關 | build、run、serve、init | 忽略增量快取；對 `init` 表示覆寫既有網站 |
 | `--drafts` | 關 | build、run、serve、check | 納入 `draft: true` 的頁面 |
+| `--no-render` | 關 | check | 跳過記憶體渲染，只做結構檢查 |
 | `--cache`、`--output` | 兩者都刪 | clean | 只刪一側：`--cache` 保留輸出，`--output` 保留快取 |
 | `-q`、`--quiet` | 關 | build | 不輸出建置摘要 |
 
@@ -46,7 +47,7 @@ doc: commands
 fus build --root my-site
 # Built 7 pages, 1 paginated, 2 assets in 3 ms (10 writes, 0 cached)
 fus build --root my-site --json
-# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[]}
+# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[],"template_errors":[]}
 ```
 
 每個頁面都會對它的 front matter、本文、版面與共用資料樹取雜湊。只有雜湊改變的頁面會被
@@ -107,6 +108,12 @@ fus check --root my-site --json
 `check` 與建置共用同一個掃描器，所以它的 permalink 與 ignore 規則不會和真正的建置
 走鐘。它也會檢查 Markdown 與 HTML 中的站內斷鏈，並忽略程式碼範例與外部 URL。
 發現錯誤時結束碼為 1，因此可以直接當成 CI 的關卡。
+
+樣板編譯失敗不會拋出例外：引擎會在頁面裡寫入 `<!-- template error -->` 註解，建置
+照樣把它寫出去，只留下一則警告。因此 `check` 還會在記憶體中把網站渲染一次——同樣的
+資料、同樣的集合、同樣的引擎——只是不寫任何檔案，並按檔案逐一報錯。它不會寫
+`_site`、不會寫 `.fus-cache`，也不會刪除任何東西。這一輪渲染就是 `check` 耗時接近
+一次無快取建置的原因；`--no-render` 可以退回只做結構檢查的快速模式。
 
 ## 面向 agent 的指令
 

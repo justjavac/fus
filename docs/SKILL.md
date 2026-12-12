@@ -88,8 +88,10 @@ Rules that hold for every task:
 1. Run commands from the module root, or pass `--root` with an absolute path.
 2. Never hand-edit `_site/` or `.fus-cache/` — they are generated. Use `clean`.
 3. Run `check` before reporting a build problem as fixed: it reports missing
-   layouts, broken includes, duplicate permalinks and unclosed front matter
-   without writing anything.
+   layouts, broken includes, duplicate permalinks, unclosed front matter and
+   template errors without writing anything. It does render the site in memory,
+   so it costs about an uncached build; `--no-render` keeps the structural-only
+   pass.
 4. A build summary of `0 writes, N cached` means success, not that nothing ran.
 5. For an unknown token in `fus.config.yaml`, consult `configuration.md` before
    adding it; unknown keys are ignored rather than reported.

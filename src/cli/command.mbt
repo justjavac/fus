@@ -29,7 +29,8 @@ pub enum Command {
   Clean(@build.BuildOptions, CleanScope, Bool)
   Serve(@build.BuildOptions, Int32)
   Run(@build.BuildOptions, Int32)
-  Check(@build.BuildOptions, Bool)
+  /// Options, JSON output and whether the in-memory render runs.
+  Check(@build.BuildOptions, Bool, Bool)
   Build(@build.BuildOptions, Bool)
   /// Optional `--explain` source path, and JSON output.
   Pages(@build.BuildOptions, String?, Bool)
@@ -85,7 +86,7 @@ pub fn help(topic~ : String? = None) -> Unit {
       }
     None =>
       println(
-        "fus - a fast static site generator for MoonBit\n\nUsage:\n  fus <command> [options]\n\nFor agents (no server needed):\n  fus check --root . --json       machine-readable findings; exit 1 on errors\n  fus build --root . --json       build stats; a second run reports cached pages\n  fus pages --root . --json       scanned pages, URLs and skip reasons\n  fus snapshot --root . base.json && fus diff --root . base.json\n  fus agent-init --root .         add/refresh the managed AGENTS.md block\nDo not start serve/run to inspect a build. Never edit _site/ or .fus-cache/.\n\nCommands:\n  build            Build the site into the output directory (default)\n  run              Build, then serve and watch the site\n  serve            Serve the site, rebuilding on change\n  check            Validate config, layouts, includes and permalinks\n  pages            List scanned pages, their URLs and why a page is skipped\n  snapshot         Hash the generated files for later comparison\n  diff             Compare the current output against a saved snapshot\n  init [DIR]       Create a new site skeleton\n  agent-init       Insert or refresh the managed agent block in AGENTS.md\n  theme eject      Write the built-in theme as editable files\n  clean            Remove the output and cache directories\n  help [COMMAND]   Show this help, or the usage of one command\n  version          Print the version\n\nOptions:\n  --root DIR       Site root (default: current directory)\n  --dest DIR       Output directory override\n  --config FILE    Configuration file override\n  --port N         HTTP port for run/serve (default: 8000)\n  --explain PATH   Explain why one source path was included or skipped (pages)\n  --json           Structured, single-line JSON output on stdout\n  --force          Ignore the incremental cache\n  --drafts         Include pages marked as drafts\n  -q, --quiet      Suppress the build summary\n  -v, --version    Print version\n  -h, --help       Show this help\n\nFormats:\n  config           fus.config.yaml | .yml | .json | .toml | .ini\n  pages            .md .markdown .html .htm .jinja .j2 .liquid\n  templates        .jinja / .j2 use Jinja, .liquid uses Liquid\n  data             _data/*.yaml .yml .json .toml .ini .csv .tsv .md\n\nRun `fus help <command>` for the options of one command.\n",
+        "fus - a fast static site generator for MoonBit\n\nUsage:\n  fus <command> [options]\n\nFor agents (no server needed):\n  fus check --root . --json       machine-readable findings; exit 1 on errors\n  fus build --root . --json       build stats; a second run reports cached pages\n  fus pages --root . --json       scanned pages, URLs and skip reasons\n  fus snapshot --root . base.json && fus diff --root . base.json\n  fus agent-init --root .         add/refresh the managed AGENTS.md block\nDo not start serve/run to inspect a build. Never edit _site/ or .fus-cache/.\n\nCommands:\n  build            Build the site into the output directory (default)\n  run              Build, then serve and watch the site\n  serve            Serve the site, rebuilding on change\n  check            Validate config, layouts, includes and permalinks\n  pages            List scanned pages, their URLs and why a page is skipped\n  snapshot         Hash the generated files for later comparison\n  diff             Compare the current output against a saved snapshot\n  init [DIR]       Create a new site skeleton\n  agent-init       Insert or refresh the managed agent block in AGENTS.md\n  theme eject      Write the built-in theme as editable files\n  clean            Remove the output and cache directories\n  help [COMMAND]   Show this help, or the usage of one command\n  version          Print the version\n\nOptions:\n  --root DIR       Site root (default: current directory)\n  --dest DIR       Output directory override\n  --config FILE    Configuration file override\n  --port N         HTTP port for run/serve (default: 8000)\n  --explain PATH   Explain why one source path was included or skipped (pages)\n  --no-render      Skip the in-memory render pass (check)\n  --json           Structured, single-line JSON output on stdout\n  --force          Ignore the incremental cache\n  --drafts         Include pages marked as drafts\n  -q, --quiet      Suppress the build summary\n  -v, --version    Print version\n  -h, --help       Show this help\n\nFormats:\n  config           fus.config.yaml | .yml | .json | .toml | .ini\n  pages            .md .markdown .html .htm .jinja .j2 .liquid\n  templates        .jinja / .j2 use Jinja, .liquid uses Liquid\n  data             _data/*.yaml .yml .json .toml .ini .csv .tsv .md\n\nRun `fus help <command>` for the options of one command.\n",
       )
   }
 }
@@ -103,7 +104,7 @@ fn command_help(name : String) -> String? {
     "serve" =>
       "fus serve [--root DIR] [--port N] [--force] [--drafts]\n\nSame pipeline as `run`; kept for scripts that name the server explicitly."
     "check" =>
-      "fus check [--root DIR] [--config FILE] [--drafts] [--json]\n\nValidates the site without writing output: configuration syntax, missing\ncontent/layout directories, unclosed front matter, missing layouts, layout\ncycles, missing includes, duplicate permalinks, unknown generators and drafts.\nWith --json, prints { ok, errors, warnings, pages, assets, issues } with one\n{ level, message } object per finding. Exits 1 when errors were found."
+      "fus check [--root DIR] [--config FILE] [--drafts] [--no-render] [--json]\n\nValidates the site without writing output: configuration syntax, missing\ncontent/layout directories, unclosed front matter, missing layouts, layout\ncycles, missing includes, duplicate permalinks, unknown generators, drafts, and\ntemplate errors. The last one needs the render pass, which runs the build\npipeline in memory and writes nothing; --no-render skips it for a faster\nstructural check. With --json, prints { ok, errors, warnings, pages, assets,\nissues } with one { level, message } object per finding. Exits 1 when errors\nwere found."
     "pages" =>
       "fus pages [--root DIR] [--config FILE] [--drafts] [--json] [--explain PATH]\n\nLists every file under srcDir as Fus sees it: source path, output path, URL,\nlanguage, collection, skip flag and the first reason a page was skipped. With\n--explain PATH, returns only that path with every matching reason plus the\nconfigured srcDir, page extensions and ignore prefixes."
     "snapshot" =>
@@ -171,7 +172,8 @@ fn is_option(arg : StringView) -> Bool {
   arg == "--quiet" ||
   arg == "--output" ||
   arg == "--cache" ||
-  arg == "--all"
+  arg == "--all" ||
+  arg == "--no-render"
 }
 
 ///|
@@ -241,6 +243,9 @@ pub fn parse_options_result(
         "--json" => ()
         "-q" | "--quiet" => quiet = true
         "--output" | "--cache" | "--all" => ()
+        // Accepted here and read back from the raw arguments by `check`, which
+        // is the only command that acts on it.
+        "--no-render" => ()
         _ =>
           if name.has_prefix("-") {
             errors.push("unknown option \{name}")
@@ -314,6 +319,17 @@ fn tail_args(args : Array[String], from : Int32) -> Array[String] {
 fn json_output(args : Array[String]) -> Bool {
   for arg in args {
     if arg == "--json" {
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// Whether `--name` appears in the raw arguments.
+fn flag_present(args : Array[String], name : String) -> Bool {
+  for arg in args {
+    if arg == name {
       return true
     }
   }
@@ -460,7 +476,8 @@ pub fn parse_command(args : Array[String]) -> Command {
         match command {
           "serve" => Serve(parsed.options, parsed.port)
           "run" => Run(parsed.options, parsed.port)
-          "check" => Check(parsed.options, json)
+          "check" =>
+            Check(parsed.options, json, !flag_present(tail, "--no-render"))
           _ => Build(parsed.options, json)
         }
       }
@@ -544,13 +561,13 @@ pub async fn dispatch(args : Array[String]) -> Outcome {
           Done
         }
       }
-    Check(opts, json) =>
+    Check(opts, json, render) =>
       match config_error(opts) {
         Some(message) => {
           fail_with("check", message, json)
           Fail
         }
-        None => if check_command(opts, json~) { Done } else { Fail }
+        None => if check_command(opts, json~, render~) { Done } else { Fail }
       }
     Pages(opts, explain, json) =>
       if pages_command(opts, explain, json) {
@@ -963,6 +980,10 @@ pub async fn build_command(
           "warnings",
           @core.jarr(result.warnings.map(fn(item) { @core.jstr(item) })),
         ),
+        (
+          "template_errors",
+          @core.jarr(result.template_errors.map(fn(item) { @core.jstr(item) })),
+        ),
       ]),
     )
   } else {
@@ -985,8 +1006,9 @@ pub async fn build_command(
 pub async fn check_command(
   options : @build.BuildOptions,
   json~ : Bool = false,
+  render~ : Bool = true,
 ) -> Bool {
-  let report = @check.check_site(options)
+  let report = @check.check_site(options, render~)
   if json {
     let issues : Array[Json] = []
     for issue in report.issues {

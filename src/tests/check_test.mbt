@@ -549,6 +549,116 @@ async test "check: template expressions in link targets are not broken links" {
 }
 
 ///|
+/// A layout that does not compile writes `<!-- template error -->` into the
+/// page instead of raising, so a build ships a broken page with only a warning.
+/// `check` renders the site in memory and fails on it before the deploy.
+async test "check: a broken layout is an error, not a green build" {
+  let root = "_build/check-template-error"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Broken\nsrcDir: content\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.jinja",
+    "<html><body>{% if page.title %}{{ body }}</body></html>",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.is_ok(), content="false")
+  let found = report.issues.any(fn(issue) {
+    issue.message.contains("index.md") &&
+    issue.message.contains("template error")
+  })
+  inspect(found, content="true")
+  // The structural pass alone still passes: that is what `--no-render` runs.
+  let structural = @tests.within(90, async fn() {
+    @lib.check_site(
+      @lib.make_options(root, None, None, false, false, true),
+      render=false,
+    )
+  })
+  inspect(structural.is_ok(), content="true")
+  // And `build` keeps its old contract: a warning, exit 0, page written.
+  let built = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(built.writes, content="1")
+  assert_eq(built.template_errors.length(), 1)
+}
+
+///|
+/// A Liquid include that fails to compile fails every page that renders it.
+async test "check: a broken liquid include names the page" {
+  let root = "_build/check-template-error-liquid"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Liquid\nsrcDir: content\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.liquid",
+    "<html><body>{% include \"nav\" %}{{ body }}</body></html>",
+  )
+  @tests.write_file("\{root}/_includes/nav.liquid", "{% for item in %}")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.is_ok(), content="false")
+  let found = report.issues.any(fn(issue) {
+    issue.message.contains("index.md") &&
+    issue.message.contains("template error")
+  })
+  inspect(found, content="true")
+}
+
+///|
+/// `check` renders, so it must leave the site exactly as it found it: no
+/// `_site`, no `.fus-cache`, and no new bytes in either after a build.
+async test "check: rendering writes nothing" {
+  let root = "_build/check-read-only"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Untouched\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.is_ok(), content="true")
+  inspect(@fs.exists("\{root}/_site"), content="false")
+  inspect(@fs.exists("\{root}/.fus-cache"), content="false")
+  // After a build, the same pass leaves the manifest and the output alone.
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+    |> ignore
+  })
+  let page_before = @tests.within(30, async fn() {
+    @fs.read_text("\{root}/_site/index.html")
+  })
+  let manifest_path = "\{root}/.fus-cache/manifest.json"
+  let manifest_before = @tests.within(30, async fn() {
+    @fs.read_text(manifest_path)
+  })
+  @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+    |> ignore
+  })
+  let page_after = @tests.within(30, async fn() {
+    @fs.read_text("\{root}/_site/index.html")
+  })
+  let manifest_after = @tests.within(30, async fn() {
+    @fs.read_text(manifest_path)
+  })
+  assert_eq(page_after, page_before)
+  assert_eq(manifest_after, manifest_before)
+}
+
+///|
 /// `check` and `build` must report the same `assets` for the same site. They
 /// used to count different things — files copied this run against files
 /// scanned — so a CI gate comparing the two numbers saw a mismatch that was

@@ -12,7 +12,7 @@ fn command_name(command : @cli.Command) -> String {
     @cli.Clean(_, _, _) => "clean"
     @cli.Serve(_, _) => "serve"
     @cli.Run(_, _) => "run"
-    @cli.Check(_, _) => "check"
+    @cli.Check(_, _, _) => "check"
     @cli.Build(_, _) => "build"
     @cli.Pages(_, _, _) => "pages"
     @cli.Snapshot(_, _, _) => "snapshot"
@@ -299,11 +299,11 @@ test "cli: --json is accepted by every command that reports a result" {
     content="version, check, build, clean, init, agent-init, pages, snapshot, diff, theme eject",
   )
   match @cli.parse_command(["fus", "check", "--json"]) {
-    @cli.Check(_, json) => inspect(json, content="true")
+    @cli.Check(_, json, _) => inspect(json, content="true")
     _ => inspect("not check", content="true")
   }
   match @cli.parse_command(["fus", "check"]) {
-    @cli.Check(_, json) => inspect(json, content="false")
+    @cli.Check(_, json, _) => inspect(json, content="false")
     _ => inspect("not check", content="false")
   }
 }

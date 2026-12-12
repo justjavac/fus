@@ -14,7 +14,7 @@ doc: commands
 | `build` | 渲染页面、拷贝资源，只写变化的文件 |
 | `run` | 构建后启动服务器并监听变化，最常用的预览方式 |
 | `serve` | 与 `run` 同一套实现，给脚本用的名字 |
-| `check` | 只读校验配置、布局、include、permalink 与草稿 |
+| `check` | 只读校验配置、布局、include、链接与模板；在内存中渲染，不写文件 |
 | `pages` | 列出扫描到的页面、URL 与跳过原因 |
 | `snapshot [FILE]` | 为生成的文件记录哈希，供之后比较 |
 | `diff [BASELINE]` | 与快照比较；有差异时退出码 1 |
@@ -37,6 +37,7 @@ doc: commands
 | `--json` | 关 | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | 在 stdout 输出单行 JSON |
 | `--force` | 关 | build, run, serve, init | 忽略增量缓存；对 `init` 表示覆盖已有站点 |
 | `--drafts` | 关 | build, run, serve, check | 包含 `draft: true` 的页面 |
+| `--no-render` | 关 | check | 跳过内存渲染，只做结构检查 |
 | `--cache`、`--output` | 都删 | clean | 只删一侧：`--cache` 保留输出，`--output` 保留缓存 |
 | `-q`, `--quiet` | 关 | build | 不打印构建摘要 |
 
@@ -46,7 +47,7 @@ doc: commands
 fus build --root my-site
 # Built 7 pages, 1 paginated, 2 assets in 3 ms (10 writes, 0 cached)
 fus build --root my-site --json
-# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[]}
+# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[],"template_errors":[]}
 ```
 
 每个页面都会和它的 front matter、正文、布局以及共享数据一起做哈希。只有哈希
@@ -105,6 +106,12 @@ fus check --root my-site --json
 `check` 与构建共用扫描器，permalink 与忽略规则不会和真实构建产生偏差。它还会
 检查 Markdown 与 HTML 中的站内断链，忽略代码示例和外部 URL。发现错误时退出码
 为 1，可以直接当作 CI 门禁。
+
+模板编译失败不会抛错：引擎会往页面里写一段 `<!-- template error -->` 注释，构建照常
+把它写出去，只给一条警告。因此 `check` 还会在内存里把站点渲染一遍——同样的数据、
+同样的集合、同样的引擎——只是不写任何文件，并按文件逐个报错。它不会写 `_site`、
+不会写 `.fus-cache`、也不会删除文件。这一遍渲染是 `check` 耗时接近一次无缓存构建的原因；
+`--no-render` 可以退回只做结构检查的快速模式。
 
 ## 面向 agent 的命令
 

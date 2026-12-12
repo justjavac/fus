@@ -8,6 +8,13 @@ The current supported surface is in [formats.md](formats.md).
 
 ## Recently done (unreleased)
 
+- **`check` catches template errors.** A template that fails to compile does not
+  raise: the engine writes an `<!-- template error -->` comment and the build
+  ships the page with only a warning. `check` now runs the build pipeline a second
+  time in memory, with every write turned off, and reports one error per source
+  file — same data, same collections, same engine selection as the build. The
+  pass is why `check` no longer leaves a green build on a visibly broken page;
+  `--no-render` keeps the old structural-only path for a faster lint.
 - **CSV and TSV data files.** `_data/people.csv` arrives as `data.people`, an
   array of objects keyed by the header row, and `_data/x.tsv` does the same with
   tabs. Quoting follows RFC 4180 — the delimiter, doubled quotes and embedded
@@ -311,14 +318,6 @@ The current supported surface is in [formats.md](formats.md).
   each page is written once instead of twice.
 - **Reported timings were 1000× too small.** `@env.now()` is milliseconds and
   was divided by 1e6, so every build printed `in 0 ms`.
-
-## P1 — template engine
-
-- **`check` cannot detect template render failures.** `build` now reports them
-  in its warnings with the page name, but the failed page is still written with
-  a `<!-- template error: … -->` comment. `check` skips examples inside code
-  spans, so it cannot flag the common "example executed as a real include"
-  case before the build.
 
 ## P1 — formats
 

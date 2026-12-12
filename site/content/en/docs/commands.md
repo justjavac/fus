@@ -15,7 +15,7 @@ argument builds the site in the current directory.
 | `build` | Render pages, copy assets, write what changed |
 | `run` | Build, then serve and watch — the short path to a preview |
 | `serve` | Same pipeline as `run`, named for scripts |
-| `check` | Validate config, layouts, includes, permalinks and drafts without writing output |
+| `check` | Validate config, layouts, includes, links and templates; renders in memory, writes nothing |
 | `pages` | List scanned pages, URLs and skip reasons |
 | `snapshot [FILE]` | Hash the generated files for later comparison |
 | `diff [BASELINE]` | Compare output with a snapshot; exit 1 when it differs |
@@ -38,6 +38,7 @@ argument builds the site in the current directory.
 | `--json` | off | build, check, version, clean, init, agent-init, pages, snapshot, diff, theme eject | One compact JSON object on stdout |
 | `--force` | off | build, run, serve, init | Ignore the incremental cache; overwrite an existing site for `init` |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
+| `--no-render` | off | check | Skip the in-memory render; structural checks only |
 | `--cache`, `--output` | both on | clean | Delete one side only: `--cache` keeps the output, `--output` keeps the cache |
 | `-q`, `--quiet` | off | build | Suppress the build summary |
 
@@ -47,7 +48,7 @@ argument builds the site in the current directory.
 fus build --root my-site
 # Built 7 pages, 1 paginated, 2 assets in 3 ms (10 writes, 0 cached)
 fus build --root my-site --json
-# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[]}
+# {"command":"build","ok":true,"pages":7,"generated":1,"assets":2,"writes":0,"cached":10,"elapsed_ms":3,"warnings":[],"template_errors":[]}
 ```
 
 Every page is hashed against its front matter, body, layout and the shared data
@@ -116,6 +117,14 @@ fus check --root my-site --json
 cannot drift from a real build. It also reports broken internal links in Markdown
 and HTML, ignoring code samples and external URLs. It exits with status 1 when
 an error is found, which makes it a usable CI gate.
+
+A template that fails to compile does not raise: the engine writes an
+`<!-- template error -->` comment into the page and the build ships it with a
+warning. So `check` also renders the site once in memory — same data, same
+collections, same engine — with every write turned off, and reports one error per
+broken file. Nothing is written: no `_site`, no `.fus-cache`, nothing deleted.
+That render is why `check` costs about as much as an uncached build; `--no-render`
+keeps the structural-only pass for a faster lint.
 
 ## Agent commands
 

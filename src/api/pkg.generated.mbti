@@ -48,11 +48,11 @@ pub fn catalog(@json.Json, StringView, StringView) -> @json.Json
 
 pub fn char_at(StringView, Int32) -> Char
 
-pub async fn check_command(@build.BuildOptions, json? : Bool) -> Bool
+pub async fn check_command(@build.BuildOptions, json? : Bool, render? : Bool) -> Bool
 
-pub async fn check_site(@build.BuildOptions) -> @check.CheckReport
+pub async fn check_site(@build.BuildOptions, render? : Bool) -> @check.CheckReport
 
-pub async fn check_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry) -> @check.CheckReport
+pub async fn check_site_with(@build.BuildOptions, @formats.FormatRegistry, @content.ContentRegistry, render? : Bool) -> @check.CheckReport
 
 pub async fn clean_site(@build.BuildOptions, @cli.CleanScope, json? : Bool) -> Bool
 

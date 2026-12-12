@@ -101,7 +101,9 @@ pub struct BuildOptions {
   force : Bool
   drafts : Bool
   quiet : Bool
+  render_only : Bool
 }
+pub fn BuildOptions::without_writes(Self) -> Self
 
 pub struct BuildResult {
   pages : Int32
@@ -110,6 +112,7 @@ pub struct BuildResult {
   skipped : Int32
   writes : Int32
   warnings : Array[String]
+  template_errors : Array[String]
   elapsed_ms : Int64
 }
 
