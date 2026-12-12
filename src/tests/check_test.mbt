@@ -547,3 +547,61 @@ async test "check: template expressions in link targets are not broken links" {
   inspect(report.errors, content="0")
   inspect(report.warnings, content="0")
 }
+
+///|
+/// `check` and `build` must report the same `assets` for the same site. They
+/// used to count different things — files copied this run against files
+/// scanned — so a CI gate comparing the two numbers saw a mismatch that was
+/// not a real difference. The set is: theme `static/`, site `static/`,
+/// non-page files under the content root and the built-in stylesheet.
+async test "check: the asset count matches the build" {
+  let root = "_build/check-assets-parity"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Parity\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhome\n")
+  @tests.ensure_dir("\{root}/static")
+  @tests.write_file("\{root}/static/app.txt", "asset\n")
+  let result = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  // `app.txt` and the built-in stylesheet the compiled shell links.
+  inspect(result.assets, content="2")
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  assert_eq(report.assets, result.assets)
+  // A second build copies nothing but reports the same set.
+  let again = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(again.writes, content="0")
+  inspect(again.assets, content="2")
+}
+
+///|
+/// A site that brings its own `base` layout links its own CSS, so the built-in
+/// stylesheet is not written. `check` has to drop it from the count too.
+async test "check: a site base layout drops the built-in stylesheet" {
+  let root = "_build/check-assets-base"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Own\nsrcDir: content\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.jinja",
+    "<html><body>{{ body }}</body></html>",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Hi\n---\nhi\n")
+  let result = @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(result.assets, content="0")
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  assert_eq(report.assets, result.assets)
+}

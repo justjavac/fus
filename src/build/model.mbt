@@ -38,9 +38,11 @@ pub struct BuildOptions {
 /// Statistics returned by `build_site`.
 ///
 /// `pages` counts source pages plus generated pages, `generated` counts
-/// pagination pages, `assets` counts copied static files, `skipped` counts
-/// cache hits, `writes` counts files actually written and `elapsed_ms` is
-/// the total build time.
+/// pagination pages, `assets` counts the planned assets (site `static/`, the
+/// theme's static files and the built-in stylesheet, one per output path),
+/// `skipped` counts cache hits, `writes` counts files actually written and
+/// `elapsed_ms` is the total build time. `assets` stays the same on a cached
+/// rebuild; `writes` is what that run actually did.
 pub struct BuildResult {
   pages : Int32
   generated : Int32

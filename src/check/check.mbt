@@ -386,6 +386,11 @@ pub async fn check_site_with(
   let layout_root = @core.join_path(cfg.root, cfg.layouts_dir)
   let include_root = @core.join_path(cfg.root, cfg.includes_dir)
   let layout_texts : Map[String, String] = Map([])
+  // Layouts and includes that exist as files (theme directory or site). The
+  // compiled defaults are names in `layout_texts` too, so they cannot be used to
+  // tell whether a site brought its own `base`.
+  let disk_layouts : Map[String, Bool] = Map([])
+  let disk_includes : Map[String, Bool] = Map([])
   let include_names : Map[String, Bool] = Map([])
   let include_texts : Map[String, String] = Map([])
   let layout_roots : Array[String] = []
@@ -414,6 +419,7 @@ pub async fn check_site_with(
           continue
         }
         let name = @core.strip_ext(rel)
+        disk_layouts.set(name, true)
         layout_texts.set(
           name,
           @core.read_text_or(@core.join_path(root, rel), ""),
@@ -428,6 +434,7 @@ pub async fn check_site_with(
           continue
         }
         let name = @core.strip_ext(rel)
+        disk_includes.set(name, true)
         include_names.set(name, true)
         include_names.set(rel, true)
         // The bare name is enough: scanning both spellings would report every
@@ -539,7 +546,11 @@ pub async fn check_site_with(
   let permalinks : Map[String, String] = Map([])
   let link_checks : Array[(String, String, Array[String])] = []
   let mut pages = 0
-  let mut assets = 0
+  // Assets are collected by output path: `static/` from the theme chain, the
+  // site's own `static/`, non-page files under the content root and the built-in
+  // stylesheet. Keeping one entry per path is what makes an override count once
+  // instead of once per source, and it is the set `build` plans.
+  let asset_paths : Map[String, Bool] = Map([])
   if @fs.exists(source_root) {
     for
       rel in @core.collect_files(source_root, fn(p) {
@@ -549,7 +560,7 @@ pub async fn check_site_with(
         continue
       }
       if !@build.is_page_file(rel, cfg) {
-        assets += 1
+        asset_paths.set(rel, true)
         continue
       }
       let text = @core.read_text_or(@core.join_path(source_root, rel), "")
@@ -642,11 +653,32 @@ pub async fn check_site_with(
       pages += 1
     }
   }
-  // Static assets copied verbatim on every build.
-  let static_root = @core.join_path(cfg.root, cfg.static_dir)
-  if @fs.exists(static_root) {
-    for _ in @core.collect_files(static_root, fn(_) { false }) {
-      assets += 1
+  // Static assets: the theme chain first, then the site, so the site copy of a
+  // name replaces the theme's — exactly the precedence the build applies.
+  for root in asset_roots {
+    if @fs.exists(root) {
+      for rel in @core.collect_files(root, fn(_) { false }) {
+        asset_paths.set(rel, true)
+      }
+    }
+  }
+  let mut assets = 0
+  for _rel, _ in asset_paths {
+    assets += 1
+  }
+  // The built-in stylesheet is written only when the compiled shell can still
+  // be used: a site `base` layout (or an include shadowing it) links its own
+  // CSS. `build` gates the same write on the same conditions, so both commands
+  // count the same assets on the same site.
+  if theme == @build.BuiltinTheme &&
+    pages > 0 &&
+    !disk_layouts.contains("base") &&
+    !disk_includes.contains("base") {
+    for entry in @theme.assets() {
+      let (rel, _text) = entry
+      if !asset_paths.contains(rel) {
+        assets += 1
+      }
     }
   }
   // Validate links only after every page has contributed its output path, so a

@@ -195,7 +195,7 @@ fus check --root my-site
 fus build --root my-site
 # Built 7 pages, 1 paginated, 2 assets in 18 ms (10 writes, 0 cached)
 fus build --root my-site
-# Built 7 pages, 1 paginated, 0 assets in 3 ms (0 writes, 10 cached)
+# Built 7 pages, 1 paginated, 2 assets in 3 ms (0 writes, 10 cached)
 ```
 
 Upload `_site/` to any static host. A GitHub Actions job can be as short as:

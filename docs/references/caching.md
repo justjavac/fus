@@ -36,11 +36,13 @@ The build summary reports both effects:
 
 ```text
 Built 5 pages, 1 paginated, 1 assets in 26 ms (7 writes, 0 cached)
-Built 5 pages, 1 paginated, 0 assets in 9 ms (0 writes, 6 cached)
+Built 5 pages, 1 paginated, 1 assets in 9 ms (0 writes, 6 cached)
 ```
 
 `0 writes, 6 cached` means all pages came from cache and no output file needed
-updating. It is the expected result of building twice without edits.
+updating. It is the expected result of building twice without edits. `assets`
+counts the files the site is supposed to have, not the ones copied this run, so
+it does not drop on the second build — `writes` is the per-run number.
 
 ## Forcing a rebuild
 

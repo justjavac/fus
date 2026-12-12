@@ -346,7 +346,11 @@ pub async fn build_site_with(
     }
   }
   debug_step("assets")
-  let (asset_count, asset_skipped, asset_writes) = copy_assets(
+  // `assets` reports the planned set, not the files copied this run: a cached
+  // rebuild copies nothing, and "0 assets" for a site that has a stylesheet
+  // reads as if the asset had disappeared. Work per run is `writes`/`skipped`.
+  let asset_total = asset_plan.count()
+  let (_asset_copied, asset_skipped, asset_writes) = copy_assets(
     assets,
     output_root,
     cached_files,
@@ -356,14 +360,13 @@ pub async fn build_site_with(
   )
   skipped += asset_skipped
   writes += asset_writes
-  let mut asset_total = asset_count
   // The built-in stylesheet is linked by the compiled `base`, so it is worth
   // writing only when that layout can still be used: a site that overrides
   // `base` links its own CSS. Whether a page was rendered is not a signal —
   // a fully cached build renders nothing and must still claim the file, or the
   // stale-output pass deletes a stylesheet the site uses.
   if !embedded_assets.is_empty() {
-    let (count, extra_skipped, extra_writes) = write_embedded_assets(
+    let (_embedded_written, extra_skipped, extra_writes) = write_embedded_assets(
       embedded_assets,
       output_root,
       cached_files,
@@ -371,7 +374,6 @@ pub async fn build_site_with(
       cache_valid,
       asset_plan.targets,
     )
-    asset_total += count
     skipped += extra_skipped
     writes += extra_writes
   }

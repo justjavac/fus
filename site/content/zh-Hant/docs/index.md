@@ -187,7 +187,7 @@ fus check --root my-site
 fus build --root my-site
 # Built 7 pages, 1 paginated, 2 assets in 18 ms (10 writes, 0 cached)
 fus build --root my-site
-# Built 7 pages, 1 paginated, 0 assets in 3 ms (0 writes, 10 cached)
+# Built 7 pages, 1 paginated, 2 assets in 3 ms (0 writes, 10 cached)
 ```
 
 把 `_site/` 上傳到任何靜態主機即可。GitHub Actions 的工作可以短到這樣：

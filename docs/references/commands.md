@@ -45,7 +45,9 @@ Built 5 pages, 1 paginated, 1 assets in 3 ms (7 writes, 0 cached)
 
 - `pages`: source pages plus generated pages
 - `paginated`: generated archive pages
-- `assets`: static files copied in this run
+- `assets`: planned assets — site `static/`, the theme's static files and the
+  built-in stylesheet, one per output path. The number stays the same on a
+  cached rebuild, and it matches `check --json`
 - `writes`: files actually written to disk
 - `cached`: pages whose render was reused
 

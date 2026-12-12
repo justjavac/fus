@@ -87,6 +87,18 @@ async fn plan_assets(
 }
 
 ///|
+/// How many assets the build plans to have in the output. Site files, theme
+/// files and the built-in stylesheet are already resolved into one target per
+/// path, so an override counts once — the same number `check` reports.
+fn AssetPlan::count(self : AssetPlan) -> Int32 {
+  let mut total = 0
+  for _rel, _target in self.targets {
+    total = total + 1
+  }
+  total
+}
+
+///|
 fn AssetPlan::image_entries(self : AssetPlan) -> Array[(String, ImageSize)] {
   let result : Array[(String, ImageSize)] = []
   for rel, size in self.images {
