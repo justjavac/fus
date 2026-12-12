@@ -62,8 +62,9 @@ src/
 ├── build/             model/scan/collections/cache/generate/theme plus the
 │                      split site pipeline: site.mbt (orchestration),
 │                      site_input (templates/data/pages), site_cache (keys),
-│                      site_context (collections/i18n), site_assets, site_render
-├── check/             read-only validation (CheckReport)
+│                      site_context (collections/i18n), site_assets,
+│                      site_writes (batched concurrent output), site_render
+├── check/             read-only validation (CheckReport); renders in memory
 ├── cli/               parse_command, dispatch, init/build/check/clean/eject, help
 ├── serve/             HTTP server + watcher
 └── tests/             integration tests (fixtures under _build/)

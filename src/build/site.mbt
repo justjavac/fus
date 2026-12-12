@@ -178,6 +178,10 @@ pub async fn build_site_with(
   let generated : Array[Page] = []
   let mut skipped = 0
   let mut writes = 0
+  // Rendered documents wait here until a batch is handed to the IO worker pool,
+  // so writing a page overlaps with rendering the next one. Bounded by
+  // `write_batch_size`; `render_only` never fills it.
+  let mut pending : Array[(String, String)] = []
   // Pages that end up with no shell are counted, not printed per page: a site
   // that opted out of the theme would otherwise get one line per file. `check`
   // names the files.
@@ -237,8 +241,12 @@ pub async fn build_site_with(
       asset_plan.images,
       cfg.base_path,
     )
-    if !options.render_only && @core.write_if_changed(out_path, output) {
-      writes += 1
+    if !options.render_only {
+      pending.push((out_path, output))
+      if pending.length() >= write_batch_size {
+        writes += write_batch(pending)
+        pending = []
+      }
     }
   }
   debug_step("pagination")
@@ -332,8 +340,12 @@ pub async fn build_site_with(
         asset_plan.images,
         cfg.base_path,
       )
-      if !options.render_only && @core.write_if_changed(out_path, output) {
-        writes += 1
+      if !options.render_only {
+        pending.push((out_path, output))
+        if pending.length() >= write_batch_size {
+          writes += write_batch(pending)
+          pending = []
+        }
       }
       generated.push(Page::{
         src: page.src,
@@ -348,6 +360,12 @@ pub async fn build_site_with(
         skip: false,
       })
     }
+  }
+  // Everything rendered so far must be on disk before assets, generators and
+  // the stale-output pass run: they compare against the output tree.
+  if !options.render_only && pending.length() > 0 {
+    writes += write_batch(pending)
+    pending = []
   }
   debug_step("assets")
   // `assets` reports the planned set, not the files copied this run: a cached

@@ -8,6 +8,12 @@ The current supported surface is in [formats.md](formats.md).
 
 ## Recently done (unreleased)
 
+- **Page writes overlap rendering.** Rendering stays single-threaded — the async
+  runtime is cooperative, so fanning pages out to tasks would only insert
+  scheduling between CPU-bound renders. Writing is I/O, and the runtime already
+  runs blocking filesystem work on its IO worker pool, so rendered documents are
+  written in bounded batches (64) through `@async.all`. A 301-page Liquid site's
+  cold build went from 381–543 ms to 265–291 ms, with byte-identical output.
 - **`check` catches template errors.** A template that fails to compile does not
   raise: the engine writes an `<!-- template error -->` comment and the build
   ships the page with only a warning. `check` now runs the build pipeline a second
@@ -336,8 +342,6 @@ The current supported surface is in [formats.md](formats.md).
 
 ## P2 — build and performance
 
-- **Parallel rendering.** Pages are rendered sequentially; the work is
-  independent and `async` is already in place.
 - **Bundling and CSS/JS minification.** Assets can be fingerprinted
   (`assetHash`), but nothing concatenates or minifies them; only HTML is.
 - **Image processing beyond the intrinsic size.** `imageDimensions` writes what
@@ -375,6 +379,10 @@ blackbox tests plus a corpus check against the new module's own test suite.
   target-specific files and conditional imports for no practical gain.
 - **A JavaScript runtime in templates.** No arbitrary JS in expressions: the
   expression language is whatever the engine implements.
+- **Parallel page rendering.** The async runtime is single-threaded and
+  cooperative, so a task per page would add scheduling between CPU-bound renders
+  and no throughput. The I/O a build actually waits on is already parallel:
+  rendered documents are written in batches through the IO worker pool.
 
 ## Known limits
 
