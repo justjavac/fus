@@ -131,14 +131,33 @@ want that much control, start from `fus theme eject` and edit the copy: it reads
 
 ## 5. Add data
 
-Files under `_data/` become `data.<path>`. YAML, JSON, TOML and INI all work,
-and nested folders become nested objects:
+Files under `_data/` become `data.<path>`. YAML, JSON, TOML, INI, CSV and TSV
+all work, and nested folders become nested objects:
 
 ```yaml
 # _data/nav/links.yaml
 home: Home
 docs: Docs
 ```
+
+A CSV file is a table: the header row names the columns and each later row is
+one object, so `_data/people.csv` is `data.people` with `name`, `role`, …:
+
+```csv
+name,role
+Ada,engineer
+Bob,writer
+```
+
+{% raw %}
+```jinja
+<ul>
+{% for person in data.people %}
+  <li>{{ person.name }} — {{ person.role }}</li>
+{% endfor %}
+</ul>
+```
+{% endraw %}
 
 {% raw %}
 ```jinja
@@ -217,7 +236,7 @@ Upload `_site/` to any static host. A GitHub Actions job can be as short as:
 | `content/` | Pages: Markdown, HTML, Jinja or Liquid |
 | `_layouts/` | Layouts, addressable by file name |
 | `_includes/` | Partials used with `{% raw %}{% include "name" %}{% endraw %}` |
-| `_data/` | YAML / JSON / TOML / INI exposed as `data.*` |
+| `_data/` | YAML / JSON / TOML / INI / CSV / TSV exposed as `data.*` |
 | `static/` | Files copied verbatim to the output root |
 | `_site/` | Generated output — never edit by hand |
 | `.fus-cache/` | Incremental cache manifest |

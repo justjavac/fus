@@ -14,7 +14,7 @@ doc: ai
 這來自三個性質：
 
 - **介面就是文字。** 內容是帶 front matter 的 Markdown，資料是 YAML / JSON / TOML /
-  INI，樣板是 Jinja 或 Liquid。沒有代理看不見的儀表板狀態。
+  INI / CSV / TSV，樣板是 Jinja 或 Liquid。沒有代理看不見的儀表板狀態。
 - **一個二進位檔，沒有相依圖。** `moon install justjavac/fus` 得到單一執行檔；
   不需要重建 `node_modules`，也沒有要守著的常駐程式。
 - **每個結論都能驗證。** `fus check` 遇到設定、版面、include 或 permalink 錯誤時以

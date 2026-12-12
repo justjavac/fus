@@ -11,6 +11,8 @@ pub fn format_of_path(StringView) -> String
 
 pub fn has_unclosed_front_matter(StringView) -> Bool
 
+pub fn parse_csv(StringView) -> @json.Json
+
 pub fn parse_format(StringView, StringView) -> @json.Json
 
 pub fn parse_ini(StringView) -> @json.Json
@@ -20,6 +22,8 @@ pub fn parse_json(StringView) -> @json.Json
 pub fn parse_ok(StringView, StringView) -> Bool
 
 pub fn parse_toml(StringView) -> @json.Json
+
+pub fn parse_tsv(StringView) -> @json.Json
 
 pub fn parse_yaml(StringView) -> @json.Json
 

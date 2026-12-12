@@ -43,7 +43,7 @@ config → templates → data → scan → collections → render → assets →
 
 ## AI 原生
 
-接口就是纯文本：内容是带 front matter 的 Markdown，数据是 YAML / JSON / TOML / INI，
+接口就是纯文本：内容是带 front matter 的 Markdown，数据是 YAML / JSON / TOML / INI / CSV / TSV，
 CLI 的参数集合固定。没有后台状态需要对账。
 
 - `llms.txt` 与 `llms-full.txt` 发布链接索引和原始页面正文，检索工具可以直接消费。

@@ -101,7 +101,7 @@ pub fn FormatRegistry::new() -> FormatRegistry {
 }
 
 ///|
-/// Create a registry with YAML, JSON, TOML and INI registered.
+/// Create a registry with YAML, JSON, TOML, INI, CSV and TSV registered.
 ///
 /// YAML owns `.yaml` / `.yml` and is also the fallback for unknown extensions,
 /// matching the behaviour of the single-format loader Fus shipped with.
@@ -112,6 +112,8 @@ pub fn FormatRegistry::builtin() -> FormatRegistry {
   registry.register("json", parse_json)
   registry.register("toml", parse_toml)
   registry.register("ini", parse_ini)
+  registry.register("csv", parse_csv)
+  registry.register("tsv", parse_tsv)
   registry.set_fallback("yaml")
   registry
 }

@@ -9,7 +9,7 @@ Where files go, which fields Fus reads, and how URLs are formed.
 | Source root | `content` | Scanned for pages and data; override with `srcDir`, including `srcDir: .` to root the site at its own directory |
 | `_layouts/` | `_layouts` | Layout templates |
 | `_includes/` | `_includes` | Templates used by `include` |
-| `_data/` | `_data` | YAML/JSON/TOML/INI/Markdown data files |
+| `_data/` | `_data` | YAML/JSON/TOML/INI/CSV/TSV/Markdown data files |
 | `static/` | `static` | Copied to output unchanged |
 
 Directories listed in `ignore`, the output directory and `.fus-cache` are never
@@ -90,15 +90,17 @@ it, so `/blog/hello/` becomes `_site/blog/hello/index.html`.
 
 ## Data files
 
-Files under `dataDir` with extension `yaml`, `yml`, `json`, `toml`, `ini` or `md` are parsed
-into a data object. The relative path without extension becomes the key:
+Files under `dataDir` with extension `yaml`, `yml`, `json`, `toml`, `ini`, `csv`,
+`tsv` or `md` are parsed into a data object. The relative path without extension
+becomes the key:
 
 ```text
 _data/site.yaml      -> data.site.*
 _data/nav.json       -> data.nav.*
 _data/theme.toml     -> data.theme.*
 _data/meta.ini       -> data.meta.*
-_data/notes/hi.md    -> data.notes.hi.*   (front matter only)
+_data/people.csv     -> data.people[*]   (header row names the keys)
+_data/notes/hi.md    -> data.notes.hi.*  (front matter only)
 ```
 
 Markdown data files contribute their front matter, not their body; INI sections

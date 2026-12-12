@@ -8,6 +8,12 @@ The current supported surface is in [formats.md](formats.md).
 
 ## Recently done (unreleased)
 
+- **CSV and TSV data files.** `_data/people.csv` arrives as `data.people`, an
+  array of objects keyed by the header row, and `_data/x.tsv` does the same with
+  tabs. Quoting follows RFC 4180 — the delimiter, doubled quotes and embedded
+  newlines all work — a blank header cell is named `column1` by position, and
+  every value stays a string. Both parsers live in `FormatRegistry::builtin`, so
+  the CLI and embedders see the same formats.
 - **Liquid templates compile once per build.** Jinja caches compiled templates
   in its `Environment`; the Liquid path had no such object and called
   `@liquid.compile` for every render, so a 300-page site with a `.liquid` layout
@@ -323,9 +329,6 @@ The current supported surface is in [formats.md](formats.md).
 - **`moonbit-community/ini` is unused.** `IniFile` keeps its sections private,
   so an arbitrary INI file cannot be converted to JSON. Fus parses INI itself
   (~40 lines). Swap back if upstream exposes `sections()`.
-- **CSV/TSV data files.** `_data/*.csv` should become arrays of objects. A
-  `register("csv", parse_csv)` is all the pipeline needs; the missing piece is
-  the parser (and a decision on header handling).
 - **More engines.** Nunjucks, Handlebars or Pug behind
   `TemplateEngine::custom`, with no pipeline change required.
 - **A page format cannot read front matter.** `ContentFormat.render` receives the

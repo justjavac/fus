@@ -17,7 +17,7 @@ pipeline:
 
 ```text
 core        Json values, text, paths, filesystem helpers
-formats     → core                          YAML/JSON/TOML/INI and front matter
+formats     → core                          YAML/JSON/TOML/INI/CSV/TSV and front matter
 highlight   → core                          fenced code blocks → hl-* spans
 i18n        → core                          translation catalogues, prefixes
 markdown    → core, highlight               Markdown → HTML, heading anchors
@@ -45,7 +45,7 @@ fast filesystem.
 | `justjavac/fus` | The executable, and the module root: `main` calls `@cli.dispatch` and hands a `Serve` outcome to `justjavac/fus/serve` |
 | `justjavac/fus/api` | Facade: re-exports the public API of every subpackage through `pub using` |
 | `justjavac/fus/core` | `Json` helpers (`jstr`, `jobj`, `get`, `set`, `merge`), text and path utilities, `collect_files`, `write_if_changed` |
-| `justjavac/fus/formats` | `FormatRegistry` + YAML/JSON/TOML/INI parsers, `split_front_matter` |
+| `justjavac/fus/formats` | `FormatRegistry` + YAML/JSON/TOML/INI/CSV/TSV parsers, `split_front_matter` |
 | `justjavac/fus/highlight` | fenced-code tokenizer: `highlight_code`, `highlight_html` |
 | `justjavac/fus/markdown` | `render_markdown` (cmark), heading anchors and highlighting |
 | `justjavac/fus/engine` | `TemplateEnv`, `TemplateEngine`, the two built-in engines, six site filters |

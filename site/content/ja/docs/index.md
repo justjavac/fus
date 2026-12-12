@@ -130,14 +130,33 @@ canonical、Open Graph、JSON-LD はそのまま動きます。[テーマ](theme
 
 ## 5. データを足す
 
-`_data/` のファイルは `data.<path>` になります。YAML、JSON、TOML、INI のどれでも動き、
-入れ子のフォルダは入れ子のオブジェクトになります。
+`_data/` のファイルは `data.<path>` になります。YAML、JSON、TOML、INI、CSV、TSV の
+どれでも動き、入れ子のフォルダは入れ子のオブジェクトになります。
 
 ```yaml
 # _data/nav/links.yaml
 home: Home
 docs: Docs
 ```
+
+CSV は表として扱います。先頭行が列名、以降の行が 1 レコードです。
+`_data/people.csv` は `data.people` になり、各要素が `name`、`role` などを持ちます。
+
+```csv
+name,role
+Ada,engineer
+Bob,writer
+```
+
+{% raw %}
+```jinja
+<ul>
+{% for person in data.people %}
+  <li>{{ person.name }} — {{ person.role }}</li>
+{% endfor %}
+</ul>
+```
+{% endraw %}
 
 {% raw %}
 ```jinja
@@ -217,7 +236,7 @@ fus build --root my-site
 | `content/` | ページ: Markdown、HTML、Jinja、Liquid |
 | `_layouts/` | レイアウト。ファイル名で指定する |
 | `_includes/` | `{% raw %}{% include "name" %}{% endraw %}` で使う部品 |
-| `_data/` | YAML / JSON / TOML / INI。`data.*` として参照する |
+| `_data/` | YAML / JSON / TOML / INI / CSV / TSV。`data.*` として参照する |
 | `static/` | 出力ルートにそのままコピーされるファイル |
 | `_site/` | 生成物——手で編集しない |
 | `.fus-cache/` | 増分ビルドのキャッシュ |

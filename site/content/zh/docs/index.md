@@ -123,14 +123,33 @@ i18n:
 
 ## 5. 添加数据
 
-`_data/` 下的文件会变成 `data.<路径>`，支持 YAML、JSON、TOML 和 INI；嵌套目录变成
-嵌套对象：
+`_data/` 下的文件会变成 `data.<路径>`，支持 YAML、JSON、TOML、INI、CSV 和 TSV；
+嵌套目录变成嵌套对象：
 
 ```yaml
 # _data/nav/links.yaml
 home: Home
 docs: Docs
 ```
+
+CSV 文件就是一张表：表头行决定字段名，之后每行一个对象。`_data/people.csv` 即
+`data.people`，每项带 `name`、`role` 等字段：
+
+```csv
+name,role
+Ada,engineer
+Bob,writer
+```
+
+{% raw %}
+```jinja
+<ul>
+{% for person in data.people %}
+  <li>{{ person.name }} — {{ person.role }}</li>
+{% endfor %}
+</ul>
+```
+{% endraw %}
 
 {% raw %}
 ```jinja
@@ -208,7 +227,7 @@ fus build --root my-site
 | `content/` | 页面：Markdown、HTML、Jinja 或 Liquid |
 | `_layouts/` | 布局，按文件名引用 |
 | `_includes/` | 通过 `{% raw %}{% include "name" %}{% endraw %}` 引用的片段 |
-| `_data/` | YAML / JSON / TOML / INI，暴露为 `data.*` |
+| `_data/` | YAML / JSON / TOML / INI / CSV / TSV，暴露为 `data.*` |
 | `static/` | 原样拷贝到输出根目录的文件 |
 | `_site/` | 生成的产物——不要手动修改 |
 | `.fus-cache/` | 增量缓存清单 |

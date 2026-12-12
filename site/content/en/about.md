@@ -53,7 +53,7 @@ whole toolchain as ordinary files.
 ## AI native
 
 Plain text is the interface: content is Markdown with front matter, data is
-YAML/JSON/TOML/INI, and the CLI has a fixed set of flags. There is no dashboard
+YAML/JSON/TOML/INI/CSV/TSV, and the CLI has a fixed set of flags. There is no dashboard
 state to reconcile.
 
 - `llms.txt` and `llms-full.txt` publish a link index and the raw page bodies in

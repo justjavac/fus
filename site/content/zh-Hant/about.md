@@ -45,7 +45,7 @@ Fus 的程式；執行檔只負責解析參數與印出摘要。
 
 ## AI 原生
 
-純文字就是介面：內容是帶 front matter 的 Markdown，資料是 YAML/JSON/TOML/INI，CLI
+純文字就是介面：內容是帶 front matter 的 Markdown，資料是 YAML/JSON/TOML/INI/CSV/TSV，CLI
 有一組固定的參數。沒有儀表板狀態需要對帳。
 
 - `llms.txt` 與 `llms-full.txt` 以檢索工具本來就看得懂的格式，發佈連結索引與原始頁面

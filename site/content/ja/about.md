@@ -51,7 +51,7 @@ config → templates → data → scan → collections → render → assets →
 ## AI ネイティブ
 
 インターフェースはプレーンテキストです。コンテンツは front matter 付きの Markdown、
-データは YAML/JSON/TOML/INI、CLI のフラグは固定です。突き合わせるダッシュボードの状態
+データは YAML/JSON/TOML/INI/CSV/TSV、CLI のフラグは固定です。突き合わせるダッシュボードの状態
 はありません。
 
 - `llms.txt` と `llms-full.txt` は、検索ツールがすでに理解する形式でリンク索引と生の

@@ -15,7 +15,7 @@ doc: ai
 これは 3 つの性質から来ています。
 
 - **インターフェースはテキスト。** コンテンツは front matter 付きの Markdown、データは
-  YAML / JSON / TOML / INI、テンプレートは Jinja か Liquid。エージェントから見えない
+  YAML / JSON / TOML / INI / CSV / TSV、テンプレートは Jinja か Liquid。エージェントから見えない
   ダッシュボードの状態はありません。
 - **バイナリ 1 つ、依存グラフなし。** `moon install justjavac/fus` で単一の実行
   ファイルが手に入ります。`node_modules` を組み直す必要も、常駐プロセスを抱える必要も

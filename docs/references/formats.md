@@ -140,7 +140,7 @@ used.
 
 ## Data files
 
-`_data/` accepts `yaml`, `yml`, `json`, `toml`, `ini` and `md`.
+`_data/` accepts `yaml`, `yml`, `json`, `toml`, `ini`, `csv`, `tsv` and `md`.
 
 | Extension | How it becomes data |
 | --- | --- |
@@ -148,7 +148,16 @@ used.
 | `.json` | Parsed as JSON |
 | `.toml` | Parsed as TOML |
 | `.ini` | `[section]` headers become nested objects, `key = value` pairs become fields |
+| `.csv` | A table: the first row is the header, each later row is one object |
+| `.tsv` | Same as CSV with tabs as the delimiter |
 | `.md` | Only the front matter block is read; the body is ignored |
+
+A CSV file is a table, not a document: `_data/people.csv` becomes
+`data.people`, an array of objects keyed by the header row. Fields may be
+quoted (`"Ada, A."`), contain doubled quotes (`""`) or span lines; a blank
+header cell is named `column1`, `column2`, … by position and a missing cell
+reads as `""`. Every value stays a string — CSV carries no types, and inferring
+them would turn a zip code or an ID into a number.
 
 Nested directories become nested paths (`_data/blog/authors.yaml` is available as
 `data.blog.authors`). Data is reachable under `data.*` only; it is not mixed
@@ -195,7 +204,7 @@ Every table above is the output of a registry, not a hard-coded list:
 
 | Registry | Owns | Adding an entry |
 | --- | --- | --- |
-| `FormatRegistry` | YAML/JSON/TOML/INI parsers used by config, `_data` and front matter | `register("csv", parse_csv)` |
+| `FormatRegistry` | YAML/JSON/TOML/INI/CSV/TSV parsers used by config, `_data` and front matter | `register("kdl", parse_kdl)` |
 | `ContentRegistry` | the page pipeline (Markdown, HTML) and the default `pageExtensions` | `register(ContentFormat::new("adoc", ["adoc"], render_adoc))` |
 | `TemplateEnv` | the engines, site filters and shortcodes | `register(TemplateEngine::custom(...))`, `register_shortcode("name", fn)` |
 

@@ -15,7 +15,7 @@ with no private channel into the tool.
 That comes from three properties:
 
 - **Text is the interface.** Content is Markdown with front matter, data is
-  YAML/JSON/TOML/INI, templates are Jinja or Liquid. There is no dashboard state
+  YAML/JSON/TOML/INI/CSV/TSV, templates are Jinja or Liquid. There is no dashboard state
   an agent cannot see.
 - **One binary, no install graph.** `moon install justjavac/fus` yields a
   single executable; there is no `node_modules` to reconstruct and no daemon to

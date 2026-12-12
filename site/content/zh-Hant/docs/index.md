@@ -123,14 +123,33 @@ i18n:
 
 ## 5. 加入資料
 
-`_data/` 下的檔案會變成 `data.<path>`。YAML、JSON、TOML 與 INI 都支援，巢狀目錄會
-變成巢狀物件：
+`_data/` 下的檔案會變成 `data.<path>`。YAML、JSON、TOML、INI、CSV 與 TSV 都支援，
+巢狀目錄會變成巢狀物件：
 
 ```yaml
 # _data/nav/links.yaml
 home: Home
 docs: Docs
 ```
+
+CSV 檔就是一份表格：表頭列決定欄位名，之後每列一個物件。`_data/people.csv` 即
+`data.people`，每項帶 `name`、`role` 等欄位：
+
+```csv
+name,role
+Ada,engineer
+Bob,writer
+```
+
+{% raw %}
+```jinja
+<ul>
+{% for person in data.people %}
+  <li>{{ person.name }} — {{ person.role }}</li>
+{% endfor %}
+</ul>
+```
+{% endraw %}
 
 {% raw %}
 ```jinja
@@ -209,7 +228,7 @@ fus build --root my-site
 | `content/` | 頁面：Markdown、HTML、Jinja 或 Liquid |
 | `_layouts/` | 版面，以檔名指定 |
 | `_includes/` | 以 `{% raw %}{% include "name" %}{% endraw %}` 使用的片段 |
-| `_data/` | YAML / JSON / TOML / INI，暴露為 `data.*` |
+| `_data/` | YAML / JSON / TOML / INI / CSV / TSV，暴露為 `data.*` |
 | `static/` | 原樣複製到輸出根目錄的檔案 |
 | `_site/` | 產生的輸出——不要手動編輯 |
 | `.fus-cache/` | 增量快取清單 |

@@ -51,7 +51,7 @@ src/
 │   ├── api.mbt
 │   └── site_test.mbt  black-box tests of the facade
 ├── core/              Json values, text, paths, fs (value/text/path/fs.mbt)
-├── formats/           FormatRegistry, YAML/JSON/TOML/INI, front matter
+├── formats/           FormatRegistry, YAML/JSON/TOML/INI/CSV/TSV, front matter
 ├── highlight/         fenced code blocks → hl-* spans
 ├── i18n/              translation catalogues and language prefixes
 ├── markdown/          render_markdown (cmark) + heading anchors
