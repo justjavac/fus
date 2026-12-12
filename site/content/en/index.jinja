@@ -150,9 +150,10 @@ Fus turns this into HTML.</code></pre>
       <div class="step">
         <span class="step-index">03</span>
         <h3>Make it verify</h3>
-        <p><code>fus check</code> fails on broken config or layouts. <code>fus build</code> writes plain files the agent can inspect.</p>
-        <pre><code class="language-bash">fus check --root .
-fus build --root .</code></pre>
+        <p><code>fus check</code> fails on broken config or layouts. <code>fus build</code> writes plain files the agent can inspect, and <code>--json</code> makes both readable without parsing prose.</p>
+        <pre><code class="language-bash">fus check --root . --json   # exit 1 on errors
+fus build --root . --json   # pages, writes, cached
+fus diff --root . base.json # what the change did</code></pre>
       </div>
     </div>
     <p class="arch-note">
@@ -172,7 +173,7 @@ fus build --root .</code></pre>
       <div class="step">
         <span class="step-index">01</span>
         <h3>Scaffold</h3>
-        <p>A layout, an include, a data file, paginated Markdown pages and a stylesheet.</p>
+        <p>A layout slot, an include, a data file and paginated Markdown pages, all rendered through the built-in theme.</p>
         <pre><code class="language-bash">fus init my-site
 cd my-site</code></pre>
       </div>

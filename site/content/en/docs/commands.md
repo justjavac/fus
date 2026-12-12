@@ -38,6 +38,7 @@ argument builds the site in the current directory.
 | `--json` | off | build, check, version, clean, init, agent-init, pages, snapshot, diff, theme eject | One compact JSON object on stdout |
 | `--force` | off | build, run, serve, init | Ignore the incremental cache; overwrite an existing site for `init` |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
+| `--cache`, `--output` | both on | clean | Delete one side only: `--cache` keeps the output, `--output` keeps the cache |
 | `-q`, `--quiet` | off | build | Suppress the build summary |
 
 ## build
@@ -52,6 +53,20 @@ fus build --root my-site --json
 Every page is hashed against its front matter, body, layout and the shared data
 tree. Only pages whose hash changed are rendered and written, so a rebuild of an
 untouched site does no I/O beyond reading the manifest.
+
+`assets` counts the files the site is supposed to have — site `static/`, the
+theme's static files and the built-in stylesheet — so it does not change on a
+cached rebuild; `writes` is what this run actually did. `check --json` reports
+the same number.
+
+`FUS_DEBUG=1` prints each stage with its duration. The labels are the fastest
+way from "the build is slow" to the code that owns it:
+
+```text
+config loaded → loading layouts → loading data → computing cache →
+rendering pages → pagination → assets → alternate outputs → generators →
+removing stale outputs → writing manifest
+```
 
 ## run and serve
 

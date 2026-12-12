@@ -38,6 +38,7 @@ doc: commands
 | `--json` | オフ | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | stdout に 1 行の JSON を出す |
 | `--force` | オフ | build、run、serve、init | 増分キャッシュを無視する。`init` では既存サイトを上書きする |
 | `--drafts` | オフ | build、run、serve、check | `draft: true` のページを含める |
+| `--cache`、`--output` | 両方削除 | clean | 片側だけ削除する。`--cache` は出力を残し、`--output` はキャッシュを残す |
 | `-q`、`--quiet` | オフ | build | ビルドの要約を出さない |
 
 ## build
@@ -52,6 +53,19 @@ fus build --root my-site --json
 各ページは front matter、本文、レイアウト、共有データツリーに対してハッシュされます。
 ハッシュが変わったページだけが描画・書き出しの対象なので、触っていないサイトの再ビルド
 はマニフェストの読み込み以外に I/O を行いません。
+
+`assets` はサイトが持つべきファイル数（サイトの `static/`、テーマの静的ファイル、
+組み込みスタイルシート）なので、キャッシュ済みの再ビルドでも変わりません。
+今回何をしたかは `writes` を見ます。`check --json` も同じ数を返します。
+
+`FUS_DEBUG=1` は各段階を所要時間付きで出力します。「ビルドが遅い」から
+「どのコードを見るか」へ最短で行くためのラベルです。
+
+```text
+config loaded → loading layouts → loading data → computing cache →
+rendering pages → pagination → assets → alternate outputs → generators →
+removing stale outputs → writing manifest
+```
 
 ## run と serve
 

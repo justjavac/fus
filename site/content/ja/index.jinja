@@ -150,9 +150,10 @@ Fus がこれを HTML に変えます。</code></pre>
       <div class="step">
         <span class="step-index">03</span>
         <h3>検証させる</h3>
-        <p><code>fus check</code> は設定やレイアウトの壊れで失敗します。<code>fus build</code> はエージェントがそのまま点検できるファイルを書きます。</p>
-        <pre><code class="language-bash">fus check --root .
-fus build --root .</code></pre>
+        <p><code>fus check</code> は設定やレイアウトの壊れで失敗します。<code>fus build</code> はエージェントがそのまま点検できるファイルを書き、<code>--json</code> を付ければどちらも自然言語を解析せずに読めます。</p>
+        <pre><code class="language-bash">fus check --root . --json   # エラーなら終了コード 1
+fus build --root . --json   # ページ、書き込み、キャッシュ
+fus diff --root . base.json # 変更が何をしたか</code></pre>
       </div>
     </div>
     <p class="arch-note">
@@ -172,7 +173,7 @@ fus build --root .</code></pre>
       <div class="step">
         <span class="step-index">01</span>
         <h3>雛形</h3>
-        <p>レイアウト、include、データファイル、ページネーション付きの Markdown ページ、スタイルシート。</p>
+        <p>レイアウトのスロット、include、データファイル、ページネーション付きの Markdown ページ。すべて組み込みテーマで描画されます。</p>
         <pre><code class="language-bash">fus init my-site
 cd my-site</code></pre>
       </div>

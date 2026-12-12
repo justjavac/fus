@@ -37,6 +37,7 @@ doc: commands
 | `--json` | 關 | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | 在 stdout 輸出單行 JSON |
 | `--force` | 關 | build、run、serve、init | 忽略增量快取；對 `init` 表示覆寫既有網站 |
 | `--drafts` | 關 | build、run、serve、check | 納入 `draft: true` 的頁面 |
+| `--cache`、`--output` | 兩者都刪 | clean | 只刪一側：`--cache` 保留輸出，`--output` 保留快取 |
 | `-q`、`--quiet` | 關 | build | 不輸出建置摘要 |
 
 ## build
@@ -50,6 +51,18 @@ fus build --root my-site --json
 
 每個頁面都會對它的 front matter、本文、版面與共用資料樹取雜湊。只有雜湊改變的頁面會被
 轉譯與寫入，所以重建一個沒動過的網站，除了讀取清單之外沒有任何 I/O。
+
+`assets` 統計的是網站應有的資源數——網站 `static/`、主題的靜態檔與內建樣式表——
+所以快取重建時它不變；這次實際做了多少事看 `writes`。`check --json` 報的是同一個數。
+
+`FUS_DEBUG=1` 會逐階段印出耗時。從「建置很慢」到「該看哪段程式」，
+這些標籤是最快的路徑：
+
+```text
+config loaded → loading layouts → loading data → computing cache →
+rendering pages → pagination → assets → alternate outputs → generators →
+removing stale outputs → writing manifest
+```
 
 ## run 與 serve
 

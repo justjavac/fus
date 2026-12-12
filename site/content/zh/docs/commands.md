@@ -37,6 +37,7 @@ doc: commands
 | `--json` | 关 | build、check、version、clean、init、agent-init、pages、snapshot、diff、theme eject | 在 stdout 输出单行 JSON |
 | `--force` | 关 | build, run, serve, init | 忽略增量缓存；对 `init` 表示覆盖已有站点 |
 | `--drafts` | 关 | build, run, serve, check | 包含 `draft: true` 的页面 |
+| `--cache`、`--output` | 都删 | clean | 只删一侧：`--cache` 保留输出，`--output` 保留缓存 |
 | `-q`, `--quiet` | 关 | build | 不打印构建摘要 |
 
 ## build
@@ -50,6 +51,17 @@ fus build --root my-site --json
 
 每个页面都会和它的 front matter、正文、布局以及共享数据一起做哈希。只有哈希
 变化的页面会被重新渲染和写入，所以未改动的站点第二次构建几乎不做 I/O。
+
+`assets` 统计的是站点应有资源数——站点 `static/`、主题的静态文件和内置样式表——
+所以缓存重建时它不变；本次真正做了多少事看 `writes`。`check --json` 报的是同一个数。
+
+`FUS_DEBUG=1` 会逐阶段打印耗时。从“构建很慢”到“该看哪段代码”，这些标签是最快的路径：
+
+```text
+config loaded → loading layouts → loading data → computing cache →
+rendering pages → pagination → assets → alternate outputs → generators →
+removing stale outputs → writing manifest
+```
 
 ## run 与 serve
 

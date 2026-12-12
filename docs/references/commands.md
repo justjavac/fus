@@ -281,6 +281,7 @@ fus help check
 | `--json` | off | build, check, version, clean, init, agent-init, pages, snapshot, diff, theme eject | One compact JSON object on stdout |
 | `--force` | off | build, run, serve, init, theme eject | Ignore the incremental cache; for `init` and `theme eject`, overwrite the target |
 | `--drafts` | off | build, run, serve, check | Include pages with `draft: true` |
+| `--cache`, `--output` | both on | clean | Delete one side only: `--cache` keeps the output, `--output` keeps the cache |
 | `--output` | off | clean | Remove only the output directory |
 | `--cache` | off | clean | Remove only `.fus-cache` |
 | `-q`, `--quiet` | off | build | Suppress the build summary |

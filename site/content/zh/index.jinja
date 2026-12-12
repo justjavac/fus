@@ -148,9 +148,10 @@ Fus 会把它变成 HTML。</code></pre>
       <div class="step">
         <span class="step-index">03</span>
         <h3>让它自检</h3>
-        <p><code>fus check</code> 遇到配置或布局错误就失败；<code>fus build</code> 产出代理能直接检查的普通文件。</p>
-        <pre><code class="language-bash">fus check --root .
-fus build --root .</code></pre>
+        <p><code>fus check</code> 遇到配置或布局错误就失败；<code>fus build</code> 产出代理能直接检查的普通文件，加 <code>--json</code> 后两者都不必解析自然语言输出。</p>
+        <pre><code class="language-bash">fus check --root . --json   # 有错误则退出 1
+fus build --root . --json   # 页面、写入、缓存
+fus diff --root . base.json # 这次改动到底改了什么</code></pre>
       </div>
     </div>
     <p class="arch-note">
@@ -170,7 +171,7 @@ fus build --root .</code></pre>
       <div class="step">
         <span class="step-index">01</span>
         <h3>生成</h3>
-        <p>一个布局、一个 include、一个数据文件、带分页的 Markdown 页面和一份样式表。</p>
+        <p>一个布局槽位、一个 include、一个数据文件、带分页的 Markdown 页面，全部由内置主题渲染。</p>
         <pre><code class="language-bash">fus init my-site
 cd my-site</code></pre>
       </div>
