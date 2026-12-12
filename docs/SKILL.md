@@ -98,6 +98,9 @@ Rules that hold for every task:
    results. Every one returns a single JSON object; warnings stay in an array.
 7. Do not start `serve` or `run` just to inspect a build. Use `pages --json` to
    see what was scanned, and `snapshot`/`diff` to prove what changed.
+8. `pages --explain PATH` takes a path relative to `srcDir` (`drafts/wip.md`, not
+   `content/drafts/wip.md`) and exits `1` when no file matches, so an empty
+   result is never mistaken for "nothing was skipped".
 
 | When the user wants | Read |
 | --- | --- |

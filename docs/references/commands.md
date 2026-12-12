@@ -43,13 +43,14 @@ The summary reads:
 Built 5 pages, 1 paginated, 1 assets in 3 ms (7 writes, 0 cached)
 ```
 
-- `pages`: source pages plus generated pages
+- `pages`: source pages plus generated taxonomy pages
 - `paginated`: generated archive pages
 - `assets`: planned assets — site `static/`, the theme's static files and the
   built-in stylesheet, one per output path. The number stays the same on a
   cached rebuild, and it matches `check --json`
 - `writes`: files actually written to disk
-- `cached`: pages whose render was reused
+- `cached`: files served from the cache — page renders and copied assets, not
+  pages alone
 
 With `--json`, the same facts arrive as one compact object. `--json` overrides
 `--quiet`, and warnings stay in an array instead of being printed as lines:
@@ -137,6 +138,11 @@ finding carries its level and message:
 ```
 
 The exit status is `1` when at least one error was reported, `0` otherwise.
+
+`pages` counts source pages and `assets` counts the asset set the build plans,
+so the two commands agree on assets. `build` additionally counts generated
+taxonomy pages in `pages`; a site with `taxonomies` therefore reports more pages
+there than `check` does.
 Warnings never fail the command.
 
 ## pages
