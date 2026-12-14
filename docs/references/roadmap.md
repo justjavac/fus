@@ -8,6 +8,16 @@ The current supported surface is in [formats.md](formats.md).
 
 ## Recently done (unreleased)
 
+- **CSS and JavaScript are shrunk.** `minify` already rewrote page HTML; it now
+  also shrinks every `.css`/`.js` copied from `static/`, the theme and the
+  built-in stylesheet. CSS loses comments, redundant whitespace and the `;`
+  before `}`, and keeps the spaces that carry meaning (`calc()` around `+`/`-`,
+  a descendant selector before `:`). JavaScript is compacted, not minified:
+  indentation, blank lines and comments go, line breaks stay, because joining
+  lines changes automatic semicolon insertion and `//` cannot be told from a
+  regex without a parser. The fingerprint hashes the shrunk bytes, so a cached
+  rebuild still recognises the file. The site's own stylesheet went from 28.7 KB
+  to 22.4 KB and its script from 1.8 KB to 1.5 KB.
 - **Page writes overlap rendering.** Rendering stays single-threaded — the async
   runtime is cooperative, so fanning pages out to tasks would only insert
   scheduling between CPU-bound renders. Writing is I/O, and the runtime already
@@ -155,7 +165,8 @@ The current supported surface is in [formats.md](formats.md).
   to `content`, so a fresh site needs only `fus.config.yaml` and `content/`.
 - **Output generators run by default.** `sitemap`, `rss`, `robots`, `jsonfeed`
   and `llms` no longer need a `plugins` key; `plugins: []` turns them all off
-  and `minify` stays opt-in because it rewrites page bytes. A generator never
+  and `minify` stays opt-in because it rewrites the bytes of every page and
+  asset. A generator never
   overwrites a file the site already publishes, and generators that need
   absolute links are skipped when `site.url` is unset.
 - **Page titles are not doubled.** A page without front matter inherits the
@@ -342,8 +353,11 @@ The current supported surface is in [formats.md](formats.md).
 
 ## P2 — build and performance
 
-- **Bundling and CSS/JS minification.** Assets can be fingerprinted
-  (`assetHash`), but nothing concatenates or minifies them; only HTML is.
+- **Bundling.** Assets can be fingerprinted (`assetHash`) and are shrunk by
+  `minify`, but nothing concatenates them: a site with eight stylesheets
+  publishes eight files and the page pays eight requests. Concatenation is the
+  part that needs a decision — order, which files, and whether the sources
+  survive — not code.
 - **Image processing beyond the intrinsic size.** `imageDimensions` writes what
   the header already says; resizing or converting would need a codec, which the
   build deliberately does not link.

@@ -96,7 +96,7 @@ there is no third-party registry and no code is loaded at build time.
 default, so `generate: { search: true }` adds the search index to the standard
 set and `generate: false` turns every generator off. `search` and `minify` are
 off by default: the first writes a second copy of every page body, the second
-rewrites every page's bytes. `feed` is still accepted as another name of `rss`.
+rewrites the bytes of every page and of every copied stylesheet and script. `feed` is still accepted as another name of `rss`.
 
 | Name | Output |
 | --- | --- |
@@ -106,7 +106,7 @@ rewrites every page's bytes. `feed` is still accepted as another name of `rss`.
 | `robots` | `robots.txt`; the sitemap line is added when `sitemap` runs and `site.url` is set |
 | `llms` | `llms.txt` (plain-text index) and `llms-full.txt` (raw page bodies) |
 | `search` | `search.json`, one document per page: `url`, `title`, `description`, `lang`, `tags`, `body` |
-| `minify` | Collapse whitespace in `.html`, leaving `<pre>` intact; opt-in, because it rewrites every page |
+| `minify` | Collapse whitespace in `.html`, leaving `<pre>` intact, and shrink copied `.css`/`.js`; opt-in, because it rewrites every page and asset |
 
 Two situations write nothing, and both are reported. A file the site already
 publishes under the same name wins — `static/robots.txt` is served as written

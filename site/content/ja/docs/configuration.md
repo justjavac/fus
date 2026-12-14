@@ -94,7 +94,7 @@ generate:
 `generate` には生成器ごとにスイッチが並びます。書かないキーは既定値のままなので、
 `generate: { search: true }` は標準の集合に検索索引を足し、`generate: false` はすべて
 止めます。`search` と `minify` が既定で off なのは、前者が全ページの本文をもう一部、
-後者が全ページのバイトを書き換えるためです。`feed` は今も `rss` の別名として使えます。
+後者が全ページと、コピーされるスタイルシート・スクリプトのバイトを書き換えるためです。`feed` は今も `rss` の別名として使えます。
 
 | 名前 | 出力 |
 | --- | --- |
@@ -104,7 +104,7 @@ generate:
 | `robots` | `robots.txt`。`sitemap` が動き、`site.url` があるときだけ sitemap 行を足す |
 | `llms` | `llms.txt`（プレーンテキストの索引）と `llms-full.txt`（生の本文） |
 | `search` | `search.json`。ページごとに `url`、`title`、`description`、`lang`、`tags`、`body` |
-| `minify` | `.html` の空白を詰める。`<pre>` の中身はそのまま。すべてのページのバイトを書き換えるため明示的に有効化する |
+| `minify` | `.html` の空白を詰める。`<pre>` の中身はそのまま。コピーされる `.css`/`.js` も縮める。すべてのページとアセットのバイトを書き換えるため明示的に有効化する |
 
 ファイルが書かれない状況が二つあり、いずれも報告されます。サイトが同じ名前のファイルを
 すでに公開している場合——`static/robots.txt` はそのまま出力され、`robots` 生成器は

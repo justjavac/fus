@@ -195,8 +195,8 @@ is never copied. No hashing, no bundling, no image processing.
 | `.json` | `jsonfeed`, `search` generators |
 | anything else | Verbatim copy of a static asset |
 
-`minify` rewrites generated `.html` only, before it is written
-([generators.md](generators.md)).
+`minify` rewrites generated `.html` before it is written, and shrinks copied
+`.css`/`.js` ([generators.md](generators.md)).
 
 ## Extension points
 

@@ -88,7 +88,7 @@ generate:
 
 產生器是編譯進執行檔的輸出寫出器，集合是封閉的：沒有第三方市集，也不會在建置時載入程式碼。
 
-`generate` 裡每個產生器一個開關；沒寫的鍵保留預設值，所以 `generate: { search: true }` 是在標準集合上追加搜尋索引，`generate: false` 則全部關閉。`search` 與 `minify` 預設關閉：前者會為每頁再寫一份正文，後者會改寫每個頁面的位元組。`feed` 仍可作為 `rss` 的另一個名字。
+`generate` 裡每個產生器一個開關；沒寫的鍵保留預設值，所以 `generate: { search: true }` 是在標準集合上追加搜尋索引，`generate: false` 則全部關閉。`search` 與 `minify` 預設關閉：前者會為每頁再寫一份正文，後者會改寫每個頁面以及每份被複製的樣式表與腳本的位元組。`feed` 仍可作為 `rss` 的另一個名字。
 
 | 名稱 | 產物 |
 | --- | --- |
@@ -98,7 +98,7 @@ generate:
 | `robots` | `robots.txt`；`sitemap` 有執行且設定了 `site.url` 時才會加上 sitemap 那一行 |
 | `llms` | `llms.txt`（純文字索引）與 `llms-full.txt`（原始頁面正文） |
 | `search` | `search.json`，每個頁面一筆：`url`、`title`、`description`、`lang`、`tags`、`body` |
-| `minify` | 壓縮 `.html` 的空白，保留 `<pre>` 內容不動；需要明確啟用，因為它會改寫每個頁面的位元組 |
+| `minify` | 壓縮 `.html` 的空白，保留 `<pre>` 內容不動，並壓縮複製過去的 `.css`/`.js`；需要明確啟用，因為它會改寫每個頁面與資源的位元組 |
 
 有兩種情況不會寫出檔案，而且都會提示：站台自己已經發布同名檔案——`static/robots.txt` 會原樣輸出，`robots` 產生器被略過；以及缺少 `site.url` 時，`sitemap`、`rss`、`jsonfeed` 會被略過，因為它們依賴絕對連結。
 

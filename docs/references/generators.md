@@ -23,7 +23,7 @@ turns every generator off, and `generate: true` is the default set spelled out.
 | `robots` | on | `robots.txt` | `Allow: /`, plus a Sitemap line when `sitemap` runs and `site.url` is set |
 | `llms` | on | `llms.txt`, `llms-full.txt` | Plain-text index grouped by docs/blog/pages, plus raw markdown bodies for LLM retrieval; site-relative links when `site.url` is absent |
 | `search` | off | `search.json` | One document per page: `url`, `title`, `description`, `lang`, `tags`, `body` |
-| `minify` | off | in place | Strips redundant whitespace from generated `.html`; opt-in, because it rewrites every page's bytes |
+| `minify` | off | in place | Strips redundant whitespace from generated `.html` and shrinks copied `.css`/`.js`; opt-in, because it rewrites the bytes of every page and asset |
 
 Generator outputs are written after pages and assets, and each file goes through
 the same "write only if changed" check.
@@ -148,10 +148,22 @@ site-relative links. Set it before deploying if consumers expect absolute URLs.
 written once instead of being written and then rewritten. It preserves
 whitespace inside `<pre>`, `<textarea>`, `<script>` and `<style>` blocks: code
 samples keep their layout and two JavaScript statements never get joined onto one
-line. It does not minify CSS or JavaScript. Because it rewrites the bytes of
-every page, turning it on changes the output of an existing site and makes
-rendered HTML impossible to diff against a template — which is why a site opts in
-by name.
+line. Because it rewrites the bytes of every page, turning it on changes the
+output of an existing site and makes rendered HTML impossible to diff against a
+template — which is why a site opts in by name.
+
+It also shrinks `.css` and `.js` assets copied from `static/` and the theme,
+plus the built-in stylesheet. CSS loses comments, redundant whitespace and the
+`;` before `}`, but keeps every space that carries meaning: next to `+` and `-`
+(`calc()` requires them) and before `:` (so a descendant selector cannot turn
+into a pseudo-class). JavaScript is only compacted, not minified: indentation,
+blank lines and comments go, while line breaks stay, because joining two lines
+changes what automatic semicolon insertion does. Names, bundling and asset
+`url()` references are untouched — the pipeline copies and shrinks, it does not
+rewrite CSS.
+
+With `assetHash` on, the hash covers the shrunk bytes, so the fingerprint names
+what the file actually contains and a cached rebuild still recognises it.
 
 ## Migrating from `plugins`
 

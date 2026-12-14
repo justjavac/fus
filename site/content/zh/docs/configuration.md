@@ -88,7 +88,7 @@ generate:
 
 生成器是编译进二进制的输出写出器，集合是封闭的：没有第三方注册表，也不会在构建时加载外部代码。
 
-`generate` 里每个生成器一个开关；没写的键保留默认值，所以 `generate: { search: true }` 是在标准集合上追加搜索索引，`generate: false` 则全部关闭。`search` 与 `minify` 默认关闭：前者会为每页再写一份正文，后者会改写每个页面的字节。`feed` 仍可作为 `rss` 的另一个名字。
+`generate` 里每个生成器一个开关；没写的键保留默认值，所以 `generate: { search: true }` 是在标准集合上追加搜索索引，`generate: false` 则全部关闭。`search` 与 `minify` 默认关闭：前者会为每页再写一份正文，后者会改写每个页面以及每份被复制的样式表与脚本的字节。`feed` 仍可作为 `rss` 的另一个名字。
 
 | 名称 | 输出 |
 | --- | --- |
@@ -98,7 +98,7 @@ generate:
 | `robots` | `robots.txt`；`sitemap` 运行且设置了 `site.url` 时才写入 Sitemap 行 |
 | `llms` | `llms.txt`（纯文本索引）与 `llms-full.txt`（原始正文） |
 | `search` | `search.json`，每页一条文档：`url`、`title`、`description`、`lang`、`tags`、`body` |
-| `minify` | 压缩 `.html` 空白，保留 `<pre>` 内部；需要显式启用，因为它会改写每个页面的字节 |
+| `minify` | 压缩 `.html` 空白，保留 `<pre>` 内部，并压缩复制过去的 `.css`/`.js`；需要显式启用，因为它会改写每个页面与资源的字节 |
 
 有两种情况不会写出文件，都会给出提示：站点自己已经发布了同名文件——`static/robots.txt` 按原样输出，`robots` 生成器被跳过；以及缺少 `site.url` 时，`sitemap`、`rss`、`jsonfeed` 会被跳过，因为它们依赖绝对链接。
 
