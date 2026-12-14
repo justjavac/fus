@@ -58,6 +58,8 @@ pub async fn clean_site(@build.BuildOptions, @cli.CleanScope, json? : Bool) -> B
 
 pub async fn collect_files(String, (String) -> Bool) -> Array[String]
 
+pub fn compact_js(StringView) -> String
+
 pub fn default_options() -> @build.BuildOptions
 
 pub async fn diff_command(@build.BuildOptions, String?, Bool) -> Bool
@@ -145,6 +147,10 @@ pub fn make_options(String, String?, String?, Bool, Bool, Bool) -> @build.BuildO
 pub fn make_pagination(Array[@json.Json], Int32, Int32, Int32, String, Int32) -> @json.Json
 
 pub fn merge(@json.Json, @json.Json) -> @json.Json
+
+pub fn minify_asset_text(StringView, StringView) -> String
+
+pub fn minify_css(StringView) -> String
 
 pub fn minify_html(StringView) -> String
 

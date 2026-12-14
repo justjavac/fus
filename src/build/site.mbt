@@ -381,6 +381,7 @@ pub async fn build_site_with(
       new_files,
       cache_valid,
       asset_plan.targets,
+      shrink,
     )
     skipped += asset_skipped
     writes += asset_writes
@@ -398,6 +399,7 @@ pub async fn build_site_with(
       new_files,
       cache_valid,
       asset_plan.targets,
+      shrink,
     )
     skipped += extra_skipped
     writes += extra_writes

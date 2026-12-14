@@ -45,16 +45,25 @@ async fn plan_assets(
   }
   let targets : Map[String, String] = Map([])
   let images : Map[String, ImageSize] = Map([])
+  // The digest names the file, so it has to describe the bytes that will be
+  // written. With `minify` on, that is the shrunk text, not the source.
+  let shrink = cfg.generate.contains("minify")
   for rel, root in selected {
     let source = @core.join_path(root, rel)
     let needs_bytes = cfg.asset_hash ||
-      (cfg.image_dimensions && is_image_name(rel))
-    let bytes = if needs_bytes {
+      (cfg.image_dimensions && is_image_name(rel)) ||
+      (shrink && minify_kind(rel) != 0)
+    let read = if needs_bytes {
       @fs.read_binary(source) catch {
         _ => b""
       }
     } else {
       b""
+    }
+    let bytes = if shrink && minify_kind(rel) != 0 {
+      minify_asset_bytes(rel, read)
+    } else {
+      read
     }
     let digest = if cfg.asset_hash { bytes_hash(bytes) } else { "" }
     targets.set(
@@ -73,7 +82,11 @@ async fn plan_assets(
     }
   }
   for rel, text in embedded_only {
-    let digest = if cfg.asset_hash { @core.hash(text) } else { "" }
+    let digest = if cfg.asset_hash {
+      @core.hash(if shrink { minify_asset_text(rel, text) } else { text })
+    } else {
+      ""
+    }
     targets.set(
       rel,
       if digest == "" {

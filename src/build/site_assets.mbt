@@ -10,6 +10,7 @@ async fn copy_assets(
   new_files : Map[String, Json],
   cache_valid : Bool,
   targets : Map[String, String],
+  shrink : Bool,
 ) -> (Int32, Int32, Int32) {
   // A site asset replaces a same-named theme asset. Resolve that before
   // checking the cache; otherwise the theme copy can be written first and the
@@ -34,7 +35,14 @@ async fn copy_assets(
     // changing content, which used to invalidate the asset and force a re-read
     // on every watcher event. A content hash is stable across checkouts and
     // editor save patterns, so only a real change costs work.
-    let content = @fs.read_binary(source) catch { _ => continue }
+    let read = @fs.read_binary(source) catch { _ => continue }
+    // Minify before hashing: both the manifest key and the fingerprinted name
+    // describe the bytes that land on disk, not the bytes read from `static/`.
+    let content = if shrink {
+      minify_asset_bytes(target_rel, read)
+    } else {
+      read
+    }
     let asset_hash = "asset:\{target_rel}:\{bytes_hash(content)}"
     new_files.set(target_rel, @core.jstr(asset_hash))
     let cached = match @core.get(cached_files, target_rel) {
@@ -73,11 +81,12 @@ async fn write_embedded_assets(
   new_files : Map[String, Json],
   cache_valid : Bool,
   targets : Map[String, String],
+  shrink : Bool,
 ) -> (Int32, Int32, Int32) {
   let mut count = 0
   let mut skipped = 0
   let mut writes = 0
-  for (rel, text) in files {
+  for (rel, source_text) in files {
     let target_rel = match targets.get(rel) {
       Some(mapped) => mapped
       None => rel
@@ -90,6 +99,13 @@ async fn write_embedded_assets(
     }
     if claimed {
       continue
+    }
+    // The built-in theme ships one stylesheet; with `minify` on it is written
+    // shrunk, so the digest has to describe the shrunk text too.
+    let text = if shrink {
+      minify_asset_text(target_rel, source_text)
+    } else {
+      source_text
     }
     let digest = @core.hash("builtin:\{target_rel}:\{text}")
     new_files.set(target_rel, @core.jstr(digest))

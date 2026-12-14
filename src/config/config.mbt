@@ -113,15 +113,17 @@ fn string_value(value : Json, fallback : String) -> String {
 // The generators a site gets without asking: every file a static site is
 // expected to publish. `search` and `minify` are deliberately not part of it —
 // `search` writes a second copy of every page body, and `minify` rewrites the
-// bytes of every page, so turning either on silently changes the output of
-// every existing site. A site that wants them switches them on.
+// bytes of every page and of every shrunk asset, so turning either on silently
+// changes the output of every existing site. A site that wants them switches
+// them on.
 
 ///|
 /// Every generator this binary ships, in the order the build runs them.
 ///
 /// The set is closed: a name that is not here is an unknown generator, which
 /// `check` reports. `minify` writes no file of its own — it rewrites pages
-/// while they render — but it is switched on the same way.
+/// while they render and shrinks CSS/JS as they are copied — but it is switched
+/// on the same way.
 pub fn generator_names() -> Array[String] {
   ["sitemap", "rss", "jsonfeed", "robots", "llms", "search", "minify"]
 }

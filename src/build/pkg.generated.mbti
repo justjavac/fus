@@ -29,6 +29,8 @@ pub fn builtin_layout(StringView) -> Bool
 
 pub fn bytes_hash(Bytes) -> String
 
+pub fn compact_js(StringView) -> String
+
 pub fn content_prefixes(@config.Config) -> Array[String]
 
 pub fn date_from_name(StringView) -> String
@@ -52,6 +54,12 @@ pub fn list_field(@json.Json, StringView) -> Array[String]
 pub fn make_options(String, String?, String?, Bool, Bool, Bool) -> BuildOptions
 
 pub fn make_pagination(Array[@json.Json], Int32, Int32, Int32, String, Int32) -> @json.Json
+
+pub fn minify_asset_bytes(StringView, Bytes) -> Bytes
+
+pub fn minify_asset_text(StringView, StringView) -> String
+
+pub fn minify_css(StringView) -> String
 
 pub fn minify_html(StringView) -> String
 
