@@ -6,7 +6,7 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
-## Recently done (unreleased)
+## Recently done (0.3.0)
 
 - **CSS and JavaScript are shrunk.** `minify` already rewrote page HTML; it now
   also shrinks every `.css`/`.js` copied from `static/`, the theme and the
