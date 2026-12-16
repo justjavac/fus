@@ -6,6 +6,18 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
+## Recently done (unreleased)
+
+- **Bundles concatenate CSS and JavaScript.** `bundles:` lists `{ output, files }`
+  entries; the files are resolved against the same roots as assets (content
+  root, theme chain, site `static/`) and joined in order. `minify` defaults to
+  the generator switch and each part is shrunk before joining, so a JS line
+  break stays a boundary between files. Sources are still copied, the output is
+  fingerprinted when `assetHash` is on, and the manifest key covers the joined
+  bytes, so a cached rebuild still recognises it. `check` and `build` share one
+  planner: missing input, output collision, ES module input and a relative CSS
+  `url()` that would move are all refused before anything is written.
+
 ## Recently done (0.3.0)
 
 - **CSS and JavaScript are shrunk.** `minify` already rewrote page HTML; it now
@@ -353,11 +365,6 @@ The current supported surface is in [formats.md](formats.md).
 
 ## P2 — build and performance
 
-- **Bundling.** Assets can be fingerprinted (`assetHash`) and are shrunk by
-  `minify`, but nothing concatenates them: a site with eight stylesheets
-  publishes eight files and the page pays eight requests. Concatenation is the
-  part that needs a decision — order, which files, and whether the sources
-  survive — not code.
 - **Image processing beyond the intrinsic size.** `imageDimensions` writes what
   the header already says; resizing or converting would need a codec, which the
   build deliberately does not link.

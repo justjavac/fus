@@ -25,3 +25,8 @@ Caching: a manifest stores a global hash (config, theme, every page) and a hash
 per output. Unchanged outputs are skipped, and pages deleted from the source have
 their old files removed. `Page` carries `src`, `dest`, `url`, `data`, `body`,
 `html`, `output`, `paginated` and `skip`.
+
+Bundles: `plan_bundles(config, roots, taken)` resolves the `bundles:` list into
+output text and diagnostics; both the build and `check` call it so the asset
+count and the refused bundles cannot drift. `bundle_target` is the output name
+with `assetHash` applied.

@@ -54,6 +54,7 @@ generate:
 | `generate` | bool 或 map | `sitemap, rss, jsonfeed, robots, llms` | 内置生成器的开关：一个键开或关一个，`false` 全部关闭 |
 | `taxonomies` | array | `[]` | 当作标签用的 front matter 字段，会生成词条页与索引页 |
 | `assetHash` | bool | `false` | 把 CSS/JS 改名为 `name.<hash>.ext` 并改写引用 |
+| `bundles` | array | `[]` | 把 `static/` 下的 CSS/JS 按顺序合并成一个输出；见下文 |
 | `imageDimensions` | bool | `false` | 从图片头部读出宽高，写到本地 `<img>` 上 |
 | `alternateOutputs` | array | `[]` | 在页面旁额外写出的表示：`md`、`txt` |
 | `docsVersions` | array | `[]` | `docs/` 下的版本文档目录，用于版本切换器 |
@@ -162,6 +163,30 @@ assetHash: true
 
 其它类型原样拷贝——它们的名字通常本身有意义（`favicon.ico`、`CNAME`），
 或者由构建看不到的加载器解析。默认关闭，因为它会改变每个输出路径。
+
+## 合并资源
+
+```yaml
+bundles:
+  - output: app.css
+    files: [reset.css, theme.css]
+    minify: true
+  - output: app.js
+    files: [nav.js, app.js]
+```
+
+`output` 是输出目录下的路径；`files` 是 `static/` 下的路径（也可以是主题的
+`static/` 或内容目录下的非页面文件），按列出的顺序拼接。源文件仍会原样输出，页面
+可以继续引用其中一个；要使用合并结果，把页面指向 `/app.css`。
+
+`minify` 缺省跟随 `minify` 生成器是否开启。每一段先压缩再拼接，所以 JavaScript 的
+换行仍是文件之间的边界。开启 `assetHash` 时，合并产物像其它资源一样带指纹改名，页面
+里的链接也会跟着改。
+
+以下情况会拒绝该 bundle（`check` 报 error，`build` 给警告并跳过）：输入文件不存在；
+输出路径会覆盖站点已发布的文件；JavaScript 输入使用了 `import`/`export`（模块无法
+拼接）；其它目录下的 CSS 输入含有相对 `url(...)` 或 `@import`，合并后会解析到不同
+位置。改用根相对 URL（`url(/img/bg.png)`），或把输出放到输入旁边。
 
 ## 图片尺寸
 

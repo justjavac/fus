@@ -55,6 +55,7 @@ every common key explicitly so the table below has a reference point.
 | `generate` | bool or map | `sitemap, rss, jsonfeed, robots, llms` | Switches for the built-in generators: a key turns one on or off, `false` turns them all off |
 | `taxonomies` | array | `[]` | Front-matter list fields that produce term and index pages |
 | `assetHash` | bool | `false` | Rename CSS and JavaScript to `name.<hash>.ext` and rewrite the links |
+| `bundles` | array | `[]` | Concatenate CSS/JavaScript files from `static/` into one output; see below |
 | `imageDimensions` | bool | `false` | Add `width`/`height` to local `<img>` tags, read from the image header |
 | `alternateOutputs` | array | `[]` | Extra representations written next to each page: `md`, `txt` |
 | `docsVersions` | array | `[]` | Version directories under `docs/` for a version switcher |
@@ -179,6 +180,36 @@ gets a new name, an unchanged one keeps its URL.
 Other file types are copied unchanged — their names are usually part of their
 meaning (`favicon.ico`, `CNAME`) or are resolved by a loader the build does not
 see. Off by default, because it changes every output path.
+
+## Bundles
+
+```yaml
+bundles:
+  - output: app.css
+    files: [reset.css, theme.css]
+    minify: true
+  - output: app.js
+    files: [nav.js, app.js]
+```
+
+`output` is a path under the output directory; `files` are paths under
+`static/` (or the theme's `static/`, or a non-page file in the content root),
+concatenated in the order listed. The sources are still published unchanged, so
+a page may keep linking one of them; point the page at `/app.css` to use the
+bundle.
+
+`minify` defaults to whether the `minify` generator is on. Each part is minified
+before it is joined, so a JavaScript line break stays a boundary between files.
+With `assetHash` on, the bundle is fingerprinted like any other asset and the
+links follow.
+
+A bundle is refused — an error in `check`, a warning and a skip in `build` —
+when an input is missing, when the output would overwrite a file the site
+already publishes, when a JavaScript input uses `import`/`export` (modules
+cannot be concatenated), or when a CSS input in another directory uses a
+relative `url(...)` or `@import` that would resolve differently from the output.
+Use a root-relative URL (`url(/img/bg.png)`) or place the output next to the
+input.
 
 ## Image dimensions
 

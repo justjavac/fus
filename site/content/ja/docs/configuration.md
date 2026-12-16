@@ -55,6 +55,7 @@ generate:
 | `generate` | bool または map | `sitemap, rss, jsonfeed, robots, llms` | 組み込み生成器のスイッチ。キーで個別に on/off、`false` ですべて停止 |
 | `taxonomies` | array | `[]` | タグとして扱う front matter のフィールド。用語ページと索引ページを生成する |
 | `assetHash` | bool | `false` | CSS/JS を `name.<hash>.ext` に改名し、参照も書き換える |
+| `bundles` | array | `[]` | `static/` の CSS/JS を順に連結して 1 つの出力にする。下記参照 |
 | `imageDimensions` | bool | `false` | 画像ヘッダーから幅と高さを読み、ローカルの `<img>` に付ける |
 | `alternateOutputs` | array | `[]` | ページの隣に書き出す別表現: `md`、`txt` |
 | `docsVersions` | array | `[]` | `docs/` 配下のバージョンディレクトリ。切り替え UI 用 |
@@ -175,6 +176,32 @@ assetHash: true
 それ以外の種類はそのままコピーされます。名前自体に意味があるもの（`favicon.ico`、
 `CNAME`）や、ビルドからは見えないローダーが解決するものが多いためです。すべての出力
 パスが変わるので、既定は無効です。
+
+## バンドル
+
+```yaml
+bundles:
+  - output: app.css
+    files: [reset.css, theme.css]
+    minify: true
+  - output: app.js
+    files: [nav.js, app.js]
+```
+
+`output` は出力ディレクトリからのパス、`files` は `static/`（テーマの `static/` や
+コンテンツルートの非ページファイルも可）からのパスで、書いた順に連結されます。元の
+ファイルもそのまま出力されるので、ページが個別のファイルを参照し続けても構いません。
+バンドルを使うにはページの参照を `/app.css` に変えます。
+
+`minify` は `minify` 生成器が有効かどうかを既定値にします。各パーツを連結前に圧縮する
+ので、JavaScript の改行はファイル間の境界として残ります。`assetHash` が有効なら、
+バンドルも他のアセットと同じくフィンガープリント付きに改名され、リンクも追随します。
+
+次の場合はバンドルを拒否します（`check` はエラー、`build` は警告を出してスキップ）：
+入力ファイルが存在しない、出力がサイトの既存のファイルを上書きする、JavaScript の
+入力が `import`/`export` を使っている（モジュールは連結できない）、別ディレクトリの
+CSS 入力が相対 `url(...)` や `@import` を含み出力位置からは別の場所に解決される。
+ルート相対の URL（`url(/img/bg.png)`）にするか、出力を入力の隣に置いてください。
 
 ## 画像の寸法
 
