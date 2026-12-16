@@ -93,12 +93,8 @@ async test "check: bundle problems are errors" {
     messages.contains("bundle bundle.js: mod.js is an ES module"),
     content="true",
   )
-  inspect(
-    messages.contains(
-      "bundle all.css: css/theme.css uses relative url(../img/bg.png)",
-    ),
-    content="true",
-  )
+  // A relative `url()` is rewritten, not refused: `all.css` is a valid bundle.
+  inspect(messages.contains("all.css"), content="false")
   inspect(
     messages.contains("bundle a.css: output collides with a file"),
     content="true",
@@ -136,6 +132,50 @@ async test "check: relative urls in the same directory are fine" {
     @lib.check_site(@lib.make_options(root, None, None, false, false, true))
   })
   inspect(report.is_ok(), content="true")
+}
+
+///|
+/// A stylesheet in the same directory as its output keeps its relative URLs
+/// untouched, and a cross-directory bundle rewrites them to resolve to the same
+/// files: `@import`, quoted and unquoted `url()`, with query and fragment tails
+/// kept, while absolute, root-relative and `data:` URLs stay as written.
+async test "build: a bundle rewrites relative css urls for its output directory" {
+  let root = "_build/bundle-rewrite"
+  @tests.reset_dir(root)
+  @tests.within(30, async fn() { @lib.ensure_dir("\{root}/static/css") })
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Rewrite\nsrcDir: content\nlayout: base\nbundles:\n  - output: all.css\n    files: [css/theme.css]\n  - output: assets/app.css\n    files: [css/theme.css]\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.jinja",
+    "<html><body>{{ body }}</body></html>",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
+  @tests.write_file(
+    "\{root}/static/css/theme.css",
+    "@import \"base.css\";\n.a { background: url(../img/bg.png?v=1); }\n.b { background: url(\"../img/bg.png#x\"); }\n.c { background: url(data:image/png;base64,AAAA); }\n.d { background: url(/root.png); }\n",
+  )
+  @tests.write_file("\{root}/static/css/base.css", "body { margin: 0; }\n")
+  let result = @tests.within(60, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, true, false, true))
+  })
+  inspect(result.warnings.length(), content="0")
+  let root_css = @tests.within(30, async fn() {
+    @fs.read_text("\{root}/_site/all.css")
+  })
+  inspect(root_css.contains("@import \"css/base.css\";"), content="true")
+  inspect(root_css.contains("url(img/bg.png?v=1)"), content="true")
+  inspect(root_css.contains("url(\"img/bg.png#x\")"), content="true")
+  inspect(root_css.contains("url(data:image/png;base64,AAAA)"), content="true")
+  inspect(root_css.contains("url(/root.png)"), content="true")
+  let sub_css = @tests.within(30, async fn() {
+    @fs.read_text("\{root}/_site/assets/app.css")
+  })
+  inspect(sub_css.contains("@import \"../css/base.css\";"), content="true")
+  inspect(sub_css.contains("url(../img/bg.png?v=1)"), content="true")
+  inspect(sub_css.contains("url(\"../img/bg.png#x\")"), content="true")
+  inspect(sub_css.contains("url(/root.png)"), content="true")
 }
 
 ///|

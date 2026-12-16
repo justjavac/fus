@@ -96,15 +96,13 @@ pub async fn plan_bundles(
         ok = false
         break
       }
-      if ext == ".css" && @core.dirname(file) != out_dir {
-        let refs = css_relative_refs(text)
-        if refs.length() > 0 {
-          problems.push(
-            "bundle \{bundle.output}: \{file} uses relative url(\{refs[0]}) which would resolve differently from \{bundle.output}; use a root-relative URL or place the output next to the input",
-          )
-          ok = false
-          break
-        }
+      // A stylesheet bundled from another directory keeps pointing at its own
+      // images and imports: relative references are re-anchored to the output
+      // location before the text is minified or joined.
+      let text = if ext == ".css" && @core.dirname(file) != out_dir {
+        rewrite_css_refs(text, file, bundle.output)
+      } else {
+        text
       }
       // Minify each part before joining: a JS line break stays a boundary
       // between files, and CSS keeps its own trailing-semicolon cleanup.
@@ -172,32 +170,46 @@ fn has_esm(text : StringView) -> Bool {
 }
 
 ///|
-/// Collect relative `url(...)` and `@import "..."` references in a stylesheet.
+/// Rewrite relative `url(...)` and `@import "..."` references so they resolve
+/// to the same file from the bundle's output directory.
 ///
-/// Comments and unrelated strings are skipped. A reference is relative when it
-/// is neither empty nor anchored: `/x`, `#x`, `//host`, `http:`, `https:` and
-/// `data:` all survive a move unchanged.
-fn css_relative_refs(input : StringView) -> Array[String] {
-  let s = input.to_owned()
+/// Only the reference text changes: comments, unrelated strings, absolute URLs,
+/// root-relative URLs, `data:` URLs, `#fragment`s and protocol-relative `//host`
+/// URLs are copied byte for byte. Query and fragment tails (`?v=1`, `#iefix`)
+/// stay attached to the rewritten path, and the quote style is kept.
+fn rewrite_css_refs(
+  text : String,
+  input_rel : String,
+  output_rel : String,
+) -> String {
+  let s = text
   let n = s.length()
-  let refs : Array[String] = []
+  let input_dir = @core.dirname(input_rel)
+  let output_dir = @core.dirname(output_rel)
+  let out = StringBuilder(capacity=n)
   let mut i = 0
   while i < n {
     let c = @core.char_at(s, i)
     if c == '/' && i + 1 < n && @core.char_at(s, i + 1) == '*' {
-      i = skip_comment(s, i + 2)
+      let end = skip_comment(s, i + 2)
+      out.write_string(@core.slice(s, i, end))
+      i = end
       continue
     }
     if c == '@' && matches_ci(s, i, "@import") {
+      out.write_string("@import")
       let mut j = i + 7
       while j < n && is_css_space(@core.char_at(s, j)) {
+        out.write_char(@core.char_at(s, j))
         j += 1
       }
       if j < n {
         let q = @core.char_at(s, j)
         if q == '"' || q == '\'' {
           let (found, next) = read_quoted_ref(s, j, q)
-          record_ref(refs, found)
+          out.write_char(q)
+          out.write_string(rebase_ref(found, input_dir, output_dir))
+          out.write_char(q)
           i = next
           continue
         }
@@ -206,15 +218,19 @@ fn css_relative_refs(input : StringView) -> Array[String] {
       continue
     }
     if (c == 'u' || c == 'U') && matches_ci(s, i, "url(") {
+      out.write_string(@core.slice(s, i, i + 4))
       let mut j = i + 4
       while j < n && is_css_space(@core.char_at(s, j)) {
+        out.write_char(@core.char_at(s, j))
         j += 1
       }
       if j < n {
         let q = @core.char_at(s, j)
         if q == '"' || q == '\'' {
           let (found, next) = read_quoted_ref(s, j, q)
-          record_ref(refs, found)
+          out.write_char(q)
+          out.write_string(rebase_ref(found, input_dir, output_dir))
+          out.write_char(q)
           i = next
           continue
         }
@@ -222,33 +238,159 @@ fn css_relative_refs(input : StringView) -> Array[String] {
         while j < n && @core.char_at(s, j) != ')' {
           j += 1
         }
-        record_ref(refs, @core.trim(@core.slice(s, start, j)))
-        i = if j < n { j + 1 } else { n }
+        let raw = @core.trim(@core.slice(s, start, j))
+        out.write_string(rebase_ref(raw, input_dir, output_dir))
+        if j < n {
+          out.write_char(')')
+          j += 1
+        }
+        i = j
         continue
       }
     }
     if c == '"' || c == '\'' {
-      i = skip_quoted(s, i, c)
+      let next = skip_quoted(s, i, c)
+      out.write_string(@core.slice(s, i, next))
+      i = next
       continue
     }
+    out.write_char(c)
     i += 1
   }
-  refs
+  out.to_string()
 }
 
 ///|
-fn record_ref(refs : Array[String], url : String) -> Unit {
+/// Re-anchor one reference from `input_dir` to `output_dir`.
+fn rebase_ref(
+  found : String,
+  input_dir : String,
+  output_dir : String,
+) -> String {
+  if !is_relative_ref(found) {
+    return found
+  }
+  // A query or fragment is not part of the path and stays attached.
+  let n = found.length()
+  let mut cut = n
+  let mut k = 0
+  while k < n {
+    let ch = @core.char_at(found, k)
+    if ch == '?' || ch == '#' {
+      cut = k
+      break
+    }
+    k += 1
+  }
+  let path_part = @core.slice(found, 0, cut)
+  let tail = @core.slice(found, cut, n)
+  let target = resolve_relative(input_dir, path_part)
+  let rebased = relative_from(output_dir, target)
+  if rebased == path_part {
+    return found
+  }
+  rebased + tail
+}
+
+///|
+/// Whether a reference is relative to the stylesheet that contains it.
+///
+/// Empty references, anything anchored (`/x`, `#x`, `//host`) and any `scheme:`
+/// form (`http:`, `data:`, `mailto:`) stay unchanged when the file moves.
+fn is_relative_ref(url : String) -> Bool {
   if url == "" {
-    return
+    return false
   }
-  if url.has_prefix("/") ||
-    url.has_prefix("#") ||
-    url.has_prefix("data:") ||
-    url.has_prefix("http:") ||
-    url.has_prefix("https:") {
-    return
+  if url.has_prefix("/") || url.has_prefix("#") {
+    return false
   }
-  refs.push(url)
+  let n = url.length()
+  let mut k = 0
+  while k < n {
+    let ch = @core.char_at(url, k)
+    if ch == ':' {
+      return false
+    }
+    if ch == '/' || ch == '?' || ch == '#' {
+      break
+    }
+    k += 1
+  }
+  true
+}
+
+///|
+/// Split a relative path into segments, dropping empty and `.` parts.
+fn path_segments(path : String) -> Array[String] {
+  let result : Array[String] = []
+  let n = path.length()
+  let mut start = 0
+  let mut i = 0
+  while i <= n {
+    if i == n || @core.char_at(path, i) == '/' {
+      let seg = @core.slice(path, start, i)
+      if seg != "" && seg != "." {
+        result.push(seg)
+      }
+      start = i + 1
+    }
+    i += 1
+  }
+  result
+}
+
+///|
+/// Resolve `path` relative to `dir`, collapsing `.` and `..` lexically.
+///
+/// A `..` that would climb above the root is kept instead of dropped, so a
+/// reference that escaped the static directory keeps its meaning.
+fn resolve_relative(dir : String, path : String) -> Array[String] {
+  let result : Array[String] = []
+  for seg in path_segments(dir) {
+    result.push(seg)
+  }
+  for seg in path_segments(path) {
+    if seg == ".." {
+      if result.length() > 0 && result[result.length() - 1] != ".." {
+        result.pop() |> ignore
+      } else {
+        result.push("..")
+      }
+    } else {
+      result.push(seg)
+    }
+  }
+  result
+}
+
+///|
+/// The relative path from `from_dir` to `target`, both relative to the root.
+fn relative_from(from_dir : String, target : Array[String]) -> String {
+  let from = path_segments(from_dir)
+  let mut common = 0
+  while common < from.length() &&
+        common < target.length() &&
+        from[common] == target[common] {
+    common += 1
+  }
+  let parts : Array[String] = []
+  for _k in common..<from.length() {
+    parts.push("..")
+  }
+  for k in common..<target.length() {
+    parts.push(target[k])
+  }
+  if parts.is_empty() {
+    return "."
+  }
+  let joined = StringBuilder(capacity=32)
+  for i, part in parts {
+    if i > 0 {
+      joined.write_char('/')
+    }
+    joined.write_string(part)
+  }
+  joined.to_string()
 }
 
 ///|
