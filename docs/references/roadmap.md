@@ -6,7 +6,7 @@ omitted — verify them with `moon add` when picking an item up.
 
 The current supported surface is in [formats.md](formats.md).
 
-## Recently done (unreleased)
+## Recently done (0.4.0)
 
 - **Bundles concatenate CSS and JavaScript.** `bundles:` lists `{ output, files }`
   entries; the files are resolved against the same roots as assets (content
@@ -15,8 +15,9 @@ The current supported surface is in [formats.md](formats.md).
   break stays a boundary between files. Sources are still copied, the output is
   fingerprinted when `assetHash` is on, and the manifest key covers the joined
   bytes, so a cached rebuild still recognises it. `check` and `build` share one
-  planner: missing input, output collision, ES module input and a relative CSS
-  `url()` that would move are all refused before anything is written.
+  planner: missing input, output collision and ES module input are refused
+  before anything is written, and relative CSS `url()`/`@import` references are
+  rewritten for the output directory when a bundle moves a file.
 
 ## Recently done (0.3.0)
 
