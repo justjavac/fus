@@ -185,8 +185,12 @@ bundles:
 
 以下情况会拒绝该 bundle（`check` 报 error，`build` 给警告并跳过）：输入文件不存在；
 输出路径会覆盖站点已发布的文件；JavaScript 输入使用了 `import`/`export`（模块无法
-拼接）；其它目录下的 CSS 输入含有相对 `url(...)` 或 `@import`，合并后会解析到不同
-位置。改用根相对 URL（`url(/img/bg.png)`），或把输出放到输入旁边。
+拼接）。
+
+CSS 里的相对 `url(...)` 与 `@import` 会按输出目录重写，所以 `css/` 下的样式表可以
+合并到根目录或 `assets/` 下：`url(../img/bg.png?v=1)` 会变成 `url(img/bg.png?v=1)`
+或 `url(../img/bg.png?v=1)`。查询串、片段与引号风格保留；根相对、协议、`data:` 和
+`#fragment` 引用保持原样。
 
 ## 图片尺寸
 

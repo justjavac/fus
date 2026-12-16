@@ -185,8 +185,12 @@ bundles:
 
 以下情況會拒絕該 bundle（`check` 報 error，`build` 給警告並跳過）：輸入檔不存在；
 輸出路徑會覆蓋站台已發佈的檔案；JavaScript 輸入使用了 `import`/`export`（模組無法
-串接）；其他目錄下的 CSS 輸入含有相對 `url(...)` 或 `@import`，合併後會解析到不同
-位置。改用根相對 URL（`url(/img/bg.png)`），或把輸出放到輸入旁邊。
+串接）。
+
+CSS 裡的相對 `url(...)` 與 `@import` 會依輸出目錄改寫，所以 `css/` 下的樣式表可以
+合併到根目錄或 `assets/` 下：`url(../img/bg.png?v=1)` 會變成 `url(img/bg.png?v=1)`
+或 `url(../img/bg.png?v=1)`。查詢字串、片段與引號風格保留；根相對、協定、`data:` 和
+`#fragment` 引用保持原樣。
 
 ## 圖片尺寸
 

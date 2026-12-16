@@ -205,11 +205,14 @@ links follow.
 
 A bundle is refused — an error in `check`, a warning and a skip in `build` —
 when an input is missing, when the output would overwrite a file the site
-already publishes, when a JavaScript input uses `import`/`export` (modules
-cannot be concatenated), or when a CSS input in another directory uses a
-relative `url(...)` or `@import` that would resolve differently from the output.
-Use a root-relative URL (`url(/img/bg.png)`) or place the output next to the
-input.
+already publishes, or when a JavaScript input uses `import`/`export` (modules
+cannot be concatenated).
+
+Relative `url(...)` and `@import` references in CSS are rewritten for the
+output's directory, so a stylesheet from `css/` can be bundled at the root or
+under `assets/`: `url(../img/bg.png?v=1)` becomes `url(img/bg.png?v=1)` or
+`url(../img/bg.png?v=1)`. Query and fragment tails and the quote style are kept;
+root-relative, protocol, `data:` and `#fragment` URLs are left alone.
 
 ## Image dimensions
 
