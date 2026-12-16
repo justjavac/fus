@@ -12,6 +12,18 @@ pub struct Lang {
 }
 
 ///|
+/// One CSS or JavaScript bundle declared under `bundles:`.
+///
+/// `output` is a path under the output directory; `files` are paths under the
+/// static directories, concatenated in order. `minify` defaults to whether the
+/// `minify` generator is on.
+pub struct Bundle {
+  output : String
+  files : Array[String]
+  minify : Bool
+}
+
+///|
 /// Normalized site configuration.
 ///
 /// Created by `load_config` from `fus.config.yaml` with command-line overrides.
@@ -65,6 +77,10 @@ pub struct Config {
   /// a boolean. `check` and the build both report them; dropping a typo in
   /// silence is how `search` came to look broken.
   generate_problems : Array[String]
+  /// CSS/JavaScript bundles, in declaration order.
+  bundles : Array[Bundle]
+  /// Problems with the `bundles` shape, phrased for the user.
+  bundle_problems : Array[String]
   default_lang : String
   languages : Array[Lang]
   base_path : String
@@ -243,6 +259,113 @@ fn generate_value(raw : Json, problems : Array[String]) -> Array[String] {
       []
     }
   }
+}
+
+// Normalize a bundle path: trim, drop a leading `/` or `./`, reject anything
+// that could climb out of its directory or is not a file path.
+
+///|
+fn bundle_path(raw : Json) -> String? {
+  match raw {
+    Json::String(s) => {
+      let mut p = @core.trim(s)
+      while p.has_prefix("./") || p.has_prefix("/") {
+        p = if p.has_prefix("./") {
+          @core.slice(p, 2, p.length())
+        } else {
+          @core.slice(p, 1, p.length())
+        }
+      }
+      if p == "" || p.has_suffix("/") || p.contains("..") || p.contains("\\") {
+        None
+      } else {
+        Some(p)
+      }
+    }
+    _ => None
+  }
+}
+
+///|
+/// Read `bundles:` — a list of `{ output, files, minify? }` entries.
+///
+/// Shape problems are collected, not dropped: a bundle the build cannot honour
+/// has to be reported by `check` instead of silently producing nothing.
+fn parse_bundles(
+  raw : Json,
+  minify_default : Bool,
+) -> (Array[Bundle], Array[String]) {
+  let bundles : Array[Bundle] = []
+  let problems : Array[String] = []
+  match raw {
+    Json::Null => ()
+    Json::Array(items) => {
+      let seen : Map[String, Bool] = Map([])
+      let mut index = 0
+      for item in items {
+        index += 1
+        let output = match bundle_path(@core.get(item, "output")) {
+          Some(value) => value
+          None => ""
+        }
+        if output == "" {
+          problems.push(
+            "bundle #\{index}: `output` must be a relative path under the output directory",
+          )
+          continue
+        }
+        let ext = @core.extname(output).to_lower()
+        if ext != ".css" && ext != ".js" {
+          problems.push(
+            "bundle \{output}: `output` must end in `.css` or `.js`",
+          )
+          continue
+        }
+        let files : Array[String] = []
+        let mut files_ok = true
+        match @core.get(item, "files") {
+          Json::Array(entries) =>
+            for entry in entries {
+              match bundle_path(entry) {
+                Some(path) =>
+                  if @core.extname(path).to_lower() == ext {
+                    files.push(path)
+                  } else {
+                    problems.push(
+                      "bundle \{output}: input \{path} must be a \{ext} file",
+                    )
+                    files_ok = false
+                  }
+                None => files_ok = false
+              }
+            }
+          _ => files_ok = false
+        }
+        if files.is_empty() {
+          if files_ok {
+            problems.push(
+              "bundle \{output}: `files` must be a non-empty list of paths under static/",
+            )
+          }
+          continue
+        }
+        if seen.contains(output) {
+          problems.push("bundle \{output}: output is declared more than once")
+          continue
+        }
+        let minify = match @core.get(item, "minify") {
+          Json::True => true
+          Json::False => false
+          _ => minify_default
+        }
+        seen.set(output, true)
+        bundles.push(Bundle::{ output, files, minify, })
+      }
+    }
+    _ =>
+      problems.push("`bundles` must be a list of `{ output, files }` objects")
+  }
+  (bundles, problems)
 }
 
 // Normalize a deployment prefix: no trailing slash, leading slash, or empty.
@@ -618,6 +741,10 @@ pub async fn load_config_with(
   }
   let generate_problems : Array[String] = []
   let generate = generate_value(raw, generate_problems)
+  let (bundles, bundle_problems) = parse_bundles(
+    @core.get(raw, "bundles"),
+    generate.contains("minify"),
+  )
   Config::{
     root,
     source,
@@ -660,6 +787,8 @@ pub async fn load_config_with(
       _ => true
     },
     generate_problems,
+    bundles,
+    bundle_problems,
     default_lang,
     languages,
     base_path,

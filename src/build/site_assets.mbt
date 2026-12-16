@@ -126,6 +126,48 @@ async fn write_embedded_assets(
   (count, skipped, writes)
 }
 
+// Write one planned bundle, returning `(written, skipped, actual writes)`.
+//
+// The manifest key covers the bundle's bytes: editing any input changes the
+// key and rewrites the file, and removing a bundle from the configuration drops
+// its key so the stale-output pass deletes the old file.
+
+///|
+async fn write_bundles(
+  bundles : Array[BundleOutput],
+  output_root : String,
+  cached_files : Json,
+  new_files : Map[String, Json],
+  cache_valid : Bool,
+  targets : Map[String, String],
+) -> (Int32, Int32, Int32) {
+  let mut count = 0
+  let mut skipped = 0
+  let mut writes = 0
+  for bundle in bundles {
+    let target_rel = match targets.get(bundle.output) {
+      Some(mapped) => mapped
+      None => bundle.output
+    }
+    let digest = @core.hash("bundle:\{target_rel}:\{bundle.content}")
+    new_files.set(target_rel, @core.jstr(digest))
+    let cached = match @core.get(cached_files, target_rel) {
+      Json::String(s) => s
+      _ => ""
+    }
+    let target = @core.join_path(output_root, target_rel)
+    if cache_valid && cached == digest && @fs.exists(target) {
+      skipped += 1
+      continue
+    }
+    if @core.write_if_changed(target, bundle.content) {
+      writes += 1
+    }
+    count += 1
+  }
+  (count, skipped, writes)
+}
+
 // FNV-1a over the raw bytes. Unlike mtime this is stable across touch, editor
 // save patterns and fresh checkouts; an asset is only invalidated when its
 // content actually changes. 32 bits is ample for a cache key, and `write_if_changed`

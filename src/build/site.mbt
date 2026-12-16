@@ -139,7 +139,30 @@ pub async fn build_site_with(
   } else {
     []
   }
-  let asset_plan = plan_assets(assets, embedded_assets, cfg)
+  // Bundles are concatenated before pages render: their content decides a
+  // fingerprinted name, and `rewrite_asset_urls` has to know that name while
+  // the HTML is being built.
+  let bundle_roots : Array[String] = [source_root]
+  for theme_root in cfg.theme_roots {
+    bundle_roots.push(@core.join_path(theme_root, cfg.static_dir))
+  }
+  bundle_roots.push(static_root)
+  let taken : Map[String, Bool] = Map([])
+  for (_asset_root, rel) in assets {
+    taken.set(rel, true)
+  }
+  for (rel, _text) in embedded_assets {
+    taken.set(rel, true)
+  }
+  let bundle_plan = plan_bundles(cfg, bundle_roots, fn(rel) {
+    taken.contains(rel)
+  })
+  let asset_plan = plan_assets(
+    assets,
+    embedded_assets,
+    bundle_plan.outputs,
+    cfg,
+  )
   for (rel, target) in asset_plan.entries() {
     if rel != target {
       shared_sources.write_string(rel)
@@ -404,6 +427,20 @@ pub async fn build_site_with(
     skipped += extra_skipped
     writes += extra_writes
   }
+  // Bundles are written after the assets they read: a site asset shadows a
+  // theme file of the same name, and the plan already resolved that.
+  if !options.render_only && bundle_plan.outputs.length() > 0 {
+    let (_bundle_written, bundle_skipped, bundle_writes) = write_bundles(
+      bundle_plan.outputs,
+      output_root,
+      cached_files,
+      new_files,
+      cache_valid,
+      asset_plan.targets,
+    )
+    skipped += bundle_skipped
+    writes += bundle_writes
+  }
   debug_step("alternate outputs")
   // Write source representations after assets so an asset with the same name
   // wins, just as it does for every other generated file.
@@ -527,6 +564,12 @@ pub async fn build_site_with(
     )
   }
   for problem in cfg.generate_problems {
+    warnings.push(problem)
+  }
+  for problem in cfg.bundle_problems {
+    warnings.push(problem)
+  }
+  for problem in bundle_plan.problems {
     warnings.push(problem)
   }
   if !template_errors.is_empty() {

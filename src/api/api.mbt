@@ -130,6 +130,7 @@ pub using @content {type ContentFormat, type ContentRegistry, render_body}
 /// Site configuration.
 pub using @config {
   type Config,
+  type Bundle,
   load_config,
   load_config_with,
   resolve_config_path,
@@ -159,6 +160,10 @@ pub using @build {
   bool_field,
   list_field,
   generator_outputs,
+  type BundleOutput,
+  type BundlePlan,
+  plan_bundles,
+  bundle_target,
   minify_html,
   minify_css,
   compact_js,

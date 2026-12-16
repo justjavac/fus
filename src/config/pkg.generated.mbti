@@ -20,6 +20,12 @@ pub async fn resolve_config_path(String, String?) -> String
 // Errors
 
 // Types and methods
+pub struct Bundle {
+  output : String
+  files : Array[String]
+  minify : Bool
+}
+
 pub struct Config {
   root : String
   source : String
@@ -45,6 +51,8 @@ pub struct Config {
   generate_set : Bool
   generate_legacy : Bool
   generate_problems : Array[String]
+  bundles : Array[Bundle]
+  bundle_problems : Array[String]
   default_lang : String
   languages : Array[Lang]
   base_path : String

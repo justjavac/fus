@@ -27,6 +27,8 @@ pub fn builtin_assets() -> Array[(String, String)]
 
 pub fn builtin_layout(StringView) -> Bool
 
+pub fn bundle_target(@config.Config, String, String) -> String
+
 pub fn bytes_hash(Bytes) -> String
 
 pub fn compact_js(StringView) -> String
@@ -66,6 +68,8 @@ pub fn minify_html(StringView) -> String
 pub fn page_shell(String, @json.Json, @config.Config, (StringView) -> Bool, Bool) -> PageShell
 
 pub fn page_url(@config.Config, @json.Json, StringView) -> String
+
+pub async fn plan_bundles(@config.Config, Array[String], (String) -> Bool) -> BundlePlan
 
 pub async fn read_manifest(String) -> @json.Json
 
@@ -122,6 +126,16 @@ pub struct BuildResult {
   warnings : Array[String]
   template_errors : Array[String]
   elapsed_ms : Int64
+}
+
+pub struct BundleOutput {
+  output : String
+  content : String
+}
+
+pub struct BundlePlan {
+  outputs : Array[BundleOutput]
+  problems : Array[String]
 }
 
 pub struct GeneratorReport {

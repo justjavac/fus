@@ -30,6 +30,7 @@ fn fingerprinted_name(rel : String, digest : String) -> String {
 async fn plan_assets(
   files : Array[(String, String)],
   embedded : Array[(String, String)],
+  bundles : Array[BundleOutput],
   cfg : @config.Config,
 ) -> AssetPlan {
   let selected : Map[String, String] = Map([])
@@ -94,6 +95,15 @@ async fn plan_assets(
       } else {
         fingerprinted_name(rel, digest)
       },
+    )
+  }
+  // A bundle is planned like an asset: its output name is what the HTML has to
+  // reference before the page renders, so a fingerprinted bundle is renamed
+  // here and rewritten into pages by `rewrite_asset_urls`.
+  for bundle in bundles {
+    targets.set(
+      bundle.output,
+      bundle_target(cfg, bundle.output, bundle.content),
     )
   }
   AssetPlan::{ targets, images, }

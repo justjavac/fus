@@ -42,6 +42,8 @@ pub fn builtin_assets() -> Array[(String, String)]
 
 pub fn builtin_layout(StringView) -> Bool
 
+pub fn bundle_target(@config.Config, String, String) -> String
+
 pub fn bytes_hash(Bytes) -> String
 
 pub fn catalog(@json.Json, StringView, StringView) -> @json.Json
@@ -178,6 +180,8 @@ pub fn parse_toml(StringView) -> @json.Json
 
 pub fn parse_yaml(StringView) -> @json.Json
 
+pub async fn plan_bundles(@config.Config, Array[String], (String) -> Bool) -> @build.BundlePlan
+
 pub fn prefix_for(StringView, StringView) -> String
 
 pub fn print_version() -> Unit
@@ -276,6 +280,12 @@ pub async fn write_if_changed(StringView, String) -> Bool
 pub using @build {type BuildOptions}
 
 pub using @build {type BuildResult}
+
+pub using @config {type Bundle}
+
+pub using @build {type BundleOutput}
+
+pub using @build {type BundlePlan}
 
 pub using @check {type CheckIssue}
 

@@ -286,6 +286,11 @@ pub async fn check_site_with(
   for problem in cfg.generate_problems {
     report_issue(issues, Warning, problem)
   }
+  // A bundle whose shape is wrong never reaches the build, so it is an error
+  // here rather than a warning: the declared output would simply not exist.
+  for problem in cfg.bundle_problems {
+    report_issue(issues, Error, problem)
+  }
   if cfg.generate_legacy {
     report_issue(
       issues,
@@ -685,6 +690,35 @@ pub async fn check_site_with(
         assets += 1
       }
     }
+  }
+  // Bundles: resolved against the same roots in the same order as the build —
+  // content root, theme chain, site `static/` — and refused by the same rules,
+  // so a bundle the build would skip is an error here and the asset count stays
+  // equal on both sides. Every output joins `outputs`, so a page linking to a
+  // bundle is not reported as a broken link.
+  let bundle_roots : Array[String] = [source_root]
+  for root in asset_roots {
+    bundle_roots.push(root)
+  }
+  let embedded_names : Map[String, Bool] = Map([])
+  if theme == @build.BuiltinTheme &&
+    pages > 0 &&
+    !disk_layouts.contains("base") &&
+    !disk_includes.contains("base") {
+    for entry in @theme.assets() {
+      let (rel, _text) = entry
+      embedded_names.set(rel, true)
+    }
+  }
+  let bundle_plan = @build.plan_bundles(cfg, bundle_roots, fn(rel) {
+    asset_paths.contains(rel) || embedded_names.contains(rel)
+  })
+  for problem in bundle_plan.problems {
+    report_issue(issues, Error, problem)
+  }
+  for bundle in bundle_plan.outputs {
+    outputs.set(bundle.output, true)
+    assets += 1
   }
   // Validate links only after every page has contributed its output path, so a
   // page may link forward to one that is scanned later.
