@@ -8,12 +8,29 @@
 // so it only loses indentation, blank lines and whole-line comments.
 
 ///|
-/// Extensions the asset pipeline shrinks. `0` means "copy as is".
-fn minify_kind(rel : StringView) -> Int32 {
+/// What the asset pipeline does with a file, chosen by extension.
+priv enum AssetKind {
+  /// Copy the bytes unchanged.
+  Plain
+  Css
+  Js
+}
+
+///|
+fn asset_kind(rel : StringView) -> AssetKind {
   match @core.extname(rel).to_lower() {
-    ".css" => 1
-    ".js" => 2
-    _ => 0
+    ".css" => Css
+    ".js" => Js
+    _ => Plain
+  }
+}
+
+///|
+/// Whether the asset pipeline would rewrite this file when `minify` is on.
+fn shrinks_asset(rel : StringView) -> Bool {
+  match asset_kind(rel) {
+    Plain => false
+    _ => true
   }
 }
 
@@ -21,10 +38,10 @@ fn minify_kind(rel : StringView) -> Int32 {
 /// Shrink a text asset by its path. Anything that is not CSS or JavaScript is
 /// returned unchanged.
 pub fn minify_asset_text(rel : StringView, text : StringView) -> String {
-  match minify_kind(rel) {
-    1 => minify_css(text)
-    2 => compact_js(text)
-    _ => text.to_owned()
+  match asset_kind(rel) {
+    Css => minify_css(text)
+    Js => compact_js(text)
+    Plain => text.to_owned()
   }
 }
 
@@ -34,11 +51,17 @@ pub fn minify_asset_text(rel : StringView, text : StringView) -> String {
 /// A file that is not valid UTF-8 is returned untouched: rewriting bytes that
 /// decode lossily would corrupt an asset whose encoding this build cannot see.
 pub fn minify_asset_bytes(rel : StringView, bytes : Bytes) -> Bytes {
-  if minify_kind(rel) == 0 {
-    return bytes
+  match asset_kind(rel) {
+    Plain => bytes
+    Css => {
+      let text = @utf8.decode(bytes) catch { _ => return bytes }
+      @utf8.encode(minify_css(text))
+    }
+    Js => {
+      let text = @utf8.decode(bytes) catch { _ => return bytes }
+      @utf8.encode(compact_js(text))
+    }
   }
-  let text = @utf8.decode(bytes) catch { _ => return bytes }
-  @utf8.encode(minify_asset_text(rel, text))
 }
 
 ///|

@@ -425,6 +425,7 @@ async fn snapshot_of(options : @build.BuildOptions) -> Json? {
   Some(
     @core.jobj([
       ("command", @core.jstr("snapshot")),
+      ("ok", @core.jbool(true)),
       ("root", @core.jstr(options.root)),
       ("dest", @core.jstr(cfg.dest)),
       ("count", @core.jnum(files.length().to_double())),
@@ -442,7 +443,10 @@ pub async fn snapshot_command(
 ) -> Bool {
   match snapshot_of(options) {
     None => {
-      let message = "cannot snapshot the generated output: check the config and run `fus build` first"
+      let message = match config_error(options) {
+        Some(problem) => problem
+        None => "cannot snapshot the generated output: run `fus build` first"
+      }
       if json {
         emit_json(error_json("snapshot", message))
       } else {
@@ -470,14 +474,10 @@ pub async fn snapshot_command(
             )
           }
         }
-        None => {
+        None =>
+          // A snapshot without a file is still JSON: it is the only lossless
+          // representation of the hashes and metadata it carries.
           emit_json(snapshot)
-          if !json {
-            // A snapshot without a file is still JSON: it is the only lossless
-            // representation of the hashes and metadata it carries.
-            ()
-          }
-        }
       }
       true
     }
@@ -524,7 +524,11 @@ pub async fn diff_command(
   let current = match snapshot_of(options) {
     Some(value) => value
     None => {
-      let message = "cannot read the generated output; run `fus build --root \{options.root}` first"
+      let message = match config_error(options) {
+        Some(problem) => problem
+        None =>
+          "cannot read the generated output; run `fus build --root \{options.root}` first"
+      }
       if json {
         emit_json(error_json("diff", message))
       } else {

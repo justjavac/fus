@@ -276,10 +276,20 @@ fn bundle_path(raw : Json) -> String? {
           @core.slice(p, 1, p.length())
         }
       }
-      if p == "" || p.has_suffix("/") || p.contains("..") || p.contains("\\") {
+      if p == "" || p.has_suffix("/") || p.contains("\\") {
         None
       } else {
-        Some(p)
+        let mut escapes = false
+        for segment in p.split("/") {
+          if segment == ".." {
+            escapes = true
+          }
+        }
+        if escapes {
+          None
+        } else {
+          Some(p)
+        }
       }
     }
     _ => None
@@ -440,12 +450,16 @@ fn theme_directory(name : StringView) -> String {
   }
 }
 
-// Read a theme's optional defaults. A theme may ship `theme.yaml` (or any
-// registered config format) with the same keys as `fus.config.yaml`.
+// Read a theme's optional defaults. A theme may ship `theme.yaml` (or
+// `theme.yml`, `theme.json`, `theme.toml`, `theme.ini`, or `fus.config.yaml`)
+// with the same keys as `fus.config.yaml`.
 
 ///|
 async fn theme_config(path : String, formats : @formats.FormatRegistry) -> Json {
-  for name in ["theme.yaml", "theme.yml", "theme.json", "fus.config.yaml"] {
+  for
+    name in [
+      "theme.yaml", "theme.yml", "theme.json", "theme.toml", "theme.ini", "fus.config.yaml",
+    ] {
     let full = @core.join_path(path, name)
     let text = @core.read_text_or(full, "")
     if text != "" {

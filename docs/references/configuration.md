@@ -106,8 +106,8 @@ name a layout, and both `fus build` and `fus check` say so: a page with no shell
 is a mistake far more often than an intention. Use `layout: none` (in front
 matter or as the config default) to keep a page raw on purpose.
 
-A theme directory may also ship its own `theme.yaml` (`.yml`, `.json`, `.ini` or
-even `fus.config.yaml`) with the same keys. It is merged underneath the site's
+A theme directory may also ship its own `theme.yaml` (`.yml`, `.json`, `.toml`,
+`.ini` or even `fus.config.yaml`) with the same keys. It is merged underneath the site's
 file, so a theme can default `layout`, `permalink` or `templateEngine` and still
 lose to anything the site states explicitly.
 

@@ -88,6 +88,16 @@ test "paths and permalinks" {
   inspect(@api.to_url("blog"), content="/blog/")
   inspect(@api.to_url("/blog/"), content="/blog/")
   inspect(@api.extname("a/b.CSS"), content=".css")
+  // A leading dot is a hidden name, not an extension, and a dot in a
+  // directory does not belong to `strip_ext`.
+  inspect(@api.extname(".gitignore"), content="")
+  inspect(@api.strip_ext(".gitignore"), content=".gitignore")
+  inspect(@api.strip_ext("blog/index.md"), content="blog/index")
+  inspect(@api.strip_ext("v1.2/README"), content="v1.2/README")
+  // Overlapping occurrences must find the last one, not the first.
+  inspect(@api.rfind("aaa", "aa") is Some(1), content="true")
+  inspect(@api.rfind("abc", "x") is None, content="true")
+  inspect(@api.parse_int("+7") is Some(7), content="true")
   inspect(@api.slugify("Hello, MoonBit 2026!"), content="hello-moonbit-2026")
   inspect(@api.hash("abc").length(), content="16")
 }

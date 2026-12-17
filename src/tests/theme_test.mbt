@@ -456,3 +456,31 @@ async test "theme: head carries hreflang, Open Graph and JSON-LD" {
   })
   inspect(solo.contains("hreflang"), content="false")
 }
+
+///|
+async test "theme: defaults load from theme.toml" {
+  let root = "_build/theme-toml"
+  @tests.reset_dir(root)
+  @tests.ensure_dir("\{root}/themes/toml/_layouts")
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Theme\ntheme: toml\nsrcDir: content\n",
+  )
+  @tests.write_file(
+    "\{root}/themes/toml/theme.toml",
+    "layout = \"base\"\npermalink = \"/pages/:path/\"\n",
+  )
+  @tests.write_file(
+    "\{root}/themes/toml/_layouts/base.jinja",
+    "<main>{{ body }}</main>",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nbody\n")
+  @tests.within(90, async fn() {
+    @lib.build_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  |> ignore
+  let html = @tests.within(90, async fn() {
+    @fs.read_text("\{root}/_site/pages/index.html")
+  })
+  inspect(html.contains("<p>body</p>"), content="true")
+}

@@ -74,7 +74,7 @@ pub async fn plan_bundles(
         Some(path) => path
         None => {
           problems.push(
-            "bundle \{bundle.output}: input \{file} not found under static/ or the theme",
+            "bundle \{bundle.output}: input \{file} not found under the content directory, static/ or the theme",
           )
           ok = false
           break

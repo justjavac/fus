@@ -85,7 +85,7 @@ async test "check: bundle problems are errors" {
   }
   inspect(
     messages.contains(
-      "bundle app.css: input missing.css not found under static/ or the theme",
+      "bundle app.css: input missing.css not found under the content directory, static/ or the theme",
     ),
     content="true",
   )

@@ -200,8 +200,11 @@ fus diff --root my-site base.json --json      # compare with the baseline
 
 Snapshot paths are ordinary CLI paths: relative paths are resolved against the
 current directory, not the site root. `diff` without a file reads
-`.fus-snapshot.json` from the current directory. With `--json` it prints
-`added`, `removed` and `changed` arrays with old and new hashes. Without `--json`
+`.fus-snapshot.json` from the current directory. Both commands return the common
+`{ command, ok, ... }` object: `snapshot` prints or writes
+`{ command, ok, root, dest, count, files }`, and `diff` prints `added`,
+`removed` and `changed` arrays with old and new hashes, with `ok` true only when
+the output is identical. Without `--json`
 it prints one line per differing file and the command that accepts the new
 output as the baseline. It exits `0` when identical and `1` when anything
 differs, so it works as a CI gate.
@@ -284,7 +287,9 @@ and data files are never touched. When nothing exists the command prints
 A `dest` that resolves to the site root (`dest: .`, `./` or a `..` segment), or
 to a configured source directory (`dest: content`, `_layouts`, `_data` and so
 on), is refused with exit status 1 rather than deleted, so a wrong output path
-cannot erase the sources.
+cannot erase the sources. A configuration file that exists but cannot be parsed
+is refused too, instead of falling back to defaults and deleting paths the
+config never named.
 
 ## help
 

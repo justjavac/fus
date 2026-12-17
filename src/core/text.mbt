@@ -68,7 +68,8 @@ pub fn compare_lex(a : StringView, b : StringView) -> Int32 {
 }
 
 ///|
-/// Return a substring using character indices, clamped to the input bounds.
+/// Return a substring using code-unit indices, the same unit
+/// `String::length()` counts. Indices must be within bounds.
 pub fn slice(s : StringView, start : Int32, end : Int32) -> String {
   s[start:end].to_owned()
 }
@@ -116,7 +117,9 @@ pub fn rfind(s : StringView, needle : StringView) -> Int32? {
     match s[offset:s.length()].find(needle) {
       Some(i) => {
         result = Some(offset + i)
-        offset = offset + i + needle.length()
+        // Advance by one, not by the needle length: `rfind("aaa", "aa")`
+        // must report the overlapping match at index 1.
+        offset = offset + i + 1
       }
       None => break
     }
@@ -131,7 +134,9 @@ pub fn has_any(s : StringView, chars : StringView) -> Bool {
 }
 
 ///|
-/// Parse an integer, returning zero when the input is not numeric.
+/// Read digits as an integer, ignoring any non-digit character; a `-`
+/// anywhere in the input negates the result. For strict validation use
+/// `parse_int`.
 pub fn to_int(s : StringView) -> Int32 {
   let mut n = 0
   let mut negative = false
@@ -160,8 +165,8 @@ pub fn parse_int(s : StringView) -> Int32? {
   let mut negative = false
   let mut seen = false
   for c in t {
-    if c == '-' && !seen {
-      negative = true
+    if (c == '-' || c == '+') && !seen {
+      negative = c == '-'
     } else if c >= '0' && c <= '9' {
       n = n * 10 + (c.to_int() - '0'.to_int())
       seen = true

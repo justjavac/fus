@@ -43,17 +43,6 @@ pub fn has_layout(layout : StringView) -> Bool {
 }
 
 ///|
-/// Slot names the built-in theme fills in.
-///
-/// A slot is a fragment of `base` a site can replace on its own: a file called
-/// `head`, `header`, `menu`, `footer` or `pagination` in `_layouts` or
-/// `_includes` wins over the compiled default, and the rest of the shell stays.
-/// `head` has no default — it is an injection point that renders nothing.
-pub fn slot_names() -> Array[String] {
-  ["head", "header", "menu", "footer", "pagination"]
-}
-
-///|
 /// A revision of the compiled theme, folded into the build cache key.
 ///
 /// The hash of `templates/*.mtpl`; `theme_test.mbt` recomputes it and fails when

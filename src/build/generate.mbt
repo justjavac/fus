@@ -385,7 +385,7 @@ fn site_base(site_data : Json) -> String {
 /// Render a site's override for one generator, if it wrote one.
 ///
 /// The template is looked up by the generator's name, so `_includes/sitemap.jinja`
-/// and `_templates/robots.liquid` both work and the extension picks the engine.
+/// and `_layouts/robots.liquid` both work and the extension picks the engine.
 pub fn generator_override(
   name : StringView,
   ctx : Json,

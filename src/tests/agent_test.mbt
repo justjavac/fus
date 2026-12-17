@@ -118,6 +118,9 @@ async test "snapshot and diff detect a one-file change" {
     @lib.snapshot_command(opts, Some(baseline), false)
   })
   |> ignore
+  // Every JSON command carries the common `{ command, ok, ... }` shape.
+  let saved = @tests.within(30, async fn() { @fs.read_text(baseline) })
+  inspect(saved.contains("\"ok\""), content="true")
   let same = @tests.within(60, async fn() {
     @lib.diff_command(opts, Some(baseline), false)
   })

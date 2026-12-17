@@ -98,7 +98,7 @@ pub fn help(topic~ : String? = None) -> Unit {
 fn command_help(name : String) -> String? {
   let text = match name {
     "build" =>
-      "fus build [--root DIR] [--dest DIR] [--config FILE] [--force] [--drafts] [-q] [--json]\n\nScans content, renders pages, copies assets and writes only changed files.\nWith --json, prints one object with pages, generated, assets, writes, cached,\nelapsed_ms and warnings; warnings keep their place in the array. The exit\nstatus stays 0 even when warnings were found. This is the default command."
+      "fus build [--root DIR] [--dest DIR] [--config FILE] [--force] [--drafts] [-q] [--json]\n\nScans content, renders pages, copies assets and writes only changed files.\nWith --json, prints one object with pages, generated, assets, writes, cached,\nelapsed_ms, warnings and template_errors; warnings keep their place in the\narray. The exit status stays 0 even when warnings were found. This is the\ndefault command."
     "run" =>
       "fus run [--root DIR] [--port N] [--force] [--drafts] [-q]\n\nBuilds once, then serves the output and rebuilds whenever a file under the\nsite root changes."
     "serve" =>
@@ -118,7 +118,7 @@ fn command_help(name : String) -> String? {
     "clean" =>
       "fus clean [--root DIR] [--dest DIR] [--config FILE] [--cache] [--output] [--json]\n\nRemoves the generated output and the incremental cache. `--output` keeps the\ncache, `--cache` keeps the output. Content sources are never touched; a dest\nthat resolves to the site root or a source directory is refused."
     "theme" =>
-      "fus theme eject [DIR] [--root DIR] [--force]\n\nWrites the built-in theme as files under DIR (default `themes/fus`): the shell,\nthe article layout, the head slot, the header/menu/footer/pagination includes\nand the stylesheet. This is a copy, not a link: Fus keeps improving the compiled\ntheme, and the ejected files do not change with it. After an upgrade, eject into\nan empty directory and diff. An existing non-empty DIR is kept unless --force."
+      "fus theme eject [DIR] [--root DIR] [--force] [--json]\n\nWrites the built-in theme as files under DIR (default `themes/fus`): the shell,\nthe article layout, the head slot, the header/menu/footer/pagination includes\nand the stylesheet. This is a copy, not a link: Fus keeps improving the compiled\ntheme, and the ejected files do not change with it. After an upgrade, eject into\nan empty directory and diff. An existing non-empty DIR is kept unless --force."
     "help" =>
       "fus help [COMMAND]\n\nWithout an argument, prints the command list."
     "version" =>
@@ -616,7 +616,12 @@ async fn init_scaffold(root : String, force : Bool) -> (Bool, String, Int32) {
     )
   }
   let written = write_scaffold(root)
-  (true, "Created a sample site at \{root}", written)
+  let message = if written == 0 {
+    "The site at \{root} is already up to date"
+  } else {
+    "Created a sample site at \{root}"
+  }
+  (true, message, written)
 }
 
 // Whether `root` already holds a config or a file the scaffold writes. A bare
@@ -624,14 +629,16 @@ async fn init_scaffold(root : String, force : Bool) -> (Bool, String, Int32) {
 
 ///|
 async fn existing_site(root : String) -> Bool {
-  let names = [
+  let configs = [
     "fus.config.yaml", "fus.config.yml", "fus.config.json", "fus.config.toml", "fus.config.ini",
-    "AGENTS.md", "_layouts/head.jinja", "_includes/hello.jinja", "_data/site.yaml",
-    "content/index.md", "content/blog/hello-fus.md", "content/blog/second-post.md",
-    "content/blog/third-post.md", "content/blog/index.md",
   ]
-  for name in names {
+  for name in configs {
     if @fs.exists(@core.join_path(root, name)) {
+      return true
+    }
+  }
+  for (path, _) in scaffold_files() {
+    if @fs.exists(@core.join_path(root, path)) {
       return true
     }
   }
@@ -648,11 +655,12 @@ pub async fn init_site(root : String) -> Unit {
 }
 
 ///|
-/// The files a new site owns. Keeping them in one table means the scaffold,
-/// `examples/fresh` and the JSON `init` report cannot drift apart.
-async fn write_scaffold(root : String) -> Int32 {
-  @core.ensure_dir(root) |> ignore
-  let files = [
+/// Every file the scaffold owns, with its contents.
+///
+/// One table drives both the scaffold writer and the existing-site guard, so a
+/// file added here is checked and written together.
+fn scaffold_files() -> Array[(String, String)] {
+  [
     (
       "fus.config.yaml", "# Every key here is documented at https://fus.justjavac.com/docs/configuration/\nsite:\n  title: My Fus Site\n  description: Built with MoonBit\n  url: http://localhost:8000\n\n# Convention over configuration: pages in content/, layouts in _layouts/,\n# includes in _includes/, data in _data/, assets in static/, and the built-in\n# `fus` theme. Add a key only to point somewhere else.\n#\n# The built-in generators — sitemap, rss, jsonfeed, robots, llms — run by\n# default. `search` and `minify` are off; switch any of them in `generate`:\n#\n# generate:\n#   search: true\n",
     ),
@@ -680,6 +688,13 @@ async fn write_scaffold(root : String) -> Int32 {
       "content/blog/index.md", "---\ntitle: Archive\nlayout: base\npaginate: 2\ncollectionSrc: blog\n---\n# Archive\n\n{% for post in pagination.pages %}\n- [{{ post.title }}]({{ page.root }}{{ post.url }}) — {{ post.date }}\n{% endfor %}\n\nThe theme draws the prev/next links for a paginated page.\n",
     ),
   ]
+}
+
+///|
+/// Write the scaffold files, replacing only files whose content differs.
+async fn write_scaffold(root : String) -> Int32 {
+  @core.ensure_dir(root) |> ignore
+  let files = scaffold_files()
   let mut written = 0
   for (path, content) in files {
     if @core.write_if_changed(@core.join_path(root, path), content) {
@@ -752,6 +767,17 @@ pub async fn clean_site(
   scope : CleanScope,
   json~ : Bool = false,
 ) -> Bool {
+  let config_file = @config.resolve_config_path(options.root, options.config)
+  // A config file that cannot be parsed would make `load_config` quietly fall
+  // back to defaults and clean paths nobody configured. Refuse before touching
+  // anything, and do not print a stray warning before the JSON object.
+  match config_parse_error(config_file) {
+    Some(message) => {
+      fail_with("clean", message, json)
+      return false
+    }
+    None => ()
+  }
   let cfg = @config.load_config(
     options.root,
     options.config,
@@ -760,7 +786,6 @@ pub async fn clean_site(
   )
   let output = cfg.output_path()
   let cache = cfg.cache_path()
-  let config_file = @config.resolve_config_path(options.root, options.config)
   if unsafe_output(cfg, config_file, output) {
     let message = "Refusing to clean \{output}: it resolves to the site root or a source directory. Fix `dest` first."
     if json {
@@ -823,8 +848,14 @@ fn unsafe_output(
   if out == "" {
     return true
   }
-  let root = canonical_path(cfg.root).unwrap_or("")
-  if root == "" || out == root || contains_path(out, root) {
+  // `canonical_path(".")` is `""`, the same value as a relative path anchored
+  // at the current directory. Treating `""` as "no root" made every `fus clean`
+  // run with the default `--root .` refuse its own `_site`.
+  let root = match canonical_path(cfg.root) {
+    None => return true
+    Some(path) => path
+  }
+  if covers(out, root) {
     return true
   }
   let sources = [
@@ -837,25 +868,28 @@ fn unsafe_output(
   ]
   for path in sources {
     match canonical_path(path) {
-      Some(p) if p != "" && (p == out || contains_path(out, p)) => return true
+      Some(p) if p != "" && covers(out, p) => return true
       _ => ()
     }
   }
   let theme = cfg.theme_path()
   if theme != "" {
     match canonical_path(theme) {
-      Some(p) if p != "" && (p == out || contains_path(out, p)) => return true
+      Some(p) if p != "" && covers(out, p) => return true
       _ => ()
     }
   }
   false
 }
 
-// Whether `child` sits inside `parent` after canonicalisation.
+// Whether `parent` names `child` or one of its ancestors after
+// canonicalisation. Both are relative to the same base, so they compare as
+// strings; `""` is the current directory and only covers itself and paths
+// beneath it spelled the same way.
 
 ///|
-fn contains_path(parent : String, child : String) -> Bool {
-  child.has_prefix("\{parent}/")
+fn covers(parent : String, child : String) -> Bool {
+  parent == child || child.has_prefix("\{parent}/")
 }
 
 // Collapse `.` segments and reject any `..`, or None when the path climbs out.
@@ -875,6 +909,21 @@ fn canonical_path(path : String) -> String? {
   Some(parts.join("/"))
 }
 
+// A configuration file that exists and cannot be parsed, or `None` when the
+// file is absent, empty (already reported where that is an error) or valid.
+
+///|
+async fn config_parse_error(path : String) -> String? {
+  let text = @core.read_text_or(path, "")
+  if @core.trim(text) == "" {
+    None
+  } else if @formats.parse_ok(text, @formats.format_of_path(path)) {
+    None
+  } else {
+    Some("cannot parse \{path}; check indentation and quoting")
+  }
+}
+
 ///|
 /// Whether the site has everything a build needs: a parseable config and a
 /// content directory.
@@ -891,8 +940,9 @@ async fn config_error(options : @build.BuildOptions) -> String? {
   }
   // A config that cannot be parsed used to fall back to the defaults, so a typo
   // quietly changed nothing: the build succeeded against settings nobody wrote.
-  if !@formats.parse_ok(text, @formats.format_of_path(path)) {
-    return Some("cannot parse \{path}; check indentation and quoting")
+  match config_parse_error(path) {
+    Some(message) => return Some(message)
+    None => ()
   }
   let cfg = @config.load_config(
     options.root,

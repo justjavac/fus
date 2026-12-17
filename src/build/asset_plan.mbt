@@ -53,7 +53,7 @@ async fn plan_assets(
     let source = @core.join_path(root, rel)
     let needs_bytes = cfg.asset_hash ||
       (cfg.image_dimensions && is_image_name(rel)) ||
-      (shrink && minify_kind(rel) != 0)
+      (shrink && shrinks_asset(rel))
     let read = if needs_bytes {
       @fs.read_binary(source) catch {
         _ => b""
@@ -61,7 +61,7 @@ async fn plan_assets(
     } else {
       b""
     }
-    let bytes = if shrink && minify_kind(rel) != 0 {
+    let bytes = if shrink && shrinks_asset(rel) {
       minify_asset_bytes(rel, read)
     } else {
       read

@@ -34,8 +34,6 @@ pub fn render_shell(ThemeMeta, String, String, String, String, String, String) -
 
 pub fn signature() -> String
 
-pub fn slot_names() -> Array[String]
-
 // Errors
 
 // Types and methods

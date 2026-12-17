@@ -196,9 +196,11 @@ pub async fn serve_site(options : @build.BuildOptions, port : Int32) -> Unit {
   defer watcher.close()
   // Build once so that a fresh checkout is servable immediately.
   let first = @build.build_site(options)
-  println(
-    "Built \{first.pages} pages, \{first.generated} paginated, \{first.assets} assets in \{first.elapsed_ms} ms (\{first.writes} writes, \{first.skipped} cached)",
-  )
+  if !options.quiet {
+    println(
+      "Built \{first.pages} pages, \{first.generated} paginated, \{first.assets} assets in \{first.elapsed_ms} ms (\{first.writes} writes, \{first.skipped} cached)",
+    )
+  }
   println("Serving \{output} at http://127.0.0.1:\{port}")
   @async.with_task_group(async fn(group) {
     group.spawn_bg(

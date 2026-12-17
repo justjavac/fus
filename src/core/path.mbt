@@ -70,22 +70,25 @@ pub fn basename(path : StringView) -> String {
 }
 
 ///|
-/// Return the dotted extension of a path, or an empty string.
+/// Return the dotted extension of a path, or an empty string. A leading dot
+/// names a hidden file (`.gitignore`), not an extension.
 pub fn extname(path : StringView) -> String {
   let name = basename(path)
   match rfind(name, ".") {
-    Some(i) => slice(name, i, name.length()).to_lower()
-    None => ""
+    Some(i) if i > 0 => slice(name, i, name.length()).to_lower()
+    _ => ""
   }
 }
 
 ///|
-/// Remove the final extension from a path.
+/// Remove the final extension from a path. Like `extname`, a leading dot only
+/// is kept and a dot in a directory segment is not an extension.
 pub fn strip_ext(path : StringView) -> String {
   let p = normalize_slashes(path)
-  match rfind(p, ".") {
-    Some(i) => slice(p, 0, i)
-    None => p
+  let name = basename(p)
+  match rfind(name, ".") {
+    Some(i) if i > 0 => slice(p, 0, p.length() - (name.length() - i))
+    _ => p
   }
 }
 
