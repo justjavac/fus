@@ -10,8 +10,9 @@ Import as `justjavac/fus/core`.
 - **JSON values** — `jstr`, `jbool`, `jnum`, `jobj`, `jarr` build values;
   `get`, `get_path`, `set`, `merge` walk them; `as_str`, `as_int`, `as_bool`,
   `as_array`, `keys` read them without matching on the type.
-- **Text** — `trim`, `slice`, `rfind`, `has_prefix`, `has_suffix`,
-  `html_escape`, `attr_escape`, `slugify`, `hash`, `format_date`, `lines`.
+- **Text** — `trim`, `slice`, `find_from`, `starts_at`, `rfind`, `has_prefix`,
+  `has_suffix`, `html_escape`, `attr_escape`, `escape_script_json`, `slugify`,
+  `hash`, `hash_bytes`, `format_date`, `lines`.
 - **Paths** — `join_path`, `dirname`, `basename`, `extname`, `strip_ext`,
   `to_url`, `normalize_slashes`.
 - **Files** — `ensure_dir`, `read_text_or`, `write_if_changed`, `collect_files`

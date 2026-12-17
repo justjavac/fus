@@ -5,10 +5,12 @@ The command table behind `fus`: argument parsing, help text and `dispatch`.
 Import as `justjavac/fus/cli`.
 
 `parse_command(argv)` maps `argv` to a `Command` (`Build`, `Run`, `Serve`,
-`Check`, `Init`, `Clean`, `Help`, `Version`, `Unknown`); `argv[0]` is the
-program name, so `["fus", "check"]` is a check and `["fus"]` builds the current
-directory. `parse_options(args, options)` folds `--root`, `--dest`, `--config`,
-`--port`, `--force`, `--drafts` and `-q` into `BuildOptions` plus a port.
+`Check`, `Init`, `Clean`, `Help`, `Version`, `Pages`, `Snapshot`, `Diff`,
+`AgentInit`, `ThemeEject`, `Unknown`); `argv[0]` is the program name, so
+`["fus", "check"]` is a check and `["fus"]` builds the current directory.
+`parse_options(args, options)` folds `--root`, `--dest`, `--config`, `--port`,
+`--force`, `--drafts` and `-q` into `BuildOptions` plus a port; `parse_command`
+rejects unknown options instead of ignoring them.
 
 `dispatch(argv)` runs the command and returns an `Outcome`: `Done`, `Fail`, or
 `Serve(name, options, port)` for the two commands that need the HTTP server.

@@ -20,9 +20,9 @@ carries the whole look:
 | `style.css` | one column, system fonts, light and dark by `prefers-color-scheme` |
 
 `base` is split into slots so a site can replace one fragment instead of copying
-the shell. `slot_names()` lists them and `has_slot(name)` answers whether a name
-is one of them, but the resolution — site file first, compiled fragment second —
-lives in the build (`theme_slot`), because it needs the template environment.
+the shell. `slot_names()` lists them, but the resolution — site file first,
+compiled fragment second — lives in the build (`theme_slot`), because it needs
+the template environment.
 `head` has no compiled fragment: it is the injection point, so `render_*` has no
 function for it and the build returns an empty string.
 

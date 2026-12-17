@@ -6,7 +6,11 @@ Import as `justjavac/fus/build`.
 
 `make_options(root, config?, dest?, force, drafts, quiet)` builds the options
 struct; `build_site(options)` runs the pipeline and returns `BuildResult`
-(`pages`, `generated`, `assets`, `skipped`, `writes`, `warnings`, `elapsed_ms`).
+(`pages`, `generated`, `assets`, `skipped`, `writes`, `warnings`,
+`template_errors`, `elapsed_ms`). `assets` counts the planned assets, so it is
+stable on a cached rebuild; `writes` is the work that run did. A page whose
+template failed to compile is listed in `template_errors` and also reported in
+`warnings`.
 
 The pipeline: scan sources → split front matter → render templates → Markdown →
 layout → collections and pagination → copy assets → write changed files → remove
@@ -27,6 +31,7 @@ their old files removed. `Page` carries `src`, `dest`, `url`, `data`, `body`,
 `html`, `output`, `paginated` and `skip`.
 
 Bundles: `plan_bundles(config, roots, taken)` resolves the `bundles:` list into
-output text and diagnostics; both the build and `check` call it so the asset
+output text and diagnostics, rewrites relative CSS `url()`/`@import` references
+to the output directory, and is shared by the build and `check` so the asset
 count and the refused bundles cannot drift. `bundle_target` is the output name
 with `assetHash` applied.
