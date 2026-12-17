@@ -101,6 +101,23 @@ pub fn plan_rebuild(
       }
     }
   }
+  // `minify` rewrites copied `.css`/`.js` bytes, so a raw copy would replace a
+  // shrunk file with its unshrunk source. A bundle output is built from its
+  // inputs, so editing one of them needs the bundle regenerated too.
+  for entry in assets {
+    let (_, rel) = entry
+    if cfg.generate.contains("minify") {
+      let ext = @core.extname(rel)
+      if ext == ".css" || ext == ".js" {
+        return Full
+      }
+    }
+    for bundle in cfg.bundles {
+      if bundle.files.contains(rel) {
+        return Full
+      }
+    }
+  }
   Assets(assets)
 }
 

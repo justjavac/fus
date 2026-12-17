@@ -67,12 +67,12 @@ fn without_raw(text : String) -> String {
   let out = StringBuilder(capacity=text.length())
   let mut cursor = 0
   while true {
-    let open = match find_at(text, "{% raw", cursor) {
+    let open = match @core.find_from(text, "{% raw", cursor) {
       Some(i) => i
       None => break
     }
     out.write_string(@core.slice(text, cursor, open))
-    let close = match find_at(text, "{% endraw", open) {
+    let close = match @core.find_from(text, "{% endraw", open) {
       Some(i) => i
       None => break
     }
@@ -99,7 +99,7 @@ fn without_fences(text : String) -> String {
   let out = StringBuilder(capacity=text.length())
   let mut cursor = 0
   while true {
-    let open = match find_at(text, "```", cursor) {
+    let open = match @core.find_from(text, "```", cursor) {
       Some(i) => i
       None => break
     }
@@ -109,7 +109,7 @@ fn without_fences(text : String) -> String {
     while line_end < text.length() && text[line_end] != '\n' {
       line_end = line_end + 1
     }
-    let close = match find_at(text, "```", line_end) {
+    let close = match @core.find_from(text, "```", line_end) {
       Some(i) => i
       None => break
     }
@@ -133,12 +133,12 @@ fn without_code_spans(text : String) -> String {
   let out = StringBuilder(capacity=text.length())
   let mut cursor = 0
   while true {
-    let open = match find_at(text, "`", cursor) {
+    let open = match @core.find_from(text, "`", cursor) {
       Some(i) => i
       None => break
     }
     out.write_string(@core.slice(text, cursor, open))
-    let close = match find_at(text, "`", open + 1) {
+    let close = match @core.find_from(text, "`", open + 1) {
       Some(i) => i
       None => break
     }
@@ -158,7 +158,7 @@ fn without_code_spans(text : String) -> String {
 fn scan_includes(text : String, on_name : (String) -> Unit) -> Unit {
   let mut from = 0
   while true {
-    let at = match find_at(text, "include", from) {
+    let at = match @core.find_from(text, "include", from) {
       Some(i) => i
       None => return
     }
@@ -259,18 +259,15 @@ pub async fn check_site_with(
       Error,
       "no configuration at \{config_path}; create one with `fus init` or pass --config",
     )
-  } else {
-    let parsed = formats.parse(
+  } else if !@formats.parse_ok(
       config_text,
       @formats.format_of_path(config_path),
+    ) {
+    report_issue(
+      issues,
+      Error,
+      "cannot parse \{config_path}; check indentation and quoting",
     )
-    if @core.keys(parsed).length() == 0 {
-      report_issue(
-        issues,
-        Error,
-        "cannot parse \{config_path}; check indentation and quoting",
-      )
-    }
   }
   let cfg = @config.load_config_with(
     options.root,
@@ -495,7 +492,6 @@ pub async fn check_site_with(
       "no layouts found in \{cfg.layouts_dir} or the theme",
     )
   }
-  let includes_ready = include_names.length() > 0
   let reported_cycles : Array[String] = []
   for name in layout_names {
     let parent = match layout_parents.get(name) {
@@ -526,7 +522,7 @@ pub async fn check_site_with(
     match layout_texts.get(name) {
       Some(text) =>
         scan_includes(without_fences(without_raw(text)), fn(target) {
-          if includes_ready && !include_names.contains(target) {
+          if !include_names.contains(target) {
             report_issue(
               issues,
               Warning,
@@ -542,7 +538,7 @@ pub async fn check_site_with(
   // the engine writes `<!-- missing template -->` into the page.
   for name, text in include_texts {
     scan_includes(without_fences(without_raw(text)), fn(target) {
-      if includes_ready && !include_names.contains(target) {
+      if !include_names.contains(target) {
         report_issue(
           issues,
           Warning,
@@ -652,7 +648,7 @@ pub async fn check_site_with(
         link_checks.push((rel, url, targets))
       }
       scan_includes(clean_body, fn(target) {
-        if includes_ready && !include_names.contains(target) {
+        if !include_names.contains(target) {
           report_issue(
             issues,
             Warning,
@@ -767,17 +763,4 @@ pub async fn check_site_with(
     }
   }
   CheckReport::{ errors, warnings, pages, assets, issues, }
-}
-
-// Find a substring from an index without checking boundaries.
-
-///|
-fn find_at(s : StringView, needle : StringView, from : Int32) -> Int32? {
-  if from >= s.length() {
-    return None
-  }
-  match s[from:s.length()].find(needle) {
-    Some(i) => Some(from + i)
-    None => None
-  }
 }

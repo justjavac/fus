@@ -125,3 +125,33 @@ async test "serve: hashed or measured assets still need a rebuild" {
     content="true",
   )
 }
+
+///|
+/// A minified copy or a bundle output is not what a raw file copy would write,
+/// so those assets need the build pipeline rather than the copy fast path.
+async test "serve: minified and bundled assets need a full rebuild" {
+  let minified = watch_config(
+    "_build/serve-watch-minify", "generate:\n  minify: true\n",
+  )
+  inspect(
+    @serve.plan_rebuild([@fs.Modify("static/style.css")], minified) is Full,
+    content="true",
+  )
+  // Images and other extensions are copied unchanged by `minify`.
+  inspect(
+    @serve.plan_rebuild([@fs.Modify("static/logo.png")], minified) is Assets(_),
+    content="true",
+  )
+  let bundled = watch_config(
+    "_build/serve-watch-bundle", "bundles:\n  - output: app.css\n    files: [style.css]\n",
+  )
+  inspect(
+    @serve.plan_rebuild([@fs.Modify("static/style.css")], bundled) is Full,
+    content="true",
+  )
+  // An asset no bundle reads is still a plain copy.
+  inspect(
+    @serve.plan_rebuild([@fs.Modify("static/print.css")], bundled) is Assets(_),
+    content="true",
+  )
+}

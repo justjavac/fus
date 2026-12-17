@@ -32,10 +32,7 @@ fn render_page(
   // Resolving it here means an ejected `base.jinja` does not have to rebuild
   // canonical URLs, Open Graph values or JSON-LD in template syntax.
   let ctx = @core.set(ctx, "seo", seo_of(ctx).to_json())
-  let themed = match theme {
-    NoTheme => false
-    _ => true
-  }
+  let themed = theme.is_themed()
   let layout_name = match
     page_shell(
       body,

@@ -32,7 +32,11 @@ pub fn display(@json.Json) -> String
 
 pub async fn ensure_dir(StringView) -> Unit
 
+pub fn escape_script_json(StringView) -> String
+
 pub fn extname(StringView) -> String
+
+pub fn find_from(StringView, StringView, Int32) -> Int32?
 
 pub fn format_date(StringView, StringView) -> String
 
@@ -47,6 +51,8 @@ pub fn has_prefix(String, StringView) -> Bool
 pub fn has_suffix(String, StringView) -> Bool
 
 pub fn hash(StringView) -> String
+
+pub fn hash_bytes(Bytes) -> String
 
 pub fn html_escape(StringView) -> String
 
@@ -91,6 +97,8 @@ pub fn slugify(StringView) -> String
 pub fn split_once(StringView, Char) -> (String, String)?
 
 pub fn split_top_level(StringView, Char) -> Array[String]
+
+pub fn starts_at(StringView, Int32, StringView) -> Bool
 
 pub fn strip_ext(StringView) -> String
 

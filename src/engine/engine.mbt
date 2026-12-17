@@ -129,9 +129,6 @@ pub fn TemplateEnv::register_filter(
 }
 
 ///|
-/// Names of the registered site filters, sorted.
-
-///|
 /// Free-function form of `TemplateEnv::register_filter`, for facades.
 pub fn register_filter(
   env : TemplateEnv,
@@ -142,6 +139,7 @@ pub fn register_filter(
 }
 
 ///|
+/// Names of the registered site filters, sorted.
 pub fn TemplateEnv::filter_names(self : TemplateEnv) -> Array[String] {
   let names : Array[String] = []
   for name, _ in self.filters {

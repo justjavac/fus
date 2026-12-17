@@ -147,7 +147,7 @@ fn reads_collections(text : StringView) -> Bool {
   let mut in_comment = false
   while i < len {
     if in_fence {
-      if @core.slice(s, i, (i + 3).min(len)) == "```" {
+      if @core.starts_at(s, i, "```") {
         in_fence = false
         i += 3
       } else {
@@ -156,7 +156,7 @@ fn reads_collections(text : StringView) -> Bool {
       continue
     }
     if in_comment {
-      if @core.slice(s, i, (i + 2).min(len)) == "#}" {
+      if @core.starts_at(s, i, "#}") {
         in_comment = false
         i += 2
       } else {
@@ -164,17 +164,17 @@ fn reads_collections(text : StringView) -> Bool {
       }
       continue
     }
-    if @core.slice(s, i, (i + 3).min(len)) == "```" {
+    if @core.starts_at(s, i, "```") {
       in_fence = true
       i += 3
       continue
     }
-    if @core.slice(s, i, (i + 2).min(len)) == "{#" {
+    if @core.starts_at(s, i, "{#") {
       in_comment = true
       i += 2
       continue
     }
-    if @core.slice(s, i, (i + 11).min(len)) == "collections" {
+    if @core.starts_at(s, i, "collections") {
       let end = i + 11
       // Word boundaries avoid `mycollections` and `collections_extra`. The
       // right side accepts what follows a variable in Jinja/Liquid; when in

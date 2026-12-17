@@ -24,7 +24,7 @@ pub fn parse_ini(text : StringView) -> Json {
       }
       continue
     }
-    match index_of_char(line, '=') {
+    match @core.find_from(line, "=", 0) {
       Some(at) => {
         let key = @core.trim(@core.slice(line, 0, at))
         let value = ini_scalar(
@@ -74,17 +74,4 @@ fn ini_scalar(text : StringView) -> Json {
     Some(n) => Json::number(n)
     None => Json::string(value)
   }
-}
-
-// Position of the first `needle` character.
-
-///|
-fn index_of_char(text : StringView, needle : Char) -> Int32? {
-  let chars = text.to_array()
-  for i = 0; i < chars.length(); i = i + 1 {
-    if chars[i] == needle {
-      return Some(i)
-    }
-  }
-  None
 }

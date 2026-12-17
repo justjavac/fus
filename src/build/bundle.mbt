@@ -47,9 +47,10 @@ async fn resolve_bundle_input(roots : Array[String], rel : String) -> String? {
 ///
 /// `taken` answers whether an output path is already claimed by a copied asset
 /// or the built-in stylesheet: a bundle never overwrites one. A bundle whose
-/// input is missing, whose JavaScript is an ES module, or whose CSS would
-/// resolve a relative URL differently from its new location is reported and
-/// skipped.
+/// input is missing or unreadable, whose JavaScript is an ES module, or whose
+/// output collides with a published file is reported and skipped. A CSS input
+/// in another directory has its relative `url()`/`@import` references re-anchored
+/// to the output location instead of being refused.
 pub async fn plan_bundles(
   cfg : @config.Config,
   roots : Array[String],

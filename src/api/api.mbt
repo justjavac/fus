@@ -5,7 +5,7 @@
 // module root is the executable (`src/main.mbt`), not this package:
 //
 //   core      Json values, text, paths, filesystem helpers
-//   formats   data formats (YAML/JSON/TOML/INI) and front matter
+//   formats   data formats (YAML/JSON/TOML/INI/CSV/TSV) and front matter
 //   highlight fenced code blocks to hl-* spans
 //   markdown  Markdown to HTML
 //   i18n      translated strings for multi-language sites
@@ -63,6 +63,8 @@ pub using @core {
   attr_escape,
   slugify,
   hash,
+  hash_bytes,
+  escape_script_json,
   format_date,
   ensure_dir,
   write_if_changed,

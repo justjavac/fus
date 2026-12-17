@@ -54,12 +54,6 @@ pub fn slot_names() -> Array[String] {
 }
 
 ///|
-/// Whether `slot` is a slot the built-in theme renders.
-pub fn has_slot(slot : StringView) -> Bool {
-  slot_names().contains(slot.to_owned())
-}
-
-///|
 /// A revision of the compiled theme, folded into the build cache key.
 ///
 /// The hash of `templates/*.mtpl`; `theme_test.mbt` recomputes it and fails when

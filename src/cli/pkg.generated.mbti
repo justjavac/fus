@@ -78,6 +78,10 @@ pub struct OptionsResult {
   port : Int32
   positionals : Array[String]
   errors : Array[String]
+  json : Bool
+  explain : String?
+  no_render : Bool
+  clean_scope : CleanScope
 }
 
 pub(all) enum Outcome {

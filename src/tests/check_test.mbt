@@ -157,9 +157,6 @@ async test "check: a layout cycle and a missing include are reported" {
     "\{root}/_layouts/b.jinja",
     "---\nlayout: a\n---\n{{ body }}",
   )
-  // One real include, so a missing name is a finding rather than a site that
-  // simply has no includes yet.
-  @tests.write_file("\{root}/_includes/note.jinja", "<p>note</p>")
   @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
   let report = @tests.within(90, async fn() {
     @lib.check_site(@lib.make_options(root, None, None, false, false, true))
@@ -171,6 +168,39 @@ async test "check: a layout cycle and a missing include are reported" {
   }
   inspect(messages.contains("is in a cycle"), content="true")
   inspect(messages.contains("includes missing"), content="true")
+}
+
+///|
+/// A site does not need an existing include file for a reference to one to be
+/// a finding: a layout that includes `gone` is broken even when `_includes`
+/// is absent. `--no-render` skips template rendering, so the structural scan
+/// has to catch it on its own.
+async test "check: a missing include is reported with no includes present" {
+  let root = "_build/check-missing-include"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Missing\nsrcDir: content\nlayout: base\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.jinja",
+    "<html><body>{% include \"gone\" %}{{ body }}</body></html>",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(
+      @lib.make_options(root, None, None, false, false, true),
+      render=false,
+    )
+  })
+  inspect(report.errors, content="0")
+  inspect(report.warnings, content="1")
+  inspect(
+    report.issues[0].message.contains(
+      "layout \"base\" includes missing \"gone\"",
+    ),
+    content="true",
+  )
 }
 
 ///|
@@ -389,6 +419,24 @@ async test "check: an empty configuration file is an error too" {
     @lib.check_site(@lib.make_options(root, None, None, false, false, true))
   })
   inspect(report.errors, content="1")
+}
+
+///|
+/// A config file with only comments is valid YAML and means "all defaults";
+/// it must not be reported as unparsable just because the parser yields no
+/// document.
+async test "check: a comment-only configuration file parses as defaults" {
+  let root = "_build/check-comment-config"
+  @tests.reset_dir(root)
+  @tests.write_file("\{root}/fus.config.yaml", "# defaults only\n")
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
+  let report = @tests.within(60, async fn() {
+    @lib.check_site(
+      @lib.make_options(root, None, None, false, false, true),
+      render=false,
+    )
+  })
+  inspect(report.errors, content="0")
 }
 
 ///|

@@ -114,11 +114,7 @@ async fn plan_assets(
 /// files and the built-in stylesheet are already resolved into one target per
 /// path, so an override counts once — the same number `check` reports.
 fn AssetPlan::count(self : AssetPlan) -> Int32 {
-  let mut total = 0
-  for _rel, _target in self.targets {
-    total = total + 1
-  }
-  total
+  self.targets.length()
 }
 
 ///|

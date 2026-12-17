@@ -108,7 +108,7 @@ fn add_heading_ids(html : String) -> (String, Array[TocEntry]) {
     // Jump straight to the next `<h` and copy the text in between verbatim, so
     // CJK and emoji pass through untouched and the scan never indexes a
     // surrogate pair one unit at a time.
-    let open = match find_text(html, "<h", i) {
+    let open = match @core.find_from(html, "<h", i) {
       Some(at) => at
       None => {
         out.write_string(@core.slice(html, i, n))
@@ -129,7 +129,7 @@ fn add_heading_ids(html : String) -> (String, Array[TocEntry]) {
     }
     let level_num = level.to_int() - '0'.to_int()
     let closing = "</h\{level}>"
-    match find_text(html, closing, open + 4) {
+    match @core.find_from(html, closing, open + 4) {
       Some(end) => {
         let inner = @core.slice(html, open + 4, end)
         let base = @core.slugify(plain_text(inner))
@@ -186,7 +186,7 @@ fn replace_toc(html : String, toc : StringView) -> String {
   let out = StringBuilder(capacity=html.length() + toc.length())
   let mut i = 0
   while true {
-    let at = match find_text(html, placeholder, i) {
+    let at = match @core.find_from(html, placeholder, i) {
       Some(pos) => pos
       None => {
         if i < html.length() {
@@ -200,17 +200,4 @@ fn replace_toc(html : String, toc : StringView) -> String {
     i = at + placeholder.length()
   }
   out.to_string()
-}
-
-// Position of `needle` in `text` at or after `from`.
-
-///|
-fn find_text(text : StringView, needle : StringView, from : Int32) -> Int32? {
-  if from > text.length() {
-    return None
-  }
-  match text[from:text.length()].find(needle) {
-    Some(at) => Some(from + at)
-    None => None
-  }
 }

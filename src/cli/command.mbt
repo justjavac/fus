@@ -148,6 +148,10 @@ pub struct OptionsResult {
   port : Int32
   positionals : Array[String]
   errors : Array[String]
+  json : Bool
+  explain : String?
+  no_render : Bool
+  clean_scope : CleanScope
 }
 
 ///|
@@ -192,6 +196,11 @@ pub fn parse_options_result(
   let mut port = 8000
   let positionals : Array[String] = []
   let errors : Array[String] = []
+  let mut json = false
+  let mut explain : String? = None
+  let mut no_render = false
+  let mut output = false
+  let mut cache = false
   let mut i = 0
   while i < args.length() {
     let arg = args[i]
@@ -232,6 +241,7 @@ pub fn parse_options_result(
                       "invalid --port value \{value}; expected 1-65535",
                     )
                 }
+              "--explain" => explain = Some(value)
               _ => ()
             }
           }
@@ -240,12 +250,15 @@ pub fn parse_options_result(
       match name {
         "--force" => force = true
         "--drafts" => drafts = true
-        "--json" => ()
+        "--json" => json = true
         "-q" | "--quiet" => quiet = true
-        "--output" | "--cache" | "--all" => ()
-        // Accepted here and read back from the raw arguments by `check`, which
-        // is the only command that acts on it.
-        "--no-render" => ()
+        "--output" => output = true
+        "--cache" => cache = true
+        "--all" => {
+          output = true
+          cache = true
+        }
+        "--no-render" => no_render = true
         _ =>
           if name.has_prefix("-") {
             errors.push("unknown option \{name}")
@@ -256,11 +269,22 @@ pub fn parse_options_result(
     }
     i += 1
   }
+  let clean_scope = if output && !cache {
+    OutputOnly
+  } else if cache && !output {
+    CacheOnly
+  } else {
+    OutputAndCache
+  }
   OptionsResult::{
     options: @build.make_options(root, config, dest, force, drafts, quiet),
     port,
     positionals,
     errors,
+    json,
+    explain,
+    no_render,
+    clean_scope,
   }
 }
 
@@ -273,31 +297,6 @@ pub fn parse_options(
 ) -> (@build.BuildOptions, Int32) {
   let result = parse_options_result(args, options)
   (result.options, result.port)
-}
-
-// Read the `clean` scope flags; `--output` and `--cache` may be combined.
-
-///|
-fn parse_clean_scope(args : Array[String]) -> CleanScope {
-  let mut output = false
-  let mut cache = false
-  for arg in args {
-    if arg == "--output" {
-      output = true
-    } else if arg == "--cache" {
-      cache = true
-    } else if arg == "--all" {
-      output = true
-      cache = true
-    }
-  }
-  if output && !cache {
-    OutputOnly
-  } else if cache && !output {
-    CacheOnly
-  } else {
-    OutputAndCache
-  }
 }
 
 // Pull the tokens after `argv[1]` (or after `argv[2]` for `theme eject`) into
@@ -314,6 +313,12 @@ fn tail_args(args : Array[String], from : Int32) -> Array[String] {
 }
 
 ///|
+/// Parse the arguments that follow a command into shared options.
+fn parse_tail(args : Array[String], from : Int32) -> OptionsResult {
+  parse_options_result(tail_args(args, from), @build.default_options())
+}
+
+///|
 /// Whether a command asked for machine-readable output. `--json` is accepted
 /// by every build-like command so an agent never has to parse prose.
 fn json_output(args : Array[String]) -> Bool {
@@ -323,37 +328,6 @@ fn json_output(args : Array[String]) -> Bool {
     }
   }
   false
-}
-
-///|
-/// Whether `--name` appears in the raw arguments.
-fn flag_present(args : Array[String], name : String) -> Bool {
-  for arg in args {
-    if arg == name {
-      return true
-    }
-  }
-  false
-}
-
-///|
-/// Read a value option from raw arguments, accepting both `--name value` and
-/// `--name=value`. Used for options that belong to one command only.
-fn value_option(args : Array[String], name : String) -> String? {
-  let prefix = "\{name}="
-  for i = 0; i < args.length(); i = i + 1 {
-    let arg = args[i]
-    if arg == name && i + 1 < args.length() {
-      return Some(args[i + 1])
-    }
-    if arg.has_prefix(prefix) {
-      let value = @core.slice(arg, prefix.length(), arg.length())
-      if value != "" {
-        return Some(value)
-      }
-    }
-  }
-  None
 }
 
 ///|
@@ -393,8 +367,7 @@ pub fn parse_command(args : Array[String]) -> Command {
       Help(if args.length() > 2 { Some(args[2]) } else { None })
     "-v" | "--version" | "version" => Version(json_output(args))
     "init" | "new" => {
-      let tail = tail_args(args, 2)
-      let parsed = parse_options_result(tail, @build.default_options())
+      let parsed = parse_tail(args, 2)
       if !parsed.errors.is_empty() {
         invalid(parsed.errors)
       } else {
@@ -403,21 +376,19 @@ pub fn parse_command(args : Array[String]) -> Command {
         } else {
           parsed.options.root
         }
-        Init(dir, parsed.options.force, json_output(tail))
+        Init(dir, parsed.options.force, parsed.json)
       }
     }
     "agent-init" => {
-      let tail = tail_args(args, 2)
-      let parsed = parse_options_result(tail, @build.default_options())
+      let parsed = parse_tail(args, 2)
       if !parsed.errors.is_empty() {
         invalid(parsed.errors)
       } else {
-        AgentInit(parsed.options, json_output(tail))
+        AgentInit(parsed.options, parsed.json)
       }
     }
     "pages" | "snapshot" | "diff" => {
-      let tail = tail_args(args, 2)
-      let parsed = parse_options_result(tail, @build.default_options())
+      let parsed = parse_tail(args, 2)
       if !parsed.errors.is_empty() {
         invalid(parsed.errors)
       } else {
@@ -427,32 +398,25 @@ pub fn parse_command(args : Array[String]) -> Command {
           None
         }
         match command {
-          "pages" =>
-            Pages(
-              parsed.options,
-              value_option(tail, "--explain"),
-              json_output(tail),
-            )
-          "snapshot" => Snapshot(parsed.options, file, json_output(tail))
-          _ => Diff(parsed.options, file, json_output(tail))
+          "pages" => Pages(parsed.options, parsed.explain, parsed.json)
+          "snapshot" => Snapshot(parsed.options, file, parsed.json)
+          _ => Diff(parsed.options, file, parsed.json)
         }
       }
     }
     "clean" => {
-      let tail = tail_args(args, 2)
-      let parsed = parse_options_result(tail, @build.default_options())
+      let parsed = parse_tail(args, 2)
       if !parsed.errors.is_empty() {
         invalid(parsed.errors)
       } else {
-        Clean(parsed.options, parse_clean_scope(args), json_output(tail))
+        Clean(parsed.options, parsed.clean_scope, parsed.json)
       }
     }
     "theme" =>
       if args.length() < 3 {
         Unknown("theme")
       } else if args[2] == "eject" {
-        let tail = tail_args(args, 3)
-        let parsed = parse_options_result(tail, @build.default_options())
+        let parsed = parse_tail(args, 3)
         if !parsed.errors.is_empty() {
           invalid(parsed.errors)
         } else {
@@ -461,24 +425,21 @@ pub fn parse_command(args : Array[String]) -> Command {
           } else {
             "themes/fus"
           }
-          ThemeEject(parsed.options, dir, json_output(tail))
+          ThemeEject(parsed.options, dir, parsed.json)
         }
       } else {
         Unknown("theme \{args[2]}")
       }
     "serve" | "run" | "check" | "build" => {
-      let tail = tail_args(args, 2)
-      let parsed = parse_options_result(tail, @build.default_options())
+      let parsed = parse_tail(args, 2)
       if !parsed.errors.is_empty() {
         invalid(parsed.errors)
       } else {
-        let json = json_output(tail)
         match command {
           "serve" => Serve(parsed.options, parsed.port)
           "run" => Run(parsed.options, parsed.port)
-          "check" =>
-            Check(parsed.options, json, !flag_present(tail, "--no-render"))
-          _ => Build(parsed.options, json)
+          "check" => Check(parsed.options, parsed.json, !parsed.no_render)
+          _ => Build(parsed.options, parsed.json)
         }
       }
     }

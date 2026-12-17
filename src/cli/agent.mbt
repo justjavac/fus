@@ -36,7 +36,7 @@ pub fn agents_block() -> String {
     #|  - `fus check --root . --json` — machine-readable findings; exit 1 on errors
     #|  - `fus build --root . --json` — page/asset counts, writes and cached files
     #|  - `fus pages --root . --json` — every source file, its URL and skip reason
-    #|  - `fus pages --root . --explain content/path.md --json` — why one path was skipped
+    #|  - `fus pages --root . --explain path.md --json` — why one path was skipped
     #|- Compare output before and after a change with `fus snapshot --root . base.json`
     #|  and `fus diff --root . base.json` (exit 1 when anything differs).
     #|- Do not start `fus serve` or `fus run` just to inspect a build.
@@ -47,32 +47,15 @@ pub fn agents_block() -> String {
   text
 }
 
-// Find `needle` at or after `from`, without depending on stdlib find-from.
-
-///|
-fn find_from(text : StringView, needle : String, from : Int32) -> Int32? {
-  let size = needle.length()
-  if size == 0 {
-    return Some(from)
-  }
-  let last = text.length() - size
-  for i = from; i <= last; i = i + 1 {
-    if @core.slice(text, i, i + size) == needle {
-      return Some(i)
-    }
-  }
-  None
-}
-
 // Text between an opening marker and the next closing quote, or `""`.
 
 ///|
 fn quoted_after(text : StringView, marker : String) -> String {
-  match find_from(text, marker, 0) {
+  match @core.find_from(text, marker, 0) {
     None => ""
     Some(at) => {
       let start = at + marker.length()
-      match find_from(text, "\"", start) {
+      match @core.find_from(text, "\"", start) {
         None => ""
         Some(end) => @core.slice(text, start, end)
       }
@@ -84,11 +67,11 @@ fn quoted_after(text : StringView, marker : String) -> String {
 
 ///|
 fn between(text : StringView, open : String, close : String) -> String {
-  match find_from(text, open, 0) {
+  match @core.find_from(text, open, 0) {
     None => ""
     Some(at) => {
       let start = at + open.length()
-      match find_from(text, close, start) {
+      match @core.find_from(text, close, start) {
         None => ""
         Some(end) => @core.slice(text, start, end)
       }
@@ -110,30 +93,39 @@ pub async fn agent_init_command(
   let begin = "<!-- BEGIN FUS AGENTS"
   let end = "<!-- END FUS AGENTS -->"
   let block = agents_block()
-  let updated = if old.contains(begin) {
-    match find_from(old, end, 0) {
-      None => {
-        let message = "\{path} has a BEGIN marker but no END marker"
-        if json {
-          emit_json(error_json("agent-init", message))
-        } else {
-          println("error: \{message}")
+  let existing = match @core.find_from(old, begin, 0) {
+    Some(start) =>
+      match @core.find_from(old, end, start) {
+        Some(at) =>
+          Some(
+            @core.slice(old, 0, start) +
+            block +
+            @core.slice(old, at + end.length(), old.length()),
+          )
+        None => {
+          let message = "\{path} has a BEGIN marker but no END marker"
+          if json {
+            emit_json(error_json("agent-init", message))
+          } else {
+            println("error: \{message}")
+          }
+          return false
         }
-        return false
       }
-      Some(at) =>
-        @core.slice(old, 0, old.find(begin).unwrap()) +
-        block +
-        @core.slice(old, at + end.length(), old.length())
-    }
-  } else if old == "" {
-    block
-  } else if old.has_suffix("\n\n") {
-    old + block
-  } else if old.has_suffix("\n") {
-    old + "\n" + block
-  } else {
-    old + "\n\n" + block
+    None => None
+  }
+  let updated = match existing {
+    Some(text) => text
+    None =>
+      if old == "" {
+        block
+      } else if old.has_suffix("\n\n") {
+        old + block
+      } else if old.has_suffix("\n") {
+        old + "\n" + block
+      } else {
+        old + "\n\n" + block
+      }
   }
   let changed = @core.write_if_changed(path, updated)
   if json {
@@ -165,6 +157,44 @@ pub async fn agent_init_command(
 ///|
 fn resolve_file(file : String) -> String {
   @core.normalize_slashes(file)
+}
+
+// Why one scanned file is left out of the build, in the order the reasons
+// apply. Both `skip` and the reported reason come from this list, so the flag
+// cannot disagree with the explanation beside it.
+
+///|
+fn page_reasons(
+  rel : String,
+  is_page : Bool,
+  url : String,
+  draft : Bool,
+  ignore_pattern : (StringView) -> String?,
+  prefixes : Array[String],
+  drafts : Bool,
+) -> Array[String] {
+  let reasons : Array[String] = []
+  if !is_page {
+    reasons.push("not a configured page extension")
+  }
+  match ignore_pattern(rel) {
+    Some(pattern) => reasons.push("matches ignore pattern \"\{pattern}\"")
+    None => ()
+  }
+  for prefix in prefixes {
+    if rel == prefix || rel.has_prefix("\{prefix}/") {
+      reasons.push("inside excluded directory \{prefix}")
+    }
+  }
+  if is_page {
+    if url == "" {
+      reasons.push("permalink produced an empty URL")
+    }
+    if draft && !drafts {
+      reasons.push("draft excluded without --drafts")
+    }
+  }
+  reasons
 }
 
 ///|
@@ -213,28 +243,16 @@ pub async fn pages_command(
     let url = @build.page_url(cfg, front, rel)
     let draft = @build.bool_field(front, "draft")
     let (lang, _) = @build.split_language(rel, cfg)
-    let reasons : Array[String] = []
-    if !is_page {
-      reasons.push("not a configured page extension")
-    }
-    match cfg.ignore_pattern(rel) {
-      Some(pattern) => reasons.push("matches ignore pattern \"\{pattern}\"")
-      None => ()
-    }
-    for prefix in prefixes {
-      if rel == prefix || rel.has_prefix("\{prefix}/") {
-        reasons.push("inside excluded directory \{prefix}")
-      }
-    }
-    if is_page {
-      if url == "" {
-        reasons.push("permalink produced an empty URL")
-      }
-      if draft && !options.drafts {
-        reasons.push("draft excluded without --drafts")
-      }
-    }
-    let skipped = !is_page || url == "" || (draft && !options.drafts)
+    let reasons = page_reasons(
+      rel,
+      is_page,
+      url,
+      draft,
+      fn(rel) { cfg.ignore_pattern(rel) },
+      prefixes,
+      options.drafts,
+    )
+    let skipped = !reasons.is_empty()
     let reason = if reasons.is_empty() { "included" } else { reasons[0] }
     let no_ext = @core.strip_ext(rel)
     entries.push(
@@ -342,11 +360,11 @@ fn page_meta(text : StringView) -> Json {
   let marker = "hreflang=\""
   let mut cursor = 0
   while true {
-    match find_from(text, marker, cursor) {
+    match @core.find_from(text, marker, cursor) {
       None => break
       Some(at) => {
         let start = at + marker.length()
-        match find_from(text, "\"", start) {
+        match @core.find_from(text, "\"", start) {
           None => break
           Some(end) => {
             hrefs.push(@core.jstr(@core.slice(text, start, end)))
@@ -356,7 +374,7 @@ fn page_meta(text : StringView) -> Json {
       }
     }
   }
-  let json_ld = find_from(text, "application/ld+json", 0) != None
+  let json_ld = @core.find_from(text, "application/ld+json", 0) != None
   let template_error = text.contains("<!-- template error") ||
     text.contains("<!-- liquid error")
   @core.jobj([
@@ -387,16 +405,19 @@ async fn snapshot_of(options : @build.BuildOptions) -> Json? {
   }
   let files : Array[Json] = []
   for rel in @core.collect_files(output, fn(_) { false }) {
-    let text = @core.read_text_or(@core.join_path(output, rel), "")
+    let full = @core.join_path(output, rel)
+    // Hash the bytes, not a decoded string: images and fonts are not UTF-8,
+    // and decoding them lossily made every binary asset hash as empty.
+    let hash = @core.hash_bytes(@fs.read_binary(full) catch { _ => b"" })
     let meta = if rel.has_suffix(".html") || rel.has_suffix(".htm") {
-      page_meta(text)
+      page_meta(@core.read_text_or(full, ""))
     } else {
       @core.jobj([])
     }
     files.push(
       @core.jobj([
         ("path", @core.jstr(rel)),
-        ("hash", @core.jstr(@core.hash(text))),
+        ("hash", @core.jstr(hash)),
         ("meta", meta),
       ]),
     )

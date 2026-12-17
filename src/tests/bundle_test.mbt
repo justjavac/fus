@@ -219,3 +219,42 @@ async test "build: a fingerprinted bundle is renamed and pages follow" {
   })
   inspect(second.writes, content="0")
 }
+
+///|
+/// A malformed entry in `files` must be reported, not dropped: a bundle that
+/// silently loses an input produces a file with the wrong contents.
+async test "check: malformed bundle inputs are reported, not dropped" {
+  let root = "_build/bundle-shape"
+  @tests.reset_dir(root)
+  @tests.within(30, async fn() { @lib.ensure_dir("\{root}/static") })
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Shape\nsrcDir: content\nlayout: base\nbundles:\n  - output: app.css\n    files: [a.css, 3]\n  - output: other.css\n    files: a.css\n",
+  )
+  @tests.write_file(
+    "\{root}/_layouts/base.jinja",
+    "<html><body>{{ body }}</body></html>",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
+  @tests.write_file("\{root}/static/a.css", "a { x: y; }\n")
+  let report = @tests.within(90, async fn() {
+    @lib.check_site(@lib.make_options(root, None, None, false, false, true))
+  })
+  inspect(report.is_ok(), content="false")
+  let mut messages = ""
+  for issue in report.issues {
+    messages = messages + issue.message + "\n"
+  }
+  inspect(
+    messages.contains(
+      "bundle app.css: every `files` entry must be a relative path under static/",
+    ),
+    content="true",
+  )
+  inspect(
+    messages.contains(
+      "bundle other.css: `files` must be a non-empty list of paths under static/",
+    ),
+    content="true",
+  )
+}

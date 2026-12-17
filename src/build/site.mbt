@@ -45,10 +45,7 @@ pub async fn build_site_with(
   let source_root = cfg.source_path()
   let output_root = cfg.output_path()
   let theme = resolve_theme(cfg)
-  let themed = match theme {
-    NoTheme => false
-    _ => true
-  }
+  let themed = theme.is_themed()
   // The validator renders the site without writing it: creating the output
   // directory would already be a side effect `check` promises not to have.
   if !options.render_only {

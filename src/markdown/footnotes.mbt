@@ -15,7 +15,7 @@ pub fn expand_footnotes(text : StringView) -> (String, String) {
   let mut i = 0
   let n = source.length()
   while true {
-    let at = match find_text(source, "[^", i) {
+    let at = match @core.find_from(source, "[^", i) {
       Some(pos) => pos
       None => {
         if i < n {
@@ -129,7 +129,7 @@ fn parse_definition(line : StringView) -> (String, String)? {
   if !line.has_prefix("[^") {
     return None
   }
-  match find_text(line, "]:", 2) {
+  match @core.find_from(line, "]:", 2) {
     Some(at) => {
       let label = @core.slice(line, 2, at)
       if label == "" {

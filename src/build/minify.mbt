@@ -53,7 +53,7 @@ pub fn minify_html(input : StringView) -> String {
   let result = StringBuilder(capacity=n)
   let mut i = 0
   while i < n {
-    let next_tag = match find_at(s, "<", i) {
+    let next_tag = match @core.find_from(s, "<", i) {
       Some(at) => at
       None => n
     }
@@ -63,7 +63,7 @@ pub fn minify_html(input : StringView) -> String {
     if next_tag >= n {
       break
     }
-    let end = match find_at(s, ">", next_tag + 1) {
+    let end = match @core.find_from(s, ">", next_tag + 1) {
       Some(at) => at
       None => {
         result.write_string(flatten_text(@core.slice(s, next_tag, n)))
@@ -85,7 +85,7 @@ pub fn minify_html(input : StringView) -> String {
     }
     match closing {
       Some(close) =>
-        match find_at(s, close, end + 1) {
+        match @core.find_from(s, close, end + 1) {
           Some(close_at) => {
             // `pre`, `textarea`, `script` and `style` keep their bytes intact:
             // whitespace is significant there and `</script>` may sit inside a
@@ -111,19 +111,6 @@ pub fn minify_html(input : StringView) -> String {
 ///|
 fn flatten_text(text : StringView) -> String {
   text.replace_all(old="\n", new=" ").replace_all(old="\t", new=" ").to_owned()
-}
-
-// Find a substring from an index without checking boundaries.
-
-///|
-fn find_at(s : StringView, needle : StringView, from : Int32) -> Int32? {
-  if from >= s.length() {
-    return None
-  }
-  match s[from:s.length()].find(needle) {
-    Some(i) => Some(from + i)
-    None => None
-  }
 }
 
 ///|

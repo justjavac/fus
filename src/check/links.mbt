@@ -82,7 +82,7 @@ pub fn is_pagination_dest(dest : StringView) -> Bool {
 fn collect_markdown_links(text : StringView, result : Array[String]) -> Unit {
   let mut from = 0
   while true {
-    let open = match find_at(text, "](", from) {
+    let open = match @core.find_from(text, "](", from) {
       Some(i) => i
       None => return
     }
@@ -113,7 +113,7 @@ fn collect_html_attr(
 ) -> Unit {
   let mut from = 0
   while true {
-    let at = match find_at(text, attr, from) {
+    let at = match @core.find_from(text, attr, from) {
       Some(i) => i
       None => return
     }

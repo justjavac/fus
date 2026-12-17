@@ -49,8 +49,8 @@ pub fn parse_ok(text : StringView, ext : StringView) -> Bool {
       true
     }
     "yaml" | "yml" => {
-      let docs = @yaml.Yaml::load_from_string(text) catch { _ => return false }
-      docs.length() > 0
+      let _ = @yaml.Yaml::load_from_string(text) catch { _ => return false }
+      true
     }
     _ => true
   }
@@ -81,8 +81,8 @@ fn toml_to_json(value : @toml.TomlValue) -> Json {
 ///|
 /// A registry of data formats, keyed by the extension that selects them.
 ///
-/// `FormatRegistry::builtin()` covers YAML, JSON, TOML and INI. New formats
-/// (CSV, JSON5, KDL, ...) are added with `register` and are then usable for
+/// `FormatRegistry::builtin()` covers YAML, JSON, TOML, INI, CSV and TSV. New
+/// formats (JSON5, KDL, ...) are added with `register` and are then usable for
 /// configuration, data files and front matter alike.
 pub struct FormatRegistry {
   parsers : Map[String, (StringView) -> Json]

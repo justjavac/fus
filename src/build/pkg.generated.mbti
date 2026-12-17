@@ -183,6 +183,7 @@ pub(all) enum ThemeSource {
   DiskTheme(String)
   BuiltinTheme
 }
+pub fn ThemeSource::is_themed(Self) -> Bool
 
 // Type aliases
 

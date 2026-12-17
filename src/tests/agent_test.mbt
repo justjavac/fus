@@ -79,6 +79,15 @@ async test "pages: the reason names the ignore rule that matched" {
   })
   assert_eq(cfg.ignore_pattern("skip/a.md"), Some("skip"))
   assert_eq(cfg.ignore_pattern("index.md"), None)
+  // A trailing slash names the same directory.
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Ignore\nsrcDir: content\nignore: [skip/]\n",
+  )
+  let slashed = @tests.within(30, async fn() {
+    @lib.load_config(root, None, None, false)
+  })
+  assert_eq(slashed.ignore_pattern("skip/a.md"), Some("skip/"))
   // The list mode uses the same lookup, so the two cannot disagree.
   assert_eq(cfg.is_ignored("skip/a.md"), true)
 }
@@ -118,6 +127,39 @@ async test "snapshot and diff detect a one-file change" {
     "---\ntitle: Home\nlayout: base\n---\n# Changed\n",
   )
   @tests.within(90, async fn() { @lib.build_command(opts, json=true) })
+  let changed = @tests.within(60, async fn() {
+    @lib.diff_command(opts, Some(baseline), false)
+  })
+  inspect(changed, content="false")
+}
+
+///|
+/// Binary assets are not UTF-8. Hashing them through a lossy text decode gave
+/// every image the empty-string hash, so a changed logo compared equal.
+async test "snapshot: binary assets hash their bytes" {
+  let root = "_build/agent-snapshot-binary"
+  @tests.reset_dir(root)
+  @tests.write_file(
+    "\{root}/fus.config.yaml",
+    "site:\n  title: Binary\nsrcDir: content\n",
+  )
+  @tests.write_file("\{root}/content/index.md", "---\ntitle: Home\n---\nhi\n")
+  @tests.within(30, async fn() { @lib.ensure_dir("\{root}/static") })
+  let logo = "\{root}/static/logo.png"
+  @tests.within(30, async fn() {
+    @fs.write_binary(logo, b"\x89PNG\r\n\x1a\n\xff\xfe\x00")
+  })
+  let opts = @lib.make_options(root, None, None, false, false, true)
+  @tests.within(60, async fn() { @lib.build_command(opts, json=true) })
+  let baseline = "_build/agent-snapshot-binary.json"
+  @tests.within(60, async fn() {
+    @lib.snapshot_command(opts, Some(baseline), false)
+  })
+  |> ignore
+  @tests.within(30, async fn() {
+    @fs.write_binary(logo, b"\x89PNG\r\n\x1a\n\xff\xff\x00")
+  })
+  @tests.within(60, async fn() { @lib.build_command(opts, json=true) })
   let changed = @tests.within(60, async fn() {
     @lib.diff_command(opts, Some(baseline), false)
   })

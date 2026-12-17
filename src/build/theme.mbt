@@ -48,6 +48,13 @@ pub async fn resolve_theme(cfg : @config.Config) -> ThemeSource {
 }
 
 ///|
+/// Whether a theme is in charge (either on disk or the built-in one), rather
+/// than the site opting out with `theme: none`.
+pub fn ThemeSource::is_themed(self : ThemeSource) -> Bool {
+  self != NoTheme
+}
+
+///|
 /// The theme's absolute directory, or `""` when there is no directory to read.
 pub fn theme_path(source : ThemeSource) -> String {
   match source {
@@ -447,19 +454,7 @@ fn structured_data(
     entries.push(("headline", @core.jstr(name)))
     entries.push(("datePublished", @core.jstr(str_field(page, "date", ""))))
   }
-  escape_script_json(@core.display(@core.jobj(entries)))
-}
-
-// Keep the JSON value intact while preventing `</script>` from closing the host
-// tag early; the escapes are decoded by whoever parses the block. Same rule as
-// the `json` filter the template engines expose.
-
-///|
-fn escape_script_json(json : String) -> String {
-  json
-  .replace_all(old="<", new="\\u003c")
-  .replace_all(old=">", new="\\u003e")
-  .replace_all(old="&", new="\\u0026")
+  @core.escape_script_json(@core.display(@core.jobj(entries)))
 }
 
 // Whether the site has at least one page in the `blog` collection.

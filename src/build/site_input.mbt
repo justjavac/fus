@@ -36,12 +36,7 @@ async fn load_templates(
       }
       let text = @core.read_text_or(@core.join_path(root, rel), "")
       sources.write_string(text)
-      let dotted = @core.extname(rel)
-      let ext = if dotted.has_prefix(".") {
-        @core.slice(dotted, 1, dotted.length())
-      } else {
-        dotted
-      }
+      let ext = @formats.format_of_path(rel)
       found.set(@core.strip_ext(rel), text)
       found.set(rel, text)
       kinds.set(@core.strip_ext(rel), ext)

@@ -336,17 +336,32 @@ fn parse_bundles(
                     )
                     files_ok = false
                   }
-                None => files_ok = false
+                None => {
+                  // A non-string or unsafe path is a mistake the site owner
+                  // has to fix; dropping it silently would hide the typo.
+                  problems.push(
+                    "bundle \{output}: every `files` entry must be a relative path under static/",
+                  )
+                  files_ok = false
+                }
               }
             }
-          _ => files_ok = false
-        }
-        if files.is_empty() {
-          if files_ok {
+          _ => {
             problems.push(
               "bundle \{output}: `files` must be a non-empty list of paths under static/",
             )
+            files_ok = false
           }
+        }
+        // One bad entry invalidates the whole bundle: building it from the
+        // remaining files would silently publish a partial concatenation.
+        if !files_ok {
+          continue
+        }
+        if files.is_empty() {
+          problems.push(
+            "bundle \{output}: `files` must be a non-empty list of paths under static/",
+          )
           continue
         }
         if seen.contains(output) {
@@ -846,14 +861,15 @@ pub fn Config::is_ignored(self : Config, relative : StringView) -> Bool {
 /// agent nothing it can act on.
 pub fn Config::ignore_pattern(self : Config, relative : StringView) -> String? {
   for pattern in self.ignore {
-    let p = @core.normalize_slashes(pattern)
-    if relative == p ||
-      relative.has_prefix("\{p}/") ||
-      (
-        relative.has_prefix("\{p}") &&
-        !p.has_suffix("/") &&
-        @core.basename(relative) == p
-      ) {
+    let mut p = @core.trim(@core.normalize_slashes(pattern))
+    // `ignore: [drafts/]` and `ignore: [drafts]` name the same directory.
+    if p.length() > 1 && p.has_suffix("/") {
+      p = @core.slice(p, 0, p.length() - 1)
+    }
+    if p == "" {
+      continue
+    }
+    if relative == p || relative.has_prefix("\{p}/") {
       return Some(pattern)
     }
   }

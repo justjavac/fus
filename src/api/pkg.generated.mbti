@@ -80,6 +80,8 @@ pub fn engine_kind(StringView) -> @engine.EngineKind
 
 pub async fn ensure_dir(StringView) -> Unit
 
+pub fn escape_script_json(StringView) -> String
+
 pub fn extname(StringView) -> String
 
 pub fn format_date(StringView, StringView) -> String
@@ -103,6 +105,8 @@ pub fn has_suffix(String, StringView) -> Bool
 pub fn has_unclosed_front_matter(StringView) -> Bool
 
 pub fn hash(StringView) -> String
+
+pub fn hash_bytes(Bytes) -> String
 
 pub fn help(topic? : String?) -> Unit
 

@@ -70,7 +70,7 @@ pub fn ShortcodeRegistry::expand(
   let mut i = 0
   let n = text.length()
   while true {
-    let at = match find_text(text, "{{<", i) {
+    let at = match @core.find_from(text, "{{<", i) {
       Some(pos) => pos
       None => {
         if i < n {
@@ -87,7 +87,7 @@ pub fn ShortcodeRegistry::expand(
     if at > i {
       out.write_string(@core.slice(text, i, at))
     }
-    let close = match find_text(text, ">}}", at + 3) {
+    let close = match @core.find_from(text, ">}}", at + 3) {
       Some(pos) => pos
       None => {
         out.write_string("{{<")
@@ -107,7 +107,7 @@ pub fn ShortcodeRegistry::expand(
     let mut after = close + 3
     if paired(name) {
       let ending = "{{< /" + name + " >}}"
-      match find_text(text, ending, after) {
+      match @core.find_from(text, ending, after) {
         Some(body_end) => {
           body = @core.slice(text, after, body_end)
           after = body_end + ending.length()
@@ -138,7 +138,7 @@ fn parse_tag(inner : StringView) -> (String, Map[String, String]) {
       first = false
       continue
     }
-    let eq = match find_text(token, "=", 0) {
+    let eq = match @core.find_from(token, "=", 0) {
       Some(at) => at
       None => continue
     }

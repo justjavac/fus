@@ -38,7 +38,7 @@ fn protected_ranges(text : StringView) -> Array[Protected] {
         None => ()
       }
     }
-    match find_text(text, "{% raw", i) {
+    match @core.find_from(text, "{% raw", i) {
       Some(at) if at == i =>
         match raw_end(text, i) {
           Some(end) => {
@@ -170,12 +170,12 @@ fn code_span_end(text : StringView, start : Int32) -> Int32? {
 
 ///|
 fn raw_end(text : StringView, start : Int32) -> Int32? {
-  match find_text(text, "%}", start) {
+  match @core.find_from(text, "%}", start) {
     Some(tag_end) => {
       let after = tag_end + 2
-      match find_text(text, "{% endraw", after) {
+      match @core.find_from(text, "{% endraw", after) {
         Some(close) =>
-          match find_text(text, "%}", close + 9) {
+          match @core.find_from(text, "%}", close + 9) {
             Some(close_end) => Some(close_end + 2)
             None => None
           }

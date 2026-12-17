@@ -48,11 +48,7 @@ pub fn builtin_filters() -> Map[String, FilterFn] {
     }
     // Keep the JSON value intact while preventing `</script>` from ending the
     // host tag; JavaScript decodes the escapes when the script runs.
-    let text = @json.Json::stringify(value)
-      .replace_all(old="<", new="\\u003c")
-      .replace_all(old=">", new="\\u003e")
-      .replace_all(old="&", new="\\u0026")
-    @core.jstr(text)
+    @core.jstr(@core.escape_script_json(@json.Json::stringify(value)))
   })
   filters
 }

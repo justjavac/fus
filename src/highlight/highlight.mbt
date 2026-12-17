@@ -188,8 +188,8 @@ pub fn highlight_html(html : String) -> String {
   let mut pos = 0
   let mut running = true
   while running {
-    let long_hit = find_text(html, marker, pos)
-    let short_hit = find_text(html, short_marker, pos)
+    let long_hit = @core.find_from(html, marker, pos)
+    let short_hit = @core.find_from(html, short_marker, pos)
     let hit = match (long_hit, short_hit) {
       (Some(a), Some(b)) => Some(if a <= b { a } else { b })
       (Some(a), None) => Some(a)
@@ -208,20 +208,20 @@ pub fn highlight_html(html : String) -> String {
           short_marker.length()
         }
         let lang_start = start + marker_len
-        match find_text(html, "\"", lang_start) {
+        match @core.find_from(html, "\"", lang_start) {
           None => {
             out.write_string(@core.slice(html, pos, html.length()))
             running = false
           }
           Some(lang_end) => {
             let lang = @core.slice(html, lang_start, lang_end)
-            match find_text(html, ">", lang_end) {
+            match @core.find_from(html, ">", lang_end) {
               None => {
                 out.write_string(@core.slice(html, pos, html.length()))
                 running = false
               }
               Some(tag_end) =>
-                match find_text(html, "</code>", tag_end + 1) {
+                match @core.find_from(html, "</code>", tag_end + 1) {
                   None => {
                     out.write_string(@core.slice(html, pos, html.length()))
                     running = false
@@ -284,28 +284,6 @@ fn unescape(text : StringView) -> String {
     }
   }
   out.to_string()
-}
-
-// Position of an ASCII needle at or after `from`.
-//
-// Matching ASCII bytes cannot start inside a multi-byte UTF-8 sequence, so only
-// slices known to sit on an ASCII boundary are compared.
-
-///|
-fn find_text(text : String, needle : StringView, from : Int32) -> Int32? {
-  let n = needle.length()
-  if n == 0 {
-    return Some(from)
-  }
-  let limit = text.length() - n
-  let mut i = from
-  while i <= limit {
-    if @core.slice(text, i, i + n) == needle.to_owned() {
-      return Some(i)
-    }
-    i += 1
-  }
-  None
 }
 
 // Tokenize one code block.

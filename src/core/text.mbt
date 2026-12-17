@@ -74,6 +74,36 @@ pub fn slice(s : StringView, start : Int32, end : Int32) -> String {
 }
 
 ///|
+/// Find `needle` in `text` at or after `from`.
+///
+/// Returns `None` when `from` is past the end or the needle does not occur.
+/// Shared by the scanners in `minify`, `check`, `markdown` and `highlight` so
+/// they agree on the boundary case.
+pub fn find_from(
+  text : StringView,
+  needle : StringView,
+  from : Int32,
+) -> Int32? {
+  if from < 0 || from > text.length() {
+    return None
+  }
+  match text[from:text.length()].find(needle) {
+    Some(at) => Some(from + at)
+    None => None
+  }
+}
+
+///|
+/// Whether `text` has `needle` starting exactly at character index `at`.
+pub fn starts_at(text : StringView, at : Int32, needle : StringView) -> Bool {
+  if at < 0 || at + needle.length() > text.length() {
+    false
+  } else {
+    text[at:at + needle.length()] == needle
+  }
+}
+
+///|
 /// Last occurrence of a substring, implemented with StringView::find so
 /// it also works for multi-byte Unicode separators.
 pub fn rfind(s : StringView, needle : StringView) -> Int32? {
@@ -299,10 +329,25 @@ pub fn slugify(s : StringView) -> String {
 }
 
 ///|
-/// 64-bit FNV-1a, used for content hashes in the incremental cache.
-pub fn hash(s : StringView) -> String {
+/// Escape `<`, `>` and `&` as JSON unicode escapes so a JSON document can sit
+/// inside a `<script>` element without closing the tag early. Whoever parses
+/// the block decodes them back to the original characters.
+pub fn escape_script_json(s : StringView) -> String {
+  s
+  .replace_all(old="<", new="\\u003c")
+  .replace_all(old=">", new="\\u003e")
+  .replace_all(old="&", new="\\u0026")
+  .to_owned()
+}
+
+///|
+/// 64-bit FNV-1a over raw bytes, rendered as 16 lowercase hex digits.
+///
+/// Snapshot hashing uses this directly so binary assets (images, fonts) hash
+/// their real content instead of failing a UTF-8 decode and collapsing to the
+/// empty-string hash.
+pub fn hash_bytes(bytes : Bytes) -> String {
   let mut h : UInt64 = 14695981039346656037UL
-  let bytes = @utf8.encode(s)
   for b in bytes {
     h = (h ^ b.to_uint64()) * 1099511628211UL
   }
@@ -315,6 +360,12 @@ pub fn hash(s : StringView) -> String {
     buf.write_char(digits[nib.to_int()])
   }
   buf.to_string()
+}
+
+///|
+/// 64-bit FNV-1a, used for content hashes in the incremental cache.
+pub fn hash(s : StringView) -> String {
+  hash_bytes(@utf8.encode(s))
 }
 
 // Read one date field without slicing past a malformed or short input.

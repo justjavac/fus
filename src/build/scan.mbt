@@ -39,13 +39,12 @@ pub fn content_prefixes(cfg : @config.Config) -> Array[String] {
 ///|
 /// Check whether a path has a configured page extension.
 pub fn is_page_file(path : StringView, cfg : @config.Config) -> Bool {
-  let ext = @core.extname(path)
-  let bare = if ext.has_prefix(".") {
-    @core.slice(ext, 1, ext.length())
+  let ext = @formats.format_of_path(path)
+  if ext == "" {
+    false
   } else {
-    ext
+    cfg.page_exts.contains(ext)
   }
-  cfg.page_exts.contains(bare)
 }
 
 ///|

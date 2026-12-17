@@ -14,8 +14,6 @@ pub fn has(StringView) -> Bool
 
 pub fn has_layout(StringView) -> Bool
 
-pub fn has_slot(StringView) -> Bool
-
 pub fn layout_names() -> Array[String]
 
 pub let name : String
