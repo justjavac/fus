@@ -19,7 +19,7 @@
   "connections": [
     { "id": "config-resolve", "from": "config", "to": "resolve" },
     { "id": "resolve-theme", "from": "resolve", "to": "theme" },
-    { "id": "theme-layers", "from": "theme", "to": "layers", "fromSide": "bottom", "toSide": "top", "via": [[640, 240], [120, 240], [120, 320]] },
+    { "id": "theme-layers", "from": "theme", "to": "layers", "fromSide": "bottom", "toSide": "top", "via": [[640, 240], [120, 240]] },
     { "id": "layers-shell", "from": "layers", "to": "shell" },
     { "id": "shell-output", "from": "shell", "to": "output" }
   ]

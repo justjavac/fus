@@ -23,7 +23,7 @@
     { "id": "config-templates", "from": "config", "to": "templates", "labelSegment": 0 },
     { "id": "templates-data", "from": "templates", "to": "data", "labelSegment": 0 },
     { "id": "data-scan", "from": "data", "to": "scan", "labelSegment": 0 },
-    { "id": "scan-collections", "from": "scan", "to": "collections", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "via": [[974, 236], [974, 300], [146, 300], [146, 352]] },
+    { "id": "scan-collections", "from": "scan", "to": "collections", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "via": [[974, 236], [974, 300], [146, 300]] },
     { "id": "collections-render", "from": "collections", "to": "render" },
     { "id": "render-assets", "from": "render", "to": "assets" },
     { "id": "assets-generators", "from": "assets", "to": "generators" }
