@@ -84,6 +84,12 @@ FIGURES = [
             "compare-skip": "0.66s",
             "compare-write": "0.66s",
         },
+        # Archify centres "new bytes" on the bend, where the label's mask
+        # covers the vertical segment. Move it above the horizontal run,
+        # mirroring "same bytes". Edge id -> (centre x, text baseline y).
+        "labels": {
+            "compare-write": (664, 159),
+        },
     },
     {
         "name": "fus-theme",
@@ -198,6 +204,38 @@ def recolour(css: str) -> str:
     return "svg { font-family: var(--font-mono); }\n" + css
 
 
+def move_label(svg: str, edge_id: str, cx: float, baseline: float) -> str:
+    """Centre one edge label's mask and text on `cx` with `baseline`."""
+    pattern = re.compile(
+        r'(<g\b[^>]*\bdata-edge-id="' + re.escape(edge_id) + r'"[^>]*>\s*'
+        r'<rect\b[^>]*\bx=")([^"]+)("[^>]*\by=")([^"]+)("[^>]*\bwidth=")([^"]+)'
+        r'([^>]*/>\s*<text\b[^>]*\bx=")([^"]+)("[^>]*\by=")([^"]+)(")'
+    )
+
+    def repl(match: re.Match[str]) -> str:
+        width = float(match.group(6))
+        x = cx - width / 2
+        y = baseline - 10
+        return (
+            match.group(1)
+            + f"{x:.1f}"
+            + match.group(3)
+            + f"{y:g}"
+            + match.group(5)
+            + match.group(6)
+            + match.group(7)
+            + f"{cx:g}"
+            + match.group(9)
+            + f"{baseline:g}"
+            + match.group(11)
+        )
+
+    result, count = pattern.subn(repl, svg, count=1)
+    if count == 0:
+        raise SystemExit(f"label group for edge {edge_id} missing")
+    return result
+
+
 def build(figure: dict) -> None:
     svg = (ARCHIFY / f"{figure['name']}-dark.svg").read_text(encoding="utf-8")
 
@@ -257,6 +295,10 @@ def build(figure: dict) -> None:
         svg = svg.replace(attr, "")
     # "Focus templates, ..." only described the viewer's click behaviour.
     svg = re.sub(r' aria-label="Focus [^"]*"', "", svg)
+
+    # A few labels need to sit clear of the line they describe.
+    for edge_id, (cx, baseline) in figure.get("labels", {}).items():
+        svg = move_label(svg, edge_id, cx, baseline)
 
     # One travelling dot per edge: the pipeline reads as a flow, not a picture.
     for edge_id, begin in figure["begin"].items():

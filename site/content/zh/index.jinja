@@ -163,42 +163,10 @@ fus diff --root . base.json # 这次改动到底改了什么</code></pre>
 
 <section class="section">
   <div class="container">
-    <div class="section-head">
-      <h2>从空目录到部署上线</h2>
-      <p>生成脚手架、改内容、构建。开发服务器在保存时增量重建，并直接托管输出目录。</p>
-    </div>
-    <div class="steps">
-      <div class="step">
-        <span class="step-index">01</span>
-        <h3>生成</h3>
-        <p>一个布局槽位、一个 include、一个数据文件、带分页的 Markdown 页面，全部由内置主题渲染。</p>
-        <pre><code class="language-bash">fus init my-site
-cd my-site</code></pre>
-      </div>
-      <div class="step">
-        <span class="step-index">02</span>
-        <h3>配置并写作</h3>
-        <p>用 YAML 声明站点，再用带 front matter 的 Markdown 写页面。</p>
-        <pre><code class="language-yaml">site:
-  title: My Site
-  url: https://example.com
-generate:
-  search: true</code></pre>
-      </div>
-      <div class="step">
-        <span class="step-index">03</span>
-        <h3>上线</h3>
-        <p>把 <code>_site</code> 传到任何静态托管。下次构建时未改动页面直接走缓存。</p>
-        <pre><code class="language-bash">fus check &amp;&amp; fus build
-# 7 writes, 0 cached
-# next build: 0 writes, 7 cached</code></pre>
-      </div>
-    </div>
     <div class="section-figure">
       <div class="diagram-wrap">
         {% include "diagram-rebuild.jinja" %}
       </div>
-      <p class="figure-caption">第二次构建会把每个页面与它的输入、清单做哈希比对：没变的页面直接跳过，只有变动的字节才写盘。</p>
     </div>
   </div>
 </section>

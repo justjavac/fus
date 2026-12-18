@@ -163,42 +163,10 @@ fus diff --root . base.json # 這次改動到底改了什麼</code></pre>
 
 <section class="section">
   <div class="container">
-    <div class="section-head">
-      <h2>從空目錄到部署上線</h2>
-      <p>產生骨架、改內容、建置。開發伺服器在存檔時增量重建，並直接提供輸出目錄。</p>
-    </div>
-    <div class="steps">
-      <div class="step">
-        <span class="step-index">01</span>
-        <h3>產生</h3>
-        <p>一個版面槽位、一個 include、一個資料檔、帶分頁的 Markdown 頁面，全部由內建主題渲染。</p>
-        <pre><code class="language-bash">fus init my-site
-cd my-site</code></pre>
-      </div>
-      <div class="step">
-        <span class="step-index">02</span>
-        <h3>設定並寫作</h3>
-        <p>用 YAML 宣告網站，再用帶 front matter 的 Markdown 寫頁面。</p>
-        <pre><code class="language-yaml">site:
-  title: My Site
-  url: https://example.com
-generate:
-  search: true</code></pre>
-      </div>
-      <div class="step">
-        <span class="step-index">03</span>
-        <h3>上線</h3>
-        <p>把 <code>_site</code> 傳到任何靜態託管。下次建置時未改動頁面直接走快取。</p>
-        <pre><code class="language-bash">fus check &amp;&amp; fus build
-# 7 writes, 0 cached
-# next build: 0 writes, 7 cached</code></pre>
-      </div>
-    </div>
     <div class="section-figure">
       <div class="diagram-wrap">
         {% include "diagram-rebuild.jinja" %}
       </div>
-      <p class="figure-caption">第二次建置會把每個頁面與它的輸入、清單做雜湊比對：沒變的頁面跳過，只有變動的位元組才寫入。</p>
     </div>
   </div>
 </section>

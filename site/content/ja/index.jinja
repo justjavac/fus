@@ -165,42 +165,10 @@ fus diff --root . base.json # 変更が何をしたか</code></pre>
 
 <section class="section">
   <div class="container">
-    <div class="section-head">
-      <h2>空のフォルダから公開まで</h2>
-      <p>雛形を作り、編集し、ビルドする。開発サーバーは保存のたびに増分ビルドして、出力ディレクトリを配信します。</p>
-    </div>
-    <div class="steps">
-      <div class="step">
-        <span class="step-index">01</span>
-        <h3>雛形</h3>
-        <p>レイアウトのスロット、include、データファイル、ページネーション付きの Markdown ページ。すべて組み込みテーマで描画されます。</p>
-        <pre><code class="language-bash">fus init my-site
-cd my-site</code></pre>
-      </div>
-      <div class="step">
-        <span class="step-index">02</span>
-        <h3>設定して書く</h3>
-        <p>YAML でサイトを宣言し、front matter 付きの Markdown を足していきます。</p>
-        <pre><code class="language-yaml">site:
-  title: My Site
-  url: https://example.com
-generate:
-  search: true</code></pre>
-      </div>
-      <div class="step">
-        <span class="step-index">03</span>
-        <h3>公開</h3>
-        <p><code>_site</code> を静的ホスティングにアップロードするだけ。変わっていないページは次のビルドでキャッシュされます。</p>
-        <pre><code class="language-bash">fus check &amp;&amp; fus build
-# 7 writes, 0 cached
-# next build: 0 writes, 7 cached</code></pre>
-      </div>
-    </div>
     <div class="section-figure">
       <div class="diagram-wrap">
         {% include "diagram-rebuild.jinja" %}
       </div>
-      <p class="figure-caption">2 回目のビルドは各ページを入力とマニフェストに対してハッシュ比較します。変わっていないページは飛ばし、変わったバイトだけを書き出します。</p>
     </div>
   </div>
 </section>

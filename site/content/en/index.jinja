@@ -165,42 +165,10 @@ fus diff --root . base.json # what the change did</code></pre>
 
 <section class="section">
   <div class="container">
-    <div class="section-head">
-      <h2>From empty folder to deployed site</h2>
-      <p>Scaffold, edit, build. The dev server rebuilds on save and serves the output directory.</p>
-    </div>
-    <div class="steps">
-      <div class="step">
-        <span class="step-index">01</span>
-        <h3>Scaffold</h3>
-        <p>A layout slot, an include, a data file and paginated Markdown pages, all rendered through the built-in theme.</p>
-        <pre><code class="language-bash">fus init my-site
-cd my-site</code></pre>
-      </div>
-      <div class="step">
-        <span class="step-index">02</span>
-        <h3>Configure and write</h3>
-        <p>Declare the site in YAML, then add Markdown with front matter.</p>
-        <pre><code class="language-yaml">site:
-  title: My Site
-  url: https://example.com
-generate:
-  search: true</code></pre>
-      </div>
-      <div class="step">
-        <span class="step-index">03</span>
-        <h3>Ship</h3>
-        <p>Upload <code>_site</code> anywhere that serves static files. Unchanged pages are cached on the next build.</p>
-        <pre><code class="language-bash">fus check &amp;&amp; fus build
-# 7 writes, 0 cached
-# next build: 0 writes, 7 cached</code></pre>
-      </div>
-    </div>
     <div class="section-figure">
       <div class="diagram-wrap">
         {% include "diagram-rebuild.jinja" %}
       </div>
-      <p class="figure-caption">A second build hashes every page against its inputs and the manifest: unchanged pages are skipped, changed bytes are written.</p>
     </div>
   </div>
 </section>

@@ -53,6 +53,10 @@ python site/diagrams/make_figures.py
   on the page, so those attributes go; the SVG keeps a `title` and a `desc`.
 - **Motion.** One `<circle>` per edge follows the edge with `animateMotion`, so
   a dot travels the pipeline. `prefers-reduced-motion` hides the dots.
+- **Labels.** Archify's label positions are kept unless a label lands on its
+  line: an entry in `FIGURES[...]["labels"]` moves that edge's text and mask to
+  a chosen centre and baseline (the rebuild figure's `new bytes` sits above its
+  horizontal run instead of on the bend).
 
 Layout lives in `style.css` under `.diagram-wrap` / `.fus-figure`; the arrows
 and node borders are hairlines so the figures match the rest of the site.
