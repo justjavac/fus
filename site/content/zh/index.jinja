@@ -163,10 +163,15 @@ fus diff --root . base.json # 这次改动到底改了什么</code></pre>
 
 <section class="section">
   <div class="container">
+    <div class="section-head">
+      <h2>从空目录到部署上线</h2>
+      <p>生成脚手架、改内容、构建。开发服务器在保存时增量重建，并直接托管输出目录。</p>
+    </div>
     <div class="section-figure">
       <div class="diagram-wrap">
         {% include "diagram-rebuild.jinja" %}
       </div>
+      <p class="figure-caption">第二次构建会把每个页面与它的输入、清单做哈希比对：没变的页面直接跳过，只有变动的字节才写盘。</p>
     </div>
   </div>
 </section>

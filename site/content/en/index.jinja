@@ -165,10 +165,15 @@ fus diff --root . base.json # what the change did</code></pre>
 
 <section class="section">
   <div class="container">
+    <div class="section-head">
+      <h2>From empty folder to deployed site</h2>
+      <p>Scaffold, edit, build. The dev server rebuilds on save and serves the output directory.</p>
+    </div>
     <div class="section-figure">
       <div class="diagram-wrap">
         {% include "diagram-rebuild.jinja" %}
       </div>
+      <p class="figure-caption">A second build hashes every page against its inputs and the manifest: unchanged pages are skipped, changed bytes are written.</p>
     </div>
   </div>
 </section>

@@ -165,10 +165,15 @@ fus diff --root . base.json # 変更が何をしたか</code></pre>
 
 <section class="section">
   <div class="container">
+    <div class="section-head">
+      <h2>空のフォルダから公開まで</h2>
+      <p>雛形を作り、編集し、ビルドする。開発サーバーは保存のたびに増分ビルドして、出力ディレクトリを配信します。</p>
+    </div>
     <div class="section-figure">
       <div class="diagram-wrap">
         {% include "diagram-rebuild.jinja" %}
       </div>
+      <p class="figure-caption">2 回目のビルドは各ページを入力とマニフェストに対してハッシュ比較します。変わっていないページは飛ばし、変わったバイトだけを書き出します。</p>
     </div>
   </div>
 </section>
