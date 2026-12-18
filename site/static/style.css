@@ -554,7 +554,6 @@ svg {
 
 .section {
   padding: 72px 0;
-  border-bottom: 1px solid var(--border);
 }
 
 .section-head {
