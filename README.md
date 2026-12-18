@@ -11,11 +11,94 @@ Force".
 **[fus.justjavac.com](https://fus.justjavac.com)** — installation, the full
 manual, and the project site, built with Fus itself.
 
+## For agents
+
+If you are an agent working on a Fus site, this section is the contract: every
+command you need is non-interactive, returns JSON and never starts a server.
+
+**Install and read first.** One native binary, no Node.js:
+
+```bash
+moon install justjavac/fus
+```
+
+From a checkout, prefix every command below with `moon run src --` instead of
+`fus`.
+
+- Read [docs/SKILL.md](docs/SKILL.md) — the index to the CLI manual. Its
+  [commands](docs/references/commands.md) and
+  [configuration](docs/references/configuration.md) chapters are authoritative:
+  do not guess flag names or config keys. Unknown options exit 1; unknown config
+  keys are silently ignored.
+- Optional: install the manual as a skill with
+  `npx skills add justjavac/fus --skill fus`.
+- Skills for changing Fus itself (not for building a site) live under
+  [skills/](skills/).
+
+**Write the rules into the site.** `fus agent-init --root my-site` inserts or
+refreshes the managed block between `<!-- BEGIN FUS AGENTS -->` and
+`<!-- END FUS AGENTS -->` in the site's `AGENTS.md`, leaving text outside the
+markers alone and refusing a file with only one marker. `fus init` does this for
+a new site.
+
+**Working loop.**
+
+1. **Inspect inputs.** `fus pages --root my-site --explain path.md --json`
+   answers whether a source file is scanned and, if not, why. The path is
+   relative to `srcDir`, and the command exits 1 when no file matches.
+2. **Edit sources only** — `content/`, `_layouts/`, `_includes/`, `_data/`,
+   `static/` and `fus.config.yaml`. Never hand-edit `_site/` or `.fus-cache/`;
+   use `fus clean` to reset them (it refuses a `dest` that points at the site
+   root or a source directory).
+3. **Validate.** `fus check --root my-site --json` exits 1 on errors and writes
+   nothing. It renders the site in memory; add `--no-render` for a
+   structural-only pass that cannot catch template errors.
+4. **Build.** `fus build --root my-site --json` reports counts and writes.
+   `0 writes, N cached` means success, not that nothing ran. `check` is the
+   reliable template gate: `build` only reports template errors for pages it
+   rendered in that run.
+5. **Prove the change.** `fus snapshot --root my-site base.json` before and
+   `fus diff --root my-site base.json` after; `diff` exits 1 when any file was
+   added, removed or changed. Snapshot paths are relative to the current
+   directory, not the site root, and `diff` without a file reads
+   `.fus-snapshot.json`.
+
+Never start `fus serve` or `fus run` just to inspect a build. They block on a
+server; `pages`, `check` and `build` answer without one.
+
+**JSON contract.** `--json` is accepted by `check`, `build`, `pages`,
+`snapshot`, `diff`, `init`, `agent-init`, `clean`, `theme eject` and `version`.
+Each prints one compact JSON object on stdout and keeps the same exit codes as
+without `--json`. Failures use one shape:
+`{"command":"pages","ok":false,"error":"..."}`. Warnings never fail a command.
+
+```json
+{"command":"check","ok":true,"errors":0,"warnings":0,"pages":5,"assets":1,"issues":[]}
+{"command":"build","ok":true,"pages":5,"generated":1,"assets":1,"writes":0,"cached":7,"elapsed_ms":8,"warnings":[],"template_errors":[]}
+```
+
+| Command | Answers | JSON fields beside `command` and `ok` | Exits 1 when |
+| --- | --- | --- | --- |
+| `check` | Is the site valid? | `errors`, `warnings`, `pages`, `assets`, `issues` (`{level, message}`) | any error |
+| `pages` | Was each file scanned, and why not? | `root`, `count`, `pages` (`src`, `path`, `dest`, `url`, `lang`, `collection`, `page`, `skip`, `reason`, `reasons`); with `--explain`: `explain`, `found`, `config` | `--explain` matches no file |
+| `build` | What did the build do? | `pages`, `generated`, `assets`, `writes`, `cached`, `elapsed_ms`, `warnings`, `template_errors` | the config is missing, empty or unparsable |
+| `snapshot` | What is the current output? | printed: `root`, `dest`, `count`, `files` (`path`, `hash`, `meta` with `title`, `canonical`, `hreflang`, `json_ld`, `template_error` for HTML); written to a file: `path`, `count` | there is no output yet (run `build` first) |
+| `diff` | What changed since the baseline? | `baseline`, `added`, `removed`, `changed` (`path`, `before`, `after`) | anything was added, removed or changed |
+
+`init` and `theme eject` exit 1 when they keep an existing target without
+`--force`; `clean` exits 1 when it refuses a dangerous `dest`; `version` always
+exits 0.
+
+**Source vs generated.** Edit `content/`, `_layouts/`, `_includes/`, `_data/`,
+`static/` and `fus.config.yaml`. Treat `_site/`, `.fus-cache/` and the managed
+block in `AGENTS.md` as Fus-owned: `fus clean` removes the first two,
+`fus agent-init` refreshes the block.
+
 ## Advantages
 
 - **Fast** — single-pass builds, content-hash cache, zero writes when nothing changed.
 - **Complete** — CommonMark + GFM, Jinja2 and Liquid, layouts, includes, data, collections and pagination.
-- **AI-ready** — `llms.txt` / `llms-full.txt`, structured metadata and plain static output that agents can inspect.
+- **AI-ready** — every command has a `--json` form, `fus agent-init` writes site rules into `AGENTS.md`, and the output ships `llms.txt` / `llms-full.txt`.
 - **Themes and i18n** — themes provide defaults that the site overrides; languages and translation tables come from the config.
 - **Embeddable** — the core is a library; the CLI is a thin wrapper around it.
 
@@ -76,51 +159,6 @@ async fn main {
   println("built \{result.pages} pages")
 }
 ```
-
-## For agents
-
-Fus is built to be driven headlessly: the commands an agent needs return JSON,
-exit non-zero on failure and never start a server.
-
-Start with [docs/SKILL.md](docs/SKILL.md) — the index to the CLI manual. Its
-[commands](docs/references/commands.md) and
-[configuration](docs/references/configuration.md) chapters are authoritative,
-so do not guess flag or config key names. Skills for changing Fus itself live
-under [skills/](skills/).
-
-For a site, write the rules into its own `AGENTS.md` with
-`fus agent-init --root my-site` (`fus init` does it for a new site).
-
-A working loop:
-
-1. Edit sources only: `content/`, `_layouts/`, `_includes/`, `_data/`,
-   `static/` and `fus.config.yaml`. Never hand-edit `_site/` or `.fus-cache/`;
-   use `fus clean` to reset them.
-2. Validate with `fus check --root my-site --json`; it exits 1 on errors. It
-   renders in memory, so pass `--no-render` for a structural-only pass.
-3. Build with `fus build --root my-site --json`. `0 writes, N cached` means
-   success, not that nothing ran.
-4. Explain a missing page with
-   `fus pages --root my-site --explain path.md --json`. The path is relative to
-   `srcDir`, and the command exits 1 when no file matches.
-5. Prove what a change did with `fus snapshot --root my-site base.json` before
-   and `fus diff --root my-site base.json` after; `diff` exits 1 on any change.
-
-```bash
-fus check --root my-site --json        # findings; exit 1 on errors
-fus pages --root my-site --json        # every scanned file and its skip reason
-fus build --root my-site --json        # pages, writes, cached
-fus snapshot --root my-site base.json  # hash every generated file
-fus diff --root my-site base.json      # exit 1 when anything changed
-```
-
-`--json` is accepted by `check`, `build`, `pages`, `snapshot`, `diff`, `init`,
-`agent-init`, `clean`, `theme eject` and `version`: one compact JSON object on
-stdout, the same exit codes. Do not start `serve` or `run` just to inspect a
-build.
-
-Optionally install the manual as a skill with
-`npx skills add justjavac/fus --skill fus`.
 
 ## Documentation
 
