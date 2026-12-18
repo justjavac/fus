@@ -57,20 +57,6 @@ fus run --root my-site --port 8000     # build, serve and watch
 fus build --root my-site               # output: my-site/_site/
 ```
 
-For agents and CI, the same commands return JSON, exit non-zero on failure and
-never start a server:
-
-```bash
-fus check --root my-site --json        # findings; exit 1 on errors
-fus pages --root my-site --json        # every scanned file and its skip reason
-fus build --root my-site --json        # pages, writes, cached
-fus snapshot --root my-site base.json  # hash every generated file
-fus diff --root my-site base.json      # exit 1 when anything changed
-```
-
-`fus agent-init --root my-site` writes those rules into `AGENTS.md`; `fus init`
-does it for a new site.
-
 A page is a Markdown file with front matter:
 
 ```markdown
@@ -90,6 +76,51 @@ async fn main {
   println("built \{result.pages} pages")
 }
 ```
+
+## For agents
+
+Fus is built to be driven headlessly: the commands an agent needs return JSON,
+exit non-zero on failure and never start a server.
+
+Start with [docs/SKILL.md](docs/SKILL.md) — the index to the CLI manual. Its
+[commands](docs/references/commands.md) and
+[configuration](docs/references/configuration.md) chapters are authoritative,
+so do not guess flag or config key names. Skills for changing Fus itself live
+under [skills/](skills/).
+
+For a site, write the rules into its own `AGENTS.md` with
+`fus agent-init --root my-site` (`fus init` does it for a new site).
+
+A working loop:
+
+1. Edit sources only: `content/`, `_layouts/`, `_includes/`, `_data/`,
+   `static/` and `fus.config.yaml`. Never hand-edit `_site/` or `.fus-cache/`;
+   use `fus clean` to reset them.
+2. Validate with `fus check --root my-site --json`; it exits 1 on errors. It
+   renders in memory, so pass `--no-render` for a structural-only pass.
+3. Build with `fus build --root my-site --json`. `0 writes, N cached` means
+   success, not that nothing ran.
+4. Explain a missing page with
+   `fus pages --root my-site --explain path.md --json`. The path is relative to
+   `srcDir`, and the command exits 1 when no file matches.
+5. Prove what a change did with `fus snapshot --root my-site base.json` before
+   and `fus diff --root my-site base.json` after; `diff` exits 1 on any change.
+
+```bash
+fus check --root my-site --json        # findings; exit 1 on errors
+fus pages --root my-site --json        # every scanned file and its skip reason
+fus build --root my-site --json        # pages, writes, cached
+fus snapshot --root my-site base.json  # hash every generated file
+fus diff --root my-site base.json      # exit 1 when anything changed
+```
+
+`--json` is accepted by `check`, `build`, `pages`, `snapshot`, `diff`, `init`,
+`agent-init`, `clean`, `theme eject` and `version`: one compact JSON object on
+stdout, the same exit codes. Do not start `serve` or `run` just to inspect a
+build.
+
+Optionally install the manual as a skill with
+`npx skills add justjavac/fus --skill fus`.
 
 ## Documentation
 

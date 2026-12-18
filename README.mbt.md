@@ -77,3 +77,14 @@ format, page-format and template-engine registries.
 `check`, `build`, `pages`, `snapshot`, `diff`, `init`, `agent-init`, `clean`,
 `theme eject` and `version` accept `--json`: one object on stdout, the same exit
 codes, and no server. That is how an agent or a CI job reads a result.
+
+## For agents
+
+Read [docs/SKILL.md](docs/SKILL.md) first — it indexes the CLI manual, and its
+commands and configuration chapters are authoritative. Run
+`fus agent-init --root my-site` to put the rules into a site's `AGENTS.md`, edit
+sources only (never `_site/` or `.fus-cache/`), validate with
+`fus check --root my-site --json`, explain skipped pages with
+`fus pages --root my-site --explain path.md --json`, and prove changes with
+`fus snapshot` / `fus diff`. Do not start `serve` or `run` just to inspect a
+build. See [README.md](README.md#for-agents) for the full loop.

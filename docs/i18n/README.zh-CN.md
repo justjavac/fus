@@ -49,18 +49,6 @@ fus run --root my-site --port 8000     # 构建、预览并监听变更
 fus build --root my-site               # 输出到 my-site/_site/
 ```
 
-面向代理和 CI 的是同一组命令：它们输出 JSON、失败时退出码非 0，且从不启动服务器。
-
-```bash
-fus check --root my-site --json        # 检查结果；有错误退出 1
-fus pages --root my-site --json        # 每个被扫描文件及其跳过原因
-fus build --root my-site --json        # 页面、写入、缓存
-fus snapshot --root my-site base.json  # 为每个生成文件记录哈希
-fus diff --root my-site base.json      # 有任何变化即退出 1
-```
-
-`fus agent-init --root my-site` 会把这些规则写进 `AGENTS.md`；`fus init` 为新站点做同样的事。
-
 页面就是带 front matter 的 Markdown 文件：
 
 ```markdown
@@ -80,6 +68,34 @@ async fn main {
   println("built \{result.pages} pages")
 }
 ```
+
+## 面向 Agent 的指南
+
+Fus 可以完全无头驱动：agent 需要的命令都输出 JSON、失败时退出码非 0，并且从不启动服务器。
+
+先读 [docs/SKILL.md](../SKILL.md)——它是 CLI 手册的索引，其中[命令](../references/commands.md)与[配置](../references/configuration.md)两章是权威依据，不要猜选项名或配置键名。修改 Fus 本身所需的技能在 [skills/](../../skills/) 下。
+
+为站点写入规则：`fus agent-init --root my-site` 会把受管块写进该站点的 `AGENTS.md`（`fus init` 会为新站点做同样的事）。
+
+工作流程：
+
+1. 只改源文件：`content/`、`_layouts/`、`_includes/`、`_data/`、`static/` 和 `fus.config.yaml`。不要手改 `_site/` 或 `.fus-cache/`，需要重置时用 `fus clean`。
+2. 用 `fus check --root my-site --json` 校验，有错误退出 1。它会在内存中渲染，只想做结构检查时加 `--no-render`。
+3. 用 `fus build --root my-site --json` 构建。`0 writes, N cached` 表示成功，而不是什么都没跑。
+4. 用 `fus pages --root my-site --explain path.md --json` 查明页面为何缺失。路径相对于 `srcDir`，没有匹配文件时退出 1。
+5. 用 `fus snapshot --root my-site base.json` 与改动后的 `fus diff --root my-site base.json` 证明改动效果，有任何差异时 `diff` 退出 1。
+
+```bash
+fus check --root my-site --json        # 检查结果；有错误退出 1
+fus pages --root my-site --json        # 每个被扫描文件及其跳过原因
+fus build --root my-site --json        # 页面、写入、缓存
+fus snapshot --root my-site base.json  # 为每个生成文件记录哈希
+fus diff --root my-site base.json      # 有任何变化即退出 1
+```
+
+`check`、`build`、`pages`、`snapshot`、`diff`、`init`、`agent-init`、`clean`、`theme eject` 和 `version` 都接受 `--json`：stdout 输出单个紧凑 JSON 对象，退出码含义不变。不要为了查看构建结果而启动 `serve` 或 `run`。
+
+也可以选择把手册安装为技能：`npx skills add justjavac/fus --skill fus`。
 
 ## 更多文档
 

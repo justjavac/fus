@@ -58,20 +58,6 @@ fus run --root my-site --port 8000     # construire, servir et surveiller les ch
 fus build --root my-site               # sortie : my-site/_site/
 ```
 
-Pour les agents et la CI, les mêmes commandes renvoient du JSON, échouent avec un
-code non nul et ne démarrent jamais de serveur :
-
-```bash
-fus check --root my-site --json        # diagnostics ; code 1 en cas d'erreur
-fus pages --root my-site --json        # chaque fichier scanné et sa raison d'exclusion
-fus build --root my-site --json        # pages, écritures, cache
-fus snapshot --root my-site base.json  # hache chaque fichier généré
-fus diff --root my-site base.json      # code 1 si quelque chose a changé
-```
-
-`fus agent-init --root my-site` écrit ces règles dans `AGENTS.md` ; `fus init` le
-fait pour un nouveau site.
-
 Une page est un fichier Markdown avec un front matter :
 
 ```markdown
@@ -91,6 +77,54 @@ async fn main {
   println("built \{result.pages} pages")
 }
 ```
+
+## Pour les agents
+
+Fus est conçu pour être piloté sans interface : les commandes dont un agent a
+besoin renvoient du JSON, échouent avec un code non nul et ne démarrent jamais
+de serveur.
+
+Commencez par [docs/SKILL.md](../SKILL.md), l'index du manuel de la CLI. Ses
+chapitres [commandes](../references/commands.md) et
+[configuration](../references/configuration.md) font foi : ne devinez pas les
+noms d'options ou de clés de configuration. Les compétences pour modifier Fus
+lui-même se trouvent dans [skills/](../../skills/).
+
+Pour un site, écrivez les règles dans son `AGENTS.md` avec
+`fus agent-init --root my-site` (`fus init` le fait pour un nouveau site).
+
+Boucle de travail :
+
+1. Modifiez uniquement les sources : `content/`, `_layouts/`, `_includes/`,
+   `_data/`, `static/` et `fus.config.yaml`. N'éditez jamais `_site/` ni
+   `.fus-cache/` à la main ; utilisez `fus clean` pour les réinitialiser.
+2. Validez avec `fus check --root my-site --json` ; code 1 en cas d'erreur.
+   Il rend le site en mémoire : ajoutez `--no-render` pour un contrôle
+   structurel seul.
+3. Construisez avec `fus build --root my-site --json`. `0 writes, N cached`
+   signifie un succès, pas que rien n'a tourné.
+4. Expliquez une page manquante avec
+   `fus pages --root my-site --explain path.md --json`. Le chemin est relatif à
+   `srcDir`, et la commande sort avec le code 1 si aucun fichier ne correspond.
+5. Prouvez l'effet d'une modification avec `fus snapshot --root my-site
+   base.json` avant et `fus diff --root my-site base.json` après ; `diff` sort
+   avec le code 1 à la moindre différence.
+
+```bash
+fus check --root my-site --json        # diagnostics ; code 1 en cas d'erreur
+fus pages --root my-site --json        # chaque fichier scanné et sa raison d'exclusion
+fus build --root my-site --json        # pages, écritures, cache
+fus snapshot --root my-site base.json  # hache chaque fichier généré
+fus diff --root my-site base.json      # code 1 si quelque chose a changé
+```
+
+`--json` est accepté par `check`, `build`, `pages`, `snapshot`, `diff`, `init`,
+`agent-init`, `clean`, `theme eject` et `version` : un seul objet JSON compact
+sur stdout, les mêmes codes de sortie. Ne démarrez pas `serve` ou `run` juste
+pour inspecter une construction.
+
+En option, installez le manuel comme compétence :
+`npx skills add justjavac/fus --skill fus`.
 
 ## Documentation
 

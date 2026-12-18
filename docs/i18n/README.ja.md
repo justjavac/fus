@@ -51,20 +51,6 @@ fus run --root my-site --port 8000     # ビルド、配信、変更の監視
 fus build --root my-site               # my-site/_site/ に出力
 ```
 
-エージェントと CI 向けも同じコマンドです。JSON を返し、失敗時は非 0 で終了し、
-サーバーは起動しません。
-
-```bash
-fus check --root my-site --json        # 検査結果。エラーなら終了コード 1
-fus pages --root my-site --json        # 走査したファイルと除外理由
-fus build --root my-site --json        # ページ、書き込み、キャッシュ
-fus snapshot --root my-site base.json  # 生成物ごとのハッシュを記録
-fus diff --root my-site base.json      # 差分があれば終了コード 1
-```
-
-`fus agent-init --root my-site` はこれらの規則を `AGENTS.md` に書き込みます。
-`fus init` は新しいサイトで同じことをします。
-
 ページとは、front matter を持つ Markdown ファイルです。
 
 ```markdown
@@ -84,6 +70,34 @@ async fn main {
   println("built \{result.pages} pages")
 }
 ```
+
+## エージェント向けガイド
+
+Fus はヘッドレスで操作できるよう作られています。エージェントが必要とするコマンドは JSON を返し、失敗時は非 0 で終了し、サーバーを起動しません。
+
+まず [docs/SKILL.md](../SKILL.md) を読んでください。これは CLI マニュアルの索引で、[コマンド](../references/commands.md)と[設定](../references/configuration.md)の章が正典です。オプション名や設定キーを推測しないでください。Fus 自体を変更するためのスキルは [skills/](../../skills/) にあります。
+
+サイトには `fus agent-init --root my-site` でルールを書き込みます（`fus init` は新しいサイトで同じことをします）。
+
+作業ループ：
+
+1. 編集するのはソースのみ：`content/`、`_layouts/`、`_includes/`、`_data/`、`static/`、`fus.config.yaml`。`_site/` と `.fus-cache/` は手で編集せず、リセットには `fus clean` を使う。
+2. `fus check --root my-site --json` で検証。エラーがあれば終了コード 1。メモリ上でレンダリングするので、構造チェックだけなら `--no-render` を付ける。
+3. `fus build --root my-site --json` でビルド。`0 writes, N cached` は成功の意味で、何も実行されなかったわけではない。
+4. ページが欠けている理由は `fus pages --root my-site --explain path.md --json` で調べる。パスは `srcDir` からの相対で、一致するファイルがなければ終了コード 1。
+5. 変更前の `fus snapshot --root my-site base.json` と変更後の `fus diff --root my-site base.json` で差分を確認。差分があれば `diff` は終了コード 1。
+
+```bash
+fus check --root my-site --json        # 検査結果。エラーなら終了コード 1
+fus pages --root my-site --json        # 走査したファイルと除外理由
+fus build --root my-site --json        # ページ、書き込み、キャッシュ
+fus snapshot --root my-site base.json  # 生成物ごとのハッシュを記録
+fus diff --root my-site base.json      # 差分があれば終了コード 1
+```
+
+`check`、`build`、`pages`、`snapshot`、`diff`、`init`、`agent-init`、`clean`、`theme eject`、`version` は `--json` を受け付けます。stdout に単一のコンパクトな JSON オブジェクトを出し、終了コードの意味は同じです。ビルド結果を調べるために `serve` や `run` を起動しないでください。
+
+任意でマニュアルをスキルとしてインストールできます：`npx skills add justjavac/fus --skill fus`。
 
 ## ドキュメント
 
