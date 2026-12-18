@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "What Fus does",
+    "subtitle": "many formats and engines, one native binary",
+    "output": "fus-hero.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    },
+    "viewBox": [
+      560,
+      320
+    ]
+  },
+  "components": [
+    {
+      "id": "content",
+      "type": "external",
+      "label": "content",
+      "sublabel": "Markdown · HTML · front matter",
+      "pos": [
+        14,
+        28
+      ],
+      "size": [
+        288,
+        68
+      ]
+    },
+    {
+      "id": "engines",
+      "type": "frontend",
+      "label": "engines",
+      "sublabel": "Jinja2 · Liquid · Nunjucks · Handlebars · Pug",
+      "pos": [
+        14,
+        108
+      ],
+      "size": [
+        288,
+        68
+      ]
+    },
+    {
+      "id": "data",
+      "type": "database",
+      "label": "data",
+      "sublabel": "YAML · TOML · JSON · INI · CSV · TSV",
+      "pos": [
+        14,
+        188
+      ],
+      "size": [
+        288,
+        68
+      ]
+    },
+    {
+      "id": "fus",
+      "type": "backend",
+      "label": "fus",
+      "sublabel": "one native binary",
+      "pos": [
+        330,
+        98
+      ],
+      "size": [
+        216,
+        88
+      ]
+    },
+    {
+      "id": "site",
+      "type": "cloud",
+      "label": "_site/",
+      "sublabel": "HTML · CSS · sitemap · llms.txt",
+      "pos": [
+        330,
+        216
+      ],
+      "size": [
+        216,
+        76
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "content-fus",
+      "from": "content",
+      "to": "fus",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "engines-fus",
+      "from": "engines",
+      "to": "fus",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "data-fus",
+      "from": "data",
+      "to": "fus",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "fus-site",
+      "from": "fus",
+      "to": "site",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ]
+}

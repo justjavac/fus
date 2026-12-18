@@ -114,6 +114,25 @@ FIGURES = [
             "shell-output": "1.3s",
         },
     },
+    {
+        "name": "fus-hero",
+        "out": "diagram-hero.jinja",
+        "crop": None,
+        "title": "What Fus does",
+        "desc": (
+            "Fus takes page content, template engines and data files and turns "
+            "them into a static site with one native binary: content formats "
+            "such as Markdown and HTML, engines such as Jinja2 and Liquid, and "
+            "data formats such as YAML, TOML and JSON feed fus, which writes "
+            "the HTML, CSS, sitemap and llms.txt files into _site/."
+        ),
+        "begin": {
+            "content-fus": "0s",
+            "engines-fus": "0.18s",
+            "data-fus": "0.36s",
+            "fus-site": "0.62s",
+        },
+    },
 ]
 
 # Viewer-only rules: hovering, focusing, legends, reach tracing, route picking,

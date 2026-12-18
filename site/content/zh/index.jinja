@@ -25,17 +25,8 @@ home: true
       </div>
     </div>
 
-    <div class="terminal" aria-label="终端示例">
-      <div class="terminal-bar">
-        <span></span><span></span><span></span>
-        <span class="title">bash — my-site</span>
-      </div>
-      <pre><span class="prompt">$</span> fus init my-site
-<span class="prompt">$</span> fus check --root my-site
-<span class="ok">Checked 5 pages, 1 assets: 0 errors, 0 warnings</span>
-<span class="prompt">$</span> fus run --root my-site --port 8000
-<span class="ok">Built 5 pages, 1 paginated, 1 assets in 2 ms (7 writes, 0 cached)</span>
-<span class="dim">Serving my-site/_site at http://127.0.0.1:8000</span></pre>
+    <div class="diagram-wrap hero-diagram">
+      {% include "diagram-hero.jinja" %}
     </div>
   </div>
 </section>
