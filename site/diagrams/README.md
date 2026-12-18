@@ -8,7 +8,7 @@ inlined by `fus build` through `_includes/diagram-*.jinja`:
 | `pipeline.architecture.json` | `_includes/diagram-pipeline.jinja` | “A pipeline, not a framework” |
 | `rebuild.architecture.json` | `_includes/diagram-rebuild.jinja` | “From empty folder to deployed site” |
 | `theme.architecture.json` | `_includes/diagram-theme.jinja` | `/docs/theme/`, “How a theme becomes a page” |
-| `hero.architecture.json` | `_includes/diagram-hero.jinja` | landing hero, right of the headline |
+| `hero.architecture.json` | `_includes/diagram-hero.jinja` | landing hero, below the headline |
 
 Archify is not a build dependency. The generated includes are committed, and
 nothing here runs during `fus build`; this directory only exists so the figures
@@ -16,8 +16,9 @@ can be regenerated instead of hand-edited.
 
 The theme figure is authored at 760 px wide rather than 1120: it sits in a docs
 column, which is narrower than the landing page, and a 1120 px canvas shrinks its
-labels to about 10 px there. The hero figure is authored at 560 × 320 for the
-same reason: it sits in the right half of the landing hero, about 480 px wide.
+labels to about 10 px there. The hero figure is a 704 × 424 top-down flow (inputs
+above `fus`, `_site/` below) shown up to 760 px wide; the four input cards wrap
+into a 2 × 2 grid so its labels stay at 14 px instead of shrinking to 10 px.
 
 ## Regenerating
 

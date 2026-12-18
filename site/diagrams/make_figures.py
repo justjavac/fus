@@ -124,13 +124,15 @@ FIGURES = [
             "them into a static site with one native binary: content formats "
             "such as Markdown and HTML, engines such as Jinja2 and Liquid, and "
             "data formats such as YAML, TOML and JSON feed fus, which writes "
-            "the HTML, CSS, sitemap and llms.txt files into _site/."
+            "the HTML, CSS, sitemap and llms.txt files into _site/. The last "
+            "card is an ellipsis for pluggable formats and engines."
         ),
         "begin": {
             "content-fus": "0s",
-            "engines-fus": "0.18s",
-            "data-fus": "0.36s",
-            "fus-site": "0.62s",
+            "engines-fus": "0.14s",
+            "data-fus": "0.28s",
+            "more-fus": "0.42s",
+            "fus-site": "0.74s",
         },
     },
 ]
@@ -329,7 +331,9 @@ def build(figure: dict) -> None:
             raise SystemExit(f"{figure['name']}: edge {edge_id} missing")
         d = re.search(r'\sd="([^"]+)"', match.group(0)).group(1)
         dot = (
-            f'<circle class="dg-dot" r="3.2" cx="0" cy="0" aria-hidden="true">'
+            f'<circle class="dg-dot" r="3.2" cx="0" cy="0" aria-hidden="true" '
+            f'visibility="hidden">'
+            f'<set attributeName="visibility" to="visible" begin="{begin}"/>'
             f'<animateMotion dur="2.8s" begin="{begin}" repeatCount="indefinite" '
             f'path="{d}"/></circle>'
         )
