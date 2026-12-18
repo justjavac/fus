@@ -53,8 +53,8 @@ time fus build --root my-site           # 增量
 | 文件 | 体积 | 说明 |
 | --- | --- | --- |
 | `_site/index.html` | 约 18 KB | 完整 HTML，内容就在标记里 |
-| `_site/style.css` | 约 25 KB | 一份样式表，没有运行时 CSS-in-JS |
-| `_site/app.js` | 约 1.7 KB | 只管主题与语言菜单 |
+| `_site/style.<hash>.css` | 约 25 KB | 一份样式表，没有运行时 CSS-in-JS |
+| `_site/app.<hash>.js` | 约 1.7 KB | 只管主题与语言菜单 |
 | `_site/llms.txt` | 约 11 KB | 供 LLM 读取的索引 |
 | `_site/llms-full.txt` | 约 250 KB | 供检索的原始正文 |
 | 整个 `_site/` | 约 1.2 MB | 四种语言共 60 页 |

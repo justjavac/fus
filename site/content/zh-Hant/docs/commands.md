@@ -90,7 +90,7 @@ fus run --root my-site --port 8000
 | --- | --- |
 | `/` | `_site/index.html` |
 | `/docs/` | `_site/docs/index.html` |
-| `/style.css` | `_site/style.css` |
+| `/style.<hash>.css` | `_site/style.<hash>.css` |
 | 未知 | `404 Not Found` |
 
 `serve` 是同一份實作；這個名字是給已經寫成 `serve` 的腳本用的。

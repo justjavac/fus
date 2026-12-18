@@ -88,7 +88,7 @@ fus run --root my-site --port 8000
 | --- | --- |
 | `/` | `_site/index.html` |
 | `/docs/` | `_site/docs/index.html` |
-| `/style.css` | `_site/style.css` |
+| `/style.<hash>.css` | `_site/style.<hash>.css` |
 | 其他 | `404 Not Found` |
 
 `serve` 与 `run` 是同一套实现，只是名字更适合脚本。

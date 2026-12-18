@@ -64,8 +64,8 @@ router. Serving a page is a disk read. This site's output:
 | File | Size | Notes |
 | --- | --- | --- |
 | `_site/index.html` | ~18 KB | Full HTML, content in the markup |
-| `_site/style.css` | ~25 KB | One stylesheet, no runtime CSS-in-JS |
-| `_site/app.js` | ~1.7 KB | Only theme and language-menu toggles |
+| `_site/style.<hash>.css` | ~25 KB | One stylesheet, no runtime CSS-in-JS |
+| `_site/app.<hash>.js` | ~1.7 KB | Only theme and language-menu toggles |
 | `_site/llms.txt` | ~11 KB | LLM-readable index |
 | `_site/llms-full.txt` | ~250 KB | Raw page bodies for retrieval |
 | Whole `_site/` | ~1.2 MB | 60 pages in four languages |

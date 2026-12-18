@@ -686,8 +686,14 @@ code {
   border-top: 1px solid var(--border);
 }
 
+/* The hero figure is sized to its column, so it never scrolls: it gets its own
+   frame instead of `.diagram-wrap`, whose overflow-x serves the wide figures. */
 .hero-diagram {
   margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
 }
 
 .hero-diagram .fus-figure {

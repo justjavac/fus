@@ -95,7 +95,7 @@ fus run --root my-site --port 8000
 | --- | --- |
 | `/` | `_site/index.html` |
 | `/docs/` | `_site/docs/index.html` |
-| `/style.css` | `_site/style.css` |
+| `/style.<hash>.css` | `_site/style.<hash>.css` |
 | 不明 | `404 Not Found` |
 
 `serve` は同じ実装です。すでに `serve` と書いてあるスクリプトのために名前だけ用意して

@@ -97,7 +97,7 @@ which paths the content scanner skips, which is not the same list.
 | --- | --- |
 | `/` | `_site/index.html` |
 | `/docs/` | `_site/docs/index.html` |
-| `/style.css` | `_site/style.css` |
+| `/style.<hash>.css` | `_site/style.<hash>.css` |
 | unknown | `404 Not Found` |
 
 `serve` is the same implementation; the name exists for scripts that already say

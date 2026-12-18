@@ -17,6 +17,8 @@ generate:
   jsonfeed: false
   minify: true
 
+assetHash: true
+
 i18n:
   default: en
   languages: [en, zh, zh-Hant, ja]

@@ -61,8 +61,8 @@ time fus build --root my-site           # 増分
 | ファイル | サイズ | 備考 |
 | --- | --- | --- |
 | `_site/index.html` | 約 18 KB | 完全な HTML。内容はマークアップの中 |
-| `_site/style.css` | 約 25 KB | スタイルシート 1 枚。実行時の CSS-in-JS なし |
-| `_site/app.js` | 約 1.7 KB | テーマと言語メニューの切り替えだけ |
+| `_site/style.<hash>.css` | 約 25 KB | スタイルシート 1 枚。実行時の CSS-in-JS なし |
+| `_site/app.<hash>.js` | 約 1.7 KB | テーマと言語メニューの切り替えだけ |
 | `_site/llms.txt` | 約 11 KB | LLM が読める索引 |
 | `_site/llms-full.txt` | 約 250 KB | 検索用の生の本文 |
 | `_site/` 全体 | 約 1.2 MB | 4 言語で 60 ページ |
